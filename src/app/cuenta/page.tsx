@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
-import { Button, ButtonLink } from "@/components/ui/Button";
-import { cerrarSesion } from "@/actions/auth";
+import { ButtonLink } from "@/components/ui/Button";
+import { CerrarSesionButton } from "@/components/cuenta/CerrarSesionButton";
 import { createClient } from "@/lib/supabase/server";
 import { isAdminUser } from "@/lib/admin";
 import { getOrCreateProfile } from "@/lib/profile";
@@ -273,16 +273,7 @@ export default async function CuentaPage({
         </ButtonLink>
       </div>
 
-      <form action={cerrarSesion}>
-        <Button
-          type="submit"
-          variant="secondary"
-          fullWidth
-          className={CUENTA_BTN_SECONDARY}
-        >
-          Cerrar sesión
-        </Button>
-      </form>
+      <CerrarSesionButton />
 
       <Link
         href="/cuenta/eliminar"

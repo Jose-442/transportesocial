@@ -52,6 +52,14 @@ export function ScrollCampoVacio() {
     function alRellenar(campo: HTMLElement, ponerCursor = false) {
       if (escribiendo(campo) && !emailListoParaSaltar(campo)) return;
       if (ponerCursor && noSaltarDesdeTexto(campo)) return;
+      // Tras volver del banco: no saltar al pulsar Mascotas (subía a Salida).
+      try {
+        if (sessionStorage.getItem("transporte-social-quedar-banco") === "1") {
+          return;
+        }
+      } catch {
+        // sessionStorage no disponible
+      }
       const form = campo.closest("form");
       scrollAlSiguienteVacio(form ?? document, ponerCursor ? campo : null, ponerCursor);
     }

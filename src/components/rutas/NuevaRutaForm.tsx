@@ -12,7 +12,7 @@ import { Card } from "@/components/ui/Card";
 import { crearRuta } from "@/actions/rutas";
 import { DeclaracionConductor } from "@/components/rutas/DeclaracionConductor";
 import { MENSAJE_DECLARACION_CONDUCTOR } from "@/lib/declaracion-conductor";
-import { cerrarSesion } from "@/actions/auth";
+import { cerrarSesionCliente } from "@/lib/cerrar-sesion-cliente";
 import { cuentaHrefConVolver } from "@/lib/cuenta-volver";
 import { guardarIdentidadParaPagar } from "@/lib/guardar-identidad-pago";
 import { AsientosLibresDots } from "@/components/capacidad/AsientosLibresDots";
@@ -158,7 +158,15 @@ export function NuevaRutaForm({
 
   useEffect(() => {
     let cancelled = false;
-    void sincronizarCuentaBorradores().then((uid) => {
+    void (async () => {
+      let uid = await sincronizarCuentaBorradores();
+      if (cancelled) return;
+      // Tras Stripe a veces la sesión llega un poco más tarde.
+      if (!uid) {
+        await new Promise((r) => window.setTimeout(r, 400));
+        if (cancelled) return;
+        uid = await sincronizarCuentaBorradores();
+      }
       if (cancelled) return;
       uidRef.current = uid;
       if (repetirInicial) {
@@ -175,12 +183,29 @@ export function NuevaRutaForm({
         DRAFT_KEYS.nuevaRuta,
         uid
       );
+      // Sin uid y sin borrador legible: no marcar ready aún con vacío
+      // (evitar guardar un formulario vacío encima del borrador bueno).
+      if (!draft && !uid) {
+        await new Promise((r) => window.setTimeout(r, 600));
+        if (cancelled) return;
+        uid = await sincronizarCuentaBorradores();
+        uidRef.current = uid;
+        const otra = loadOwnedDraft<Record<string, unknown>>(
+          DRAFT_KEYS.nuevaRuta,
+          uid
+        );
+        setForm(
+          otra ? normalizeNuevaRutaDraft(otra) : EMPTY_NUEVA_RUTA_DRAFT
+        );
+        setReady(true);
+        return;
+      }
       const loaded = draft
         ? normalizeNuevaRutaDraft(draft)
         : EMPTY_NUEVA_RUTA_DRAFT;
       setForm(loaded);
       setReady(true);
-    });
+    })();
     return () => {
       cancelled = true;
     };
@@ -188,7 +213,21 @@ export function NuevaRutaForm({
 
   useEffect(() => {
     if (!ready) return;
+    // No pisar un borrador bueno con el formulario vacío si aún no hay cuenta.
+    if (!uidRef.current && !form.origen && !form.destino) return;
     saveOwnedDraft(DRAFT_KEYS.nuevaRuta, form, uidRef.current);
+  }, [ready, form]);
+
+  // Antes de ir a Stripe: forzar guardado del borrador.
+  useEffect(() => {
+    const guardar = () => {
+      if (!ready) return;
+      saveOwnedDraft(DRAFT_KEYS.nuevaRuta, form, uidRef.current);
+    };
+    window.addEventListener("transporte-social-guardar-borrador", guardar);
+    return () => {
+      window.removeEventListener("transporte-social-guardar-borrador", guardar);
+    };
   }, [ready, form]);
 
   const avance = [
@@ -214,47 +253,49 @@ export function NuevaRutaForm({
     }
   }, []);
 
+  // Al volver del banco: bajar a Mascotas una sola vez (no en cada campo).
+  useEffect(() => {
+    if (!ready || !vueltaBancoScroll.current) return;
+    const ir = () => {
+      const mascotas = document.getElementById("acepta-mascotas");
+      if (mascotas) {
+        scrollAlCampo(mascotas);
+        return;
+      }
+      const banco = document.getElementById("conectar-banco");
+      if (banco) scrollAlCampo(banco);
+    };
+    ir();
+    const t1 = window.setTimeout(ir, 120);
+    const t2 = window.setTimeout(ir, 500);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [ready]);
+
+  // Si eliges Mascotas tras el banco, ya no pelear con el scroll de la vuelta.
+  useEffect(() => {
+    if (!form.acepta_mascotas) return;
+    if (!vueltaBancoScroll.current) return;
+    vueltaBancoScroll.current = false;
+    try {
+      sessionStorage.removeItem("transporte-social-quedar-banco");
+    } catch {
+      // sessionStorage no disponible
+    }
+  }, [form.acepta_mascotas]);
+
   useEffect(() => {
     if (!ready) return;
-    // Tras conectar el banco: bajar a la primera casilla vacía (Mascotas), sin subir.
-    if (vueltaBancoScroll.current) {
-      const ir = () => {
-        const mascotas = document.getElementById("acepta-mascotas");
-        if (mascotas?.hasAttribute("data-campo-vacio")) {
-          scrollAlCampo(mascotas);
-          return;
-        }
-        const vacio = formRef.current?.querySelector<HTMLElement>(
-          "[data-campo-vacio]"
-        );
-        if (vacio) {
-          scrollAlCampo(vacio);
-          return;
-        }
-        if (mascotas) {
-          scrollAlCampo(mascotas);
-          return;
-        }
-        scrollAlSiguienteVacio(formRef.current);
-      };
-      ir();
-      const t1 = window.setTimeout(ir, 120);
-      const t2 = window.setTimeout(ir, 450);
-      const t3 = window.setTimeout(ir, 900);
-      const soltar = window.setTimeout(() => {
-        vueltaBancoScroll.current = false;
-        try {
-          sessionStorage.removeItem("transporte-social-quedar-banco");
-        } catch {
-          // sessionStorage no disponible
-        }
-      }, 4000);
-      return () => {
-        window.clearTimeout(t1);
-        window.clearTimeout(t2);
-        window.clearTimeout(t3);
-        window.clearTimeout(soltar);
-      };
+    // Tras el banco no saltar al siguiente vacío: eso subía a Salida al pulsar Mascotas.
+    if (vueltaBancoScroll.current) return;
+    try {
+      if (sessionStorage.getItem("transporte-social-quedar-banco") === "1") {
+        return;
+      }
+    } catch {
+      // sessionStorage no disponible
     }
     scrollAlSiguienteVacio(formRef.current);
   }, [ready, avance]);
@@ -820,7 +861,7 @@ export function NuevaRutaForm({
         disabled={loading}
         className="ts-btn-cerrar-sesion"
         onClick={() => {
-          void cerrarSesion();
+          void cerrarSesionCliente();
         }}
       >
         Cerrar sesión

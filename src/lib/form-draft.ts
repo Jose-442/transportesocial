@@ -95,18 +95,15 @@ export function syncBorradoresConCuenta(userId: string | null) {
   if (last && uid && last !== uid) {
     // Cambio de una cuenta real a otra: no mezclar.
     clearAllFormDrafts();
-  } else if (last && !uid) {
-    // Cierre de sesión.
-    clearAllFormDrafts();
   } else if (!last && uid) {
     // Invitado → registro/entrada: conservar lo rellenado y asignarlo a la cuenta.
     reclamarBorradoresInvitado(uid);
   }
+  // Si uid viene vacío un momento (p. ej. al volver de Stripe), NO borramos
+  // borradores ni la cuenta guardada: eso vaciaba el formulario de publicar.
 
   if (uid) {
     localStorage.setItem(CUENTA_ID_KEY, uid);
-  } else {
-    localStorage.removeItem(CUENTA_ID_KEY);
   }
 }
 
@@ -129,6 +126,8 @@ export function loadOwnedDraft<T extends object>(
   const raw = loadDraft<DraftConUid<T> | null>(key);
   if (!raw || typeof raw !== "object") return null;
   if (!borradorEsDeCuenta(raw, uid)) {
+    // Sin uid aún (vuelta de Stripe): no borrar el borrador de la cuenta.
+    if (!uid) return null;
     clearDraft(key);
     return null;
   }
@@ -142,6 +141,23 @@ export function saveOwnedDraft<T extends object>(
   data: T,
   uid: string
 ) {
+  // No pisar un borrador con viaje por un formulario vacío momentáneo
+  // (pasa al rematar la página tras Stripe o al remount).
+  if (key === "transporte-social-nueva-ruta-draft") {
+    const nuevo = data as { origen?: string; destino?: string };
+    const vacioNuevo =
+      !String(nuevo.origen ?? "").trim() && !String(nuevo.destino ?? "").trim();
+    if (vacioNuevo) {
+      const existing = loadDraft<{ origen?: string; destino?: string }>(key);
+      if (
+        existing &&
+        (String(existing.origen ?? "").trim() ||
+          String(existing.destino ?? "").trim())
+      ) {
+        return;
+      }
+    }
+  }
   saveDraft(key, { ...data, _uid: uid });
 }
 

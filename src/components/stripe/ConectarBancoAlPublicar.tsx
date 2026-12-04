@@ -147,6 +147,12 @@ export function ConectarBancoAlPublicar({
         return;
       }
       if (result.url) {
+        // Guardar lo rellenado ahora: al ir a Stripe se sale de la página.
+        try {
+          window.dispatchEvent(new Event("transporte-social-guardar-borrador"));
+        } catch {
+          // ignore
+        }
         window.location.href = result.url;
         return;
       }
