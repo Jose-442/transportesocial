@@ -9,9 +9,9 @@ import {
 
 describe("precio mínimo por carretera", () => {
   it("redondea al euro de arriba", () => {
-    expect(precioMinimoDesdeMetros(210_000)).toBe(15);
-    expect(precioMinimoDesdeMetros(242_468)).toBe(17);
-    expect(precioMinimoDesdeMetros(100_000)).toBe(7);
+    expect(precioMinimoDesdeMetros(210_000)).toBe(9);
+    expect(precioMinimoDesdeMetros(242_468)).toBe(10);
+    expect(precioMinimoDesdeMetros(100_000)).toBe(4);
     expect(precioMinimoDesdeMetros(0)).toBe(0);
   });
 

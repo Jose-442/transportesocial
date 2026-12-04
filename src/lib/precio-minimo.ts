@@ -1,5 +1,5 @@
 /** Precio mínimo visible (gastos de gestión incluidos), por kilómetro de carretera. */
-export const EUR_POR_KM_CARRETERA = 0.07;
+export const EUR_POR_KM_CARRETERA = 0.04;
 
 function formatEurEntero(euros: number): string {
   return new Intl.NumberFormat("es-ES", {
@@ -10,7 +10,7 @@ function formatEurEntero(euros: number): string {
   }).format(euros);
 }
 
-/** 0,07 €/km y, si salen céntimos, el euro de arriba. */
+/** 0,04 €/km y, si salen céntimos, el euro de arriba. */
 export function precioMinimoDesdeMetros(metros: number): number {
   if (!Number.isFinite(metros) || metros <= 0) return 0;
   const milesimas = Math.round((metros / 1000) * EUR_POR_KM_CARRETERA * 1000);

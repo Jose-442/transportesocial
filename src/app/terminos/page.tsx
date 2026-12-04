@@ -453,7 +453,7 @@ export default function TerminosPage() {
               guardar un precio más bajo aunque falten menos de 48 horas.
             </p>
             <p>
-              El precio nuevo no puede bajar del mínimo de la Plataforma: 0,07
+              El precio nuevo no puede bajar del mínimo de la Plataforma: 0,04
               € por kilómetro de carretera. Si de esa cuenta salen céntimos, el
               mínimo es el euro de arriba. Ese mínimo es el precio que ve quien
               reserva, gastos de gestión incluidos.
