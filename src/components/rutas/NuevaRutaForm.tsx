@@ -1157,7 +1157,12 @@ export function NuevaRutaForm({
                 value={opcion.value}
                 checked={form.acepta_mascotas === opcion.value}
                 onChange={() => updateField("acepta_mascotas", opcion.value)}
-                className="mt-1 size-4 accent-emerald-600"
+                className={[
+                  "mt-1 size-4",
+                  form.acepta_mascotas === opcion.value
+                    ? "accent-emerald-600"
+                    : "accent-zinc-400",
+                ].join(" ")}
               />
               <span>{opcion.label}</span>
             </label>
