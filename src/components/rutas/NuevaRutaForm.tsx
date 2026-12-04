@@ -1038,7 +1038,7 @@ export function NuevaRutaForm({
               updateField("precio_neto", textoPrecioEntero(e.target.value))
             }
           />
-          {publicado > 0 && (
+          {publicado > 0 && !avisoPrecioBajo(publicado) && (
             <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
               Precio visible para quien reserve el bulto:{" "}
               <strong>{formatEur(publicado)}</strong>
@@ -1111,7 +1111,7 @@ export function NuevaRutaForm({
                   )
                 }
               />
-              {publicadoPlaza > 0 && (
+              {publicadoPlaza > 0 && !avisoPrecioBajo(publicadoPlaza) && (
                 <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
                   Precio visible por acompañante:{" "}
                   <strong>{formatEur(publicadoPlaza)}</strong>
