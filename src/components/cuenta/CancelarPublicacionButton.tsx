@@ -39,12 +39,19 @@ export function CancelarPublicacionButton({
     router.refresh();
   }
 
+  const etiqueta =
+    tipo === "ruta" ? "Cancelar este viaje" : "Cancelar anuncio";
+  const pregunta =
+    tipo === "ruta"
+      ? "¿Seguro que quieres cancelar este viaje?"
+      : "¿Seguro que quieres quitar este anuncio?";
+  const confirmar =
+    tipo === "ruta" ? "Sí, cancelar el viaje" : "Sí, quitar el anuncio";
+
   if (pideConfirmacion) {
     return (
       <div className="space-y-2">
-        <p className="text-sm font-medium text-zinc-800">
-          ¿Seguro que quieres quitar este anuncio?
-        </p>
+        <p className="text-sm font-medium text-zinc-800">{pregunta}</p>
         <Button
           type="button"
           variant="danger"
@@ -52,7 +59,7 @@ export function CancelarPublicacionButton({
           disabled={loading}
           onClick={confirmarCancelacion}
         >
-          {loading ? "Quitando…" : "Sí, quitar el anuncio"}
+          {loading ? "Quitando…" : confirmar}
         </Button>
         <Button
           type="button"
@@ -85,7 +92,7 @@ export function CancelarPublicacionButton({
           setPideConfirmacion(true);
         }}
       >
-        Cancelar anuncio
+        {etiqueta}
       </Button>
       {error && <p className="text-sm text-red-600">{error}</p>}
     </div>
