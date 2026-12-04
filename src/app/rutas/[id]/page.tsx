@@ -666,6 +666,9 @@ export default async function RutaDetallePage({
           ofrecidas={asientoOfrecidas}
           ocupadas={asientoOcupadas}
           ofertas={ofertas}
+          notaPropietario={
+            esPropio ? "Este viaje lo has publicado tú." : null
+          }
         />
       )}
       {ruta.estado === "cancelada" ? <EquisCancelado /> : null}
@@ -883,13 +886,14 @@ export default async function RutaDetallePage({
         </ButtonLink>
       )}
 
+      {esPropio && ruta.estado === "activa" && !tieneAsientos && (
+        <p className="text-center text-sm text-zinc-600">
+          Este viaje lo has publicado tú.
+        </p>
+      )}
+
       {esPropio && ruta.estado === "activa" && (
-        <div className="space-y-2">
-          <p className="text-center text-sm text-zinc-600">
-            Este viaje lo has publicado tú.
-          </p>
-          <CancelarPublicacionButton id={ruta.id} tipo="ruta" />
-        </div>
+        <CancelarPublicacionButton id={ruta.id} tipo="ruta" />
       )}
 
       {!esPropio &&

@@ -7,10 +7,13 @@ export function ResumenAsientosViaje({
   ofrecidas,
   ocupadas,
   ofertas,
+  notaPropietario = null,
 }: {
   ofrecidas: number;
   ocupadas: number;
   ofertas: OfertaCapacidad[];
+  /** Aviso al conductor dueño del anuncio. */
+  notaPropietario?: string | null;
 }) {
   const libres = Math.max(0, ofrecidas - ocupadas);
 
@@ -41,6 +44,9 @@ export function ResumenAsientosViaje({
             </p>
           </div>
         ))}
+      {notaPropietario ? (
+        <p className="text-sm text-zinc-600">{notaPropietario}</p>
+      ) : null}
     </Card>
   );
 }
