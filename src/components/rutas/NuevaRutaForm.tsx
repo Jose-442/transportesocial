@@ -803,7 +803,7 @@ export function NuevaRutaForm({
       />
       <p className="text-sm text-zinc-600">
         Si este viaje va a ser habitual, podrás volver a publicarlo en dos
-        clics.
+        clics desde «Tu cuenta».
       </p>
       <Button
         type="submit"
