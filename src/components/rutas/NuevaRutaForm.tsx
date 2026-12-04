@@ -844,7 +844,7 @@ export function NuevaRutaForm({
       />
       <p className="text-sm text-zinc-600">
         Si este viaje va a ser habitual, podrás volver a publicarlo en dos
-        clics desde Mi cuenta.
+        clics desde «Mi cuenta».
       </p>
       <Button
         type="submit"
