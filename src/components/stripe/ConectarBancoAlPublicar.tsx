@@ -13,14 +13,28 @@ import {
 } from "@/lib/stripe/conductor-cobro-mensajes";
 
 const ANCLA_BANCO = "conectar-banco";
+/** Debajo del banco, en el formulario de publicar ruta. */
+const ANCLA_MASCOTAS = "acepta-mascotas";
 
-function scrollAlBloqueBanco() {
+function scrollTrasVueltaBanco() {
   if (typeof window === "undefined") return;
-  window.requestAnimationFrame(() => {
-    document
-      .getElementById(ANCLA_BANCO)
-      ?.scrollIntoView({ behavior: "smooth", block: "center" });
-  });
+  const destino =
+    document.getElementById(ANCLA_BANCO) ??
+    document.getElementById(ANCLA_MASCOTAS);
+  if (!destino) return false;
+  destino.scrollIntoView({ behavior: "smooth", block: "start" });
+  return true;
+}
+
+function scrollTrasVueltaBancoConReintentos() {
+  if (typeof window === "undefined") return;
+  const intentar = () => {
+    scrollTrasVueltaBanco();
+  };
+  window.requestAnimationFrame(intentar);
+  window.setTimeout(intentar, 80);
+  window.setTimeout(intentar, 300);
+  window.setTimeout(intentar, 700);
 }
 
 export function ConectarBancoAlPublicar({
@@ -44,7 +58,7 @@ export function ConectarBancoAlPublicar({
     setListo(payoutsEnabled);
   }, [payoutsEnabled]);
 
-  // Al volver de Stripe: bajar al bloque del banco (no quedarse arriba).
+  // Al volver de Stripe: bajar al banco / Mascotas (no quedarse arriba).
   useEffect(() => {
     if (scrollVueltaHecho.current) return;
     if (typeof window === "undefined") return;
@@ -52,9 +66,13 @@ export function ConectarBancoAlPublicar({
     if (qs.get("vuelta_banco") !== "1") return;
 
     scrollVueltaHecho.current = true;
-    scrollAlBloqueBanco();
+    scrollTrasVueltaBancoConReintentos();
     const limpia = returnPath.split("?")[0] || returnPath;
-    router.replace(limpia);
+    // Quitar el parámetro cuando ya ha dado tiempo a bajar.
+    const quitar = window.setTimeout(() => {
+      router.replace(limpia);
+    }, 900);
+    return () => window.clearTimeout(quitar);
   }, [returnPath, router]);
 
   // Por si la página aún muestra el botón tras volver de Stripe.
@@ -66,7 +84,7 @@ export function ConectarBancoAlPublicar({
 
     syncHecho.current = true;
     setSincronizando(true);
-    scrollAlBloqueBanco();
+    scrollTrasVueltaBancoConReintentos();
     void (async () => {
       try {
         const { listo: ok } = await sincronizarMiStripeConnect();
@@ -105,7 +123,7 @@ export function ConectarBancoAlPublicar({
 
   if (listo) {
     return (
-      <div id={ANCLA_BANCO}>
+      <div id={ANCLA_BANCO} className="scroll-mt-24">
         <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
           Cuenta bancaria conectada. Ya pueden reservarte y cobrarás en tu banco.
         </p>
@@ -115,7 +133,7 @@ export function ConectarBancoAlPublicar({
 
   if (sincronizando) {
     return (
-      <div id={ANCLA_BANCO}>
+      <div id={ANCLA_BANCO} className="scroll-mt-24">
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-zinc-800">
           Comprobando la cuenta bancaria…
         </p>
@@ -126,7 +144,7 @@ export function ConectarBancoAlPublicar({
   return (
     <div
       id={ANCLA_BANCO}
-      className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3"
+      className="scroll-mt-24 space-y-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3"
     >
       <p className="text-sm text-zinc-800">{TEXTO_CONECTAR_BANCO_PUBLICAR}</p>
       <p className="text-sm text-zinc-700">{TEXTO_PRIMER_VIAJE_MAS_LARGO}</p>

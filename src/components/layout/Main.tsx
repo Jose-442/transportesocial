@@ -9,8 +9,19 @@ export function Main({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (window.location.hash) return;
+    // Tras conectar el banco no subimos: hay que quedarse junto a Mascotas.
+    if (
+      new URLSearchParams(window.location.search).get("vuelta_banco") === "1"
+    ) {
+      return;
+    }
     const subir = () => {
       if (window.location.hash) return;
+      if (
+        new URLSearchParams(window.location.search).get("vuelta_banco") === "1"
+      ) {
+        return;
+      }
       window.scrollTo(0, 0);
     };
     subir();

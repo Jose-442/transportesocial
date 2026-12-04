@@ -202,6 +202,23 @@ export function NuevaRutaForm({
 
   useEffect(() => {
     if (!ready) return;
+    // Tras conectar el banco: bajar a ese aviso / Mascotas, no al siguiente vacío (arriba).
+    const qs = new URLSearchParams(window.location.search);
+    if (qs.get("vuelta_banco") === "1") {
+      const ir = () => {
+        const el =
+          document.getElementById("conectar-banco") ??
+          document.getElementById("acepta-mascotas");
+        if (el) scrollAlCampo(el);
+      };
+      ir();
+      const t1 = window.setTimeout(ir, 120);
+      const t2 = window.setTimeout(ir, 450);
+      return () => {
+        window.clearTimeout(t1);
+        window.clearTimeout(t2);
+      };
+    }
     scrollAlSiguienteVacio(formRef.current);
   }, [ready, avance]);
 
@@ -1065,7 +1082,8 @@ export function NuevaRutaForm({
       )}
 
       <fieldset
-        className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/80 p-4"
+        id="acepta-mascotas"
+        className="scroll-mt-24 space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/80 p-4"
         data-campo=""
         {...(!form.acepta_mascotas ? { "data-campo-vacio": "" } : {})}
         {...(fieldErrors.acepta_mascotas ? { "data-campo-error": "" } : {})}
