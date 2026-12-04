@@ -7,6 +7,7 @@ import {
   sincronizarMiStripeConnect,
 } from "@/actions/stripe-connect";
 import { Button } from "@/components/ui/Button";
+import { scrollAlCampo } from "@/lib/scroll-campo";
 import {
   TEXTO_CONECTAR_BANCO_PUBLICAR,
   TEXTO_PRIMER_VIAJE_MAS_LARGO,
@@ -15,26 +16,51 @@ import {
 const ANCLA_BANCO = "conectar-banco";
 /** Debajo del banco, en el formulario de publicar ruta. */
 const ANCLA_MASCOTAS = "acepta-mascotas";
+const CLAVE_QUEDAR_BANCO = "transporte-social-quedar-banco";
 
-function scrollTrasVueltaBanco() {
-  if (typeof window === "undefined") return;
-  const destino =
-    document.getElementById(ANCLA_BANCO) ??
-    document.getElementById(ANCLA_MASCOTAS);
-  if (!destino) return false;
-  destino.scrollIntoView({ behavior: "smooth", block: "start" });
-  return true;
+function marcarQuedarEnBanco() {
+  try {
+    sessionStorage.setItem(CLAVE_QUEDAR_BANCO, "1");
+  } catch {
+    // sessionStorage no disponible
+  }
+}
+
+function soltarQuedarEnBanco() {
+  try {
+    sessionStorage.removeItem(CLAVE_QUEDAR_BANCO);
+  } catch {
+    // sessionStorage no disponible
+  }
+}
+
+function destinoTrasVueltaBanco(): HTMLElement | null {
+  const banco = document.getElementById(ANCLA_BANCO);
+  if (banco) return banco;
+  return document.getElementById(ANCLA_MASCOTAS);
 }
 
 function scrollTrasVueltaBancoConReintentos() {
   if (typeof window === "undefined") return;
   const intentar = () => {
-    scrollTrasVueltaBanco();
+    const el = destinoTrasVueltaBanco();
+    if (el) scrollAlCampo(el);
   };
+  intentar();
   window.requestAnimationFrame(intentar);
-  window.setTimeout(intentar, 80);
-  window.setTimeout(intentar, 300);
-  window.setTimeout(intentar, 700);
+  window.setTimeout(intentar, 120);
+  window.setTimeout(intentar, 400);
+  window.setTimeout(intentar, 900);
+}
+
+/** Quita ?vuelta_banco sin recargar ni hacer navegar a Next (eso subía la página). */
+function limpiarParametroVueltaBanco() {
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has("vuelta_banco")) return;
+  url.searchParams.delete("vuelta_banco");
+  const limpia = url.pathname + (url.search ? url.search : "") + url.hash;
+  window.history.replaceState(window.history.state, "", limpia);
 }
 
 export function ConectarBancoAlPublicar({
@@ -58,7 +84,7 @@ export function ConectarBancoAlPublicar({
     setListo(payoutsEnabled);
   }, [payoutsEnabled]);
 
-  // Al volver de Stripe: bajar al banco / Mascotas (no quedarse arriba).
+  // Al volver de Stripe: bajar al banco / Mascotas y no volver a subir.
   useEffect(() => {
     if (scrollVueltaHecho.current) return;
     if (typeof window === "undefined") return;
@@ -66,14 +92,20 @@ export function ConectarBancoAlPublicar({
     if (qs.get("vuelta_banco") !== "1") return;
 
     scrollVueltaHecho.current = true;
+    marcarQuedarEnBanco();
     scrollTrasVueltaBancoConReintentos();
-    const limpia = returnPath.split("?")[0] || returnPath;
-    // Quitar el parámetro cuando ya ha dado tiempo a bajar.
-    const quitar = window.setTimeout(() => {
-      router.replace(limpia);
-    }, 900);
-    return () => window.clearTimeout(quitar);
-  }, [returnPath, router]);
+    // Limpiar la dirección sin router.replace (ese hacía subir otra vez).
+    const limpiar = window.setTimeout(() => {
+      limpiarParametroVueltaBanco();
+    }, 500);
+    const soltar = window.setTimeout(() => {
+      soltarQuedarEnBanco();
+    }, 4000);
+    return () => {
+      window.clearTimeout(limpiar);
+      window.clearTimeout(soltar);
+    };
+  }, []);
 
   // Por si la página aún muestra el botón tras volver de Stripe.
   useEffect(() => {
@@ -84,6 +116,7 @@ export function ConectarBancoAlPublicar({
 
     syncHecho.current = true;
     setSincronizando(true);
+    marcarQuedarEnBanco();
     scrollTrasVueltaBancoConReintentos();
     void (async () => {
       try {

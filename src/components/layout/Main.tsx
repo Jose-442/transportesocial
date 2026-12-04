@@ -8,20 +8,26 @@ export function Main({ children }: { children: ReactNode }) {
   const isHome = pathname === "/";
 
   useEffect(() => {
-    if (window.location.hash) return;
-    // Tras conectar el banco no subimos: hay que quedarse junto a Mascotas.
-    if (
-      new URLSearchParams(window.location.search).get("vuelta_banco") === "1"
-    ) {
-      return;
-    }
-    const subir = () => {
-      if (window.location.hash) return;
+    const noSubir = () => {
+      if (window.location.hash) return true;
+      // Tras conectar el banco: no subir al inicio (ni al limpiar la dirección).
       if (
         new URLSearchParams(window.location.search).get("vuelta_banco") === "1"
       ) {
-        return;
+        return true;
       }
+      try {
+        if (sessionStorage.getItem("transporte-social-quedar-banco") === "1") {
+          return true;
+        }
+      } catch {
+        // sessionStorage no disponible
+      }
+      return false;
+    };
+    if (noSubir()) return;
+    const subir = () => {
+      if (noSubir()) return;
       window.scrollTo(0, 0);
     };
     subir();

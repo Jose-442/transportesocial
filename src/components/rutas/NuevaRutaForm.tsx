@@ -131,6 +131,8 @@ export function NuevaRutaForm({
   const formRef = useRef<HTMLFormElement>(null);
   const enviando = useRef(false);
   const verAvisoPublicar = useRef(false);
+  /** Tras volver del banco: bajar a Mascotas y no dejar que otro scroll suba. */
+  const vueltaBancoScroll = useRef(false);
   const [faltaIdentidad, setFaltaIdentidad] = useState(mostrarAvisoIdentidad);
   const {
     form: identidad,
@@ -201,10 +203,21 @@ export function NuevaRutaForm({
   ].join("\n");
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (new URLSearchParams(window.location.search).get("vuelta_banco") === "1") {
+      vueltaBancoScroll.current = true;
+      try {
+        sessionStorage.setItem("transporte-social-quedar-banco", "1");
+      } catch {
+        // sessionStorage no disponible
+      }
+    }
+  }, []);
+
+  useEffect(() => {
     if (!ready) return;
-    // Tras conectar el banco: bajar a ese aviso / Mascotas, no al siguiente vacío (arriba).
-    const qs = new URLSearchParams(window.location.search);
-    if (qs.get("vuelta_banco") === "1") {
+    // Tras conectar el banco: solo bajar a Mascotas; no seguir el avance (eso subía).
+    if (vueltaBancoScroll.current) {
       const ir = () => {
         const el =
           document.getElementById("conectar-banco") ??
@@ -214,9 +227,20 @@ export function NuevaRutaForm({
       ir();
       const t1 = window.setTimeout(ir, 120);
       const t2 = window.setTimeout(ir, 450);
+      const t3 = window.setTimeout(ir, 900);
+      const soltar = window.setTimeout(() => {
+        vueltaBancoScroll.current = false;
+        try {
+          sessionStorage.removeItem("transporte-social-quedar-banco");
+        } catch {
+          // sessionStorage no disponible
+        }
+      }, 4000);
       return () => {
         window.clearTimeout(t1);
         window.clearTimeout(t2);
+        window.clearTimeout(t3);
+        window.clearTimeout(soltar);
       };
     }
     scrollAlSiguienteVacio(formRef.current);
@@ -548,6 +572,14 @@ export function NuevaRutaForm({
 
   useEffect(() => {
     if (!botonArriba) return;
+    if (vueltaBancoScroll.current) return;
+    try {
+      if (sessionStorage.getItem("transporte-social-quedar-banco") === "1") {
+        return;
+      }
+    } catch {
+      // sessionStorage no disponible
+    }
     window.scrollTo({ top: 0, behavior: "auto" });
   }, [botonArriba]);
 
