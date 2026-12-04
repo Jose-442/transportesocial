@@ -216,13 +216,26 @@ export function NuevaRutaForm({
 
   useEffect(() => {
     if (!ready) return;
-    // Tras conectar el banco: solo bajar a Mascotas; no seguir el avance (eso subía).
+    // Tras conectar el banco: bajar a la primera casilla vacía (Mascotas), sin subir.
     if (vueltaBancoScroll.current) {
       const ir = () => {
-        const el =
-          document.getElementById("conectar-banco") ??
-          document.getElementById("acepta-mascotas");
-        if (el) scrollAlCampo(el);
+        const mascotas = document.getElementById("acepta-mascotas");
+        if (mascotas?.hasAttribute("data-campo-vacio")) {
+          scrollAlCampo(mascotas);
+          return;
+        }
+        const vacio = formRef.current?.querySelector<HTMLElement>(
+          "[data-campo-vacio]"
+        );
+        if (vacio) {
+          scrollAlCampo(vacio);
+          return;
+        }
+        if (mascotas) {
+          scrollAlCampo(mascotas);
+          return;
+        }
+        scrollAlSiguienteVacio(formRef.current);
       };
       ir();
       const t1 = window.setTimeout(ir, 120);

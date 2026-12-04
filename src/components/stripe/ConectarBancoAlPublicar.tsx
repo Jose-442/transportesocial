@@ -35,9 +35,13 @@ function soltarQuedarEnBanco() {
 }
 
 function destinoTrasVueltaBanco(): HTMLElement | null {
-  const banco = document.getElementById(ANCLA_BANCO);
-  if (banco) return banco;
-  return document.getElementById(ANCLA_MASCOTAS);
+  // Primero las casillas que faltan (Mascotas), no el aviso verde del banco.
+  const mascotas = document.getElementById(ANCLA_MASCOTAS);
+  if (mascotas?.hasAttribute("data-campo-vacio")) return mascotas;
+  const vacio = document.querySelector<HTMLElement>("[data-campo-vacio]");
+  if (vacio) return vacio;
+  if (mascotas) return mascotas;
+  return document.getElementById(ANCLA_BANCO);
 }
 
 function scrollTrasVueltaBancoConReintentos() {
