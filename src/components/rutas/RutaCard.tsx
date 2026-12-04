@@ -145,30 +145,18 @@ export function RutaCard({
             <div className="space-y-1">
               {precioBulto != null && (
                 <p className="text-lg font-bold leading-tight text-emerald-700">
-                  {precioPlaza != null ? (
-                    <>
-                      <span className="block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
-                        Bulto
-                      </span>
-                      {formatEur(precioBulto)}
-                    </>
-                  ) : (
-                    formatEur(precioBulto)
-                  )}
+                  {formatEur(precioBulto)}
+                  <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+                    Por bulto
+                  </span>
                 </p>
               )}
               {precioPlaza != null && asientoLibres > 0 && (
                 <p className="text-lg font-bold leading-tight text-emerald-700">
-                  {precioBulto != null ? (
-                    <>
-                      <span className="block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
-                        Plaza
-                      </span>
-                      {formatEur(precioPlaza)}
-                    </>
-                  ) : (
-                    formatEur(precioPlaza)
-                  )}
+                  {formatEur(precioPlaza)}
+                  <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+                    Por plaza
+                  </span>
                 </p>
               )}
             </div>

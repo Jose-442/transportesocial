@@ -200,30 +200,18 @@ function PublicacionCard({ item }: { item: PublicacionViajeItem }) {
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium text-emerald-700">
           {item.precioBulto != null && item.precioBulto > 0 && (
             <p>
-              {item.precioPlaza != null && item.precioPlaza > 0 ? (
-                <>
-                  <span className="block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
-                    Bulto
-                  </span>
-                  {formatEur(item.precioBulto)}
-                </>
-              ) : (
-                formatEur(item.precioBulto)
-              )}
+              {formatEur(item.precioBulto)}
+              <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+                Por bulto
+              </span>
             </p>
           )}
           {item.precioPlaza != null && item.precioPlaza > 0 && (
             <p>
-              {item.precioBulto != null && item.precioBulto > 0 ? (
-                <>
-                  <span className="block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
-                    Plaza
-                  </span>
-                  {formatEur(item.precioPlaza)}
-                </>
-              ) : (
-                formatEur(item.precioPlaza)
-              )}
+              {formatEur(item.precioPlaza)}
+              <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+                Por plaza
+              </span>
             </p>
           )}
         </div>
