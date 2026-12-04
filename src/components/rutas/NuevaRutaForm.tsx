@@ -101,6 +101,7 @@ export function NuevaRutaForm({
   desdeVehiculo = false,
   bancoListo = false,
   bancoAccountId = null,
+  repetirInicial = null,
 }: {
   mostrarAvisoIdentidad?: boolean;
   identidadInicial?: { phone: string; documento_identidad: string };
@@ -108,6 +109,8 @@ export function NuevaRutaForm({
   desdeVehiculo?: boolean;
   bancoListo?: boolean;
   bancoAccountId?: string | null;
+  /** Viaje anterior copiado entero salvo la fecha. */
+  repetirInicial?: NuevaRutaDraft | null;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -123,6 +126,7 @@ export function NuevaRutaForm({
   const [loading, setLoading] = useState(false);
   const [ready, setReady] = useState(false);
   const [form, setForm] = useState<NuevaRutaDraft>(EMPTY_NUEVA_RUTA_DRAFT);
+  const [esRepeticion, setEsRepeticion] = useState(false);
   const uidRef = useRef("");
   const formRef = useRef<HTMLFormElement>(null);
   const enviando = useRef(false);
@@ -155,6 +159,16 @@ export function NuevaRutaForm({
     void sincronizarCuentaBorradores().then((uid) => {
       if (cancelled) return;
       uidRef.current = uid;
+      if (repetirInicial) {
+        setForm(repetirInicial);
+        setEsRepeticion(true);
+        // Sin ?repetir en la dirección: al recargar se sigue con el borrador.
+        const url = new URL(window.location.href);
+        url.searchParams.delete("repetir");
+        window.history.replaceState(null, "", url.toString());
+        setReady(true);
+        return;
+      }
       const draft = loadOwnedDraft<Record<string, unknown>>(
         DRAFT_KEYS.nuevaRuta,
         uid
@@ -168,7 +182,7 @@ export function NuevaRutaForm({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [repetirInicial]);
 
   useEffect(() => {
     if (!ready) return;
@@ -753,6 +767,12 @@ export function NuevaRutaForm({
       <h1 className="text-2xl font-bold text-zinc-900">
         Conductor, publica tu ruta
       </h1>
+      {esRepeticion && (
+        <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          Hemos copiado tu viaje anterior. Elige la nueva fecha y, si quieres,
+          cambia lo que haga falta.
+        </p>
+      )}
       {botonArriba && (
         <div className="space-y-3">
           {botonPublicar}

@@ -163,6 +163,7 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
     | "estado"
     | "espacio_disponible"
     | "precio_publicado"
+    | "en_ciudad"
   >[];
   const bultoIds = bultos.map((b) => b.id);
   const misRutaIds = rutas.map((r) => r.id);
@@ -237,6 +238,7 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
       }),
       precioBulto: ofreceBulto ? Number(ruta.precio_publicado) : null,
       precioPlaza: asiento ? Number(asiento.precio_publicado) : null,
+      repetible: !ruta.en_ciudad,
     };
     const salida = ruta.fecha_llegada_prevista || ruta.fecha_salida;
     if (salidaYaPasada(salida)) continue;
@@ -451,7 +453,7 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
 }
 
 const COLUMNAS_RUTA =
-  "id, origen, destino, created_at, fecha_salida, fecha_llegada_prevista, estado, espacio_disponible, precio_publicado";
+  "id, origen, destino, created_at, fecha_salida, fecha_llegada_prevista, estado, espacio_disponible, precio_publicado, en_ciudad";
 const COLUMNAS_BULTO =
   "id, origen, destino, created_at, fecha_limite, estado";
 const COLUMNAS_RESERVA =
@@ -539,6 +541,7 @@ export async function cargarHistorialPagina(
     | "estado"
     | "espacio_disponible"
     | "precio_publicado"
+    | "en_ciudad"
   >[];
   const idsPasadas = rutasPasadasLista.map((ruta) => ruta.id);
   const ofertasPorRuta = new Map<string, OfertaCapacidad[]>();
@@ -582,12 +585,13 @@ export async function cargarHistorialPagina(
         ? Number(ruta.precio_publicado)
         : null,
       precioPlaza: asiento ? Number(asiento.precio_publicado) : null,
+      repetible: !ruta.en_ciudad,
     });
   }
 
   for (const ruta of (rutasCanceladas.data ?? []) as Pick<
     RutaConductor,
-    "id" | "origen" | "destino" | "created_at"
+    "id" | "origen" | "destino" | "created_at" | "en_ciudad"
   >[]) {
     items.push({
       kind: "publicacion",
@@ -598,6 +602,7 @@ export async function cargarHistorialPagina(
         `${formatCiudad(ruta.origen)} → ${formatCiudad(ruta.destino)}`,
       fecha: ruta.created_at,
       estado: "cancelado",
+      repetible: !ruta.en_ciudad,
     });
   }
 

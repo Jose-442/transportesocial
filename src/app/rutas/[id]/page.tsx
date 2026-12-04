@@ -22,10 +22,10 @@ import {
   horaEnMadrid,
 } from "@/lib/datetime-form";
 import {
-  ESPACIO_OPCIONES,
   formatEspacioDisponibleListado,
   rutaOfreceBulto,
 } from "@/lib/espacio-opciones";
+import { eurosCampo, partirEspacioGuardado } from "@/lib/rutas/repetir-ruta";
 import type { TipoOfertaRuta } from "@/lib/ruta-oferta";
 import { formatEur } from "@/lib/pricing";
 import { tituloTrayectoCiudad } from "@/lib/ciudad/zonas-burgos";
@@ -68,27 +68,6 @@ import type { OfertaCapacidad, Reserva, RutaConductor } from "@/types/database";
 import type { VehiculoEdicion } from "@/components/rutas/EditarViajePublicado";
 
 export const dynamic = "force-dynamic";
-
-function partirEspacioGuardado(espacio: string): {
-  tamano: string;
-  detalle: string;
-} {
-  const valor = espacio.trim();
-  for (const opcion of ESPACIO_OPCIONES) {
-    if (valor === opcion) return { tamano: opcion, detalle: "" };
-    const prefijo = `${opcion}.`;
-    if (valor.startsWith(prefijo)) {
-      return { tamano: opcion, detalle: valor.slice(prefijo.length).trim() };
-    }
-  }
-  return { tamano: "", detalle: "" };
-}
-
-function eurosCampo(valor: number | string | null | undefined): string {
-  const n = Number(valor);
-  if (!Number.isFinite(n) || n <= 0) return "";
-  return String(n);
-}
 
 export async function generateMetadata({
   params,
@@ -892,6 +871,16 @@ export default async function RutaDetallePage({
             </div>
           )}
         </Card>
+      )}
+
+      {esPropio && !ruta.en_ciudad && (
+        <ButtonLink
+          href={`/rutas/nueva?repetir=${ruta.id}`}
+          fullWidth
+          variant="secondary"
+        >
+          Repetir este viaje en otra fecha
+        </ButtonLink>
       )}
 
       {esPropio && ruta.estado === "activa" && (

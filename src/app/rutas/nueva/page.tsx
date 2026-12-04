@@ -9,6 +9,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getOrCreateProfile } from "@/lib/profile";
 import { identidadListaParaPagar } from "@/lib/identidad-pago";
 import { perfilVehiculoIncompleto } from "@/lib/vehiculo";
+import { cargarRutaParaRepetir } from "@/lib/rutas/repetir-ruta";
+import type { NuevaRutaDraft } from "@/lib/form-draft";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +29,9 @@ export default async function NuevaRutaPage({
   const connectParam = Array.isArray(params.connect)
     ? params.connect[0]
     : params.connect;
+  const repetirParam = Array.isArray(params.repetir)
+    ? params.repetir[0]
+    : params.repetir;
 
   const supabase = await createClient();
   const {
@@ -37,7 +42,15 @@ export default async function NuevaRutaPage({
   let identidadInicial = { phone: "", documento_identidad: "" };
   let bancoListo = false;
   let bancoAccountId: string | null = null;
+  let repetirInicial: NuevaRutaDraft | null = null;
   if (user) {
+    if (repetirParam) {
+      repetirInicial = await cargarRutaParaRepetir(
+        supabase,
+        repetirParam,
+        user.id
+      );
+    }
     if (connectParam === "refresh") {
       await sincronizarStripeConnectUsuario(user.id);
       const reabrir = await iniciarOnboardingStripeConnect({
@@ -71,6 +84,7 @@ export default async function NuevaRutaPage({
         desdeVehiculo={desdeVehiculo}
         bancoListo={bancoListo}
         bancoAccountId={bancoAccountId}
+        repetirInicial={repetirInicial}
       />
     </Suspense>
   );

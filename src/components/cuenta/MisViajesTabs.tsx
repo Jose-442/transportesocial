@@ -52,6 +52,8 @@ export type PublicacionViajeItem = {
   quedaLibre?: string | null;
   precioBulto?: number | null;
   precioPlaza?: number | null;
+  /** Ruta de carretera propia: se puede publicar otra vez cambiando la fecha. */
+  repetible?: boolean;
 };
 
 export type ViajeListItem =
@@ -234,6 +236,16 @@ function PublicacionCard({ item }: { item: PublicacionViajeItem }) {
       >
         Ver anuncio
       </ButtonLink>
+      {item.tipo === "ruta" && item.repetible ? (
+        <ButtonLink
+          href={`/rutas/nueva?repetir=${item.id}`}
+          fullWidth
+          variant="secondary"
+          className={CUENTA_BTN_SECONDARY}
+        >
+          Repetir este viaje en otra fecha
+        </ButtonLink>
+      ) : null}
     </Card>
   );
 }
