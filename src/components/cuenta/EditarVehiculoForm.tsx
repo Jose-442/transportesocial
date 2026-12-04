@@ -51,6 +51,12 @@ export function EditarVehiculoForm({
   const [errorTipo, setErrorTipo] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
+  function tocarCampo<K extends keyof typeof form>(campo: K, valor: string) {
+    setForm((prev) => ({ ...prev, [campo]: valor }));
+    if (error) setError(null);
+    if (campo === "tipo" && errorTipo) setErrorTipo(null);
+  }
+
   useEffect(() => {
     const volver = new URLSearchParams(window.location.search).get("volver");
     if (!volver) return;
@@ -64,6 +70,7 @@ export function EditarVehiculoForm({
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setErrorTipo(null);
 
     if (!tipo) {
       setLoading(false);
@@ -111,10 +118,7 @@ export function EditarVehiculoForm({
         <Select
           label="Tipo de vehículo"
           value={tipo}
-          onChange={(e) => {
-            setForm((prev) => ({ ...prev, tipo: e.target.value }));
-            if (errorTipo) setErrorTipo(null);
-          }}
+          onChange={(e) => tocarCampo("tipo", e.target.value)}
           options={TIPO_VEHICULO_OPTIONS}
           error={errorTipo ?? undefined}
           required
@@ -122,7 +126,7 @@ export function EditarVehiculoForm({
         <Input
           label="Marca"
           value={marca}
-          onChange={(e) => setForm((prev) => ({ ...prev, marca: e.target.value }))}
+          onChange={(e) => tocarCampo("marca", e.target.value)}
           placeholder="Ej. Ford"
           required
           maxLength={60}
@@ -130,22 +134,18 @@ export function EditarVehiculoForm({
         <Input
           label="Modelo"
           value={modelo}
-          onChange={(e) =>
-            setForm((prev) => ({ ...prev, modelo: e.target.value }))
-          }
+          onChange={(e) => tocarCampo("modelo", e.target.value)}
           placeholder="Ej. Transit"
           required
           maxLength={60}
+          error={
+            error === "Indica el modelo del vehículo." ? error : undefined
+          }
         />
         <Input
           label="Matrícula"
           value={matricula}
-          onChange={(e) =>
-            setForm((prev) => ({
-              ...prev,
-              matricula: e.target.value.toUpperCase(),
-            }))
-          }
+          onChange={(e) => tocarCampo("matricula", e.target.value.toUpperCase())}
           placeholder="1234BCD"
           required
           maxLength={12}
@@ -156,7 +156,7 @@ export function EditarVehiculoForm({
         <Select
           label="Año de matriculación"
           value={anio}
-          onChange={(e) => setForm((prev) => ({ ...prev, anio: e.target.value }))}
+          onChange={(e) => tocarCampo("anio", e.target.value)}
           options={VEHICULO_ANIO_OPTIONS}
           listaDebajo
           required
@@ -164,15 +164,15 @@ export function EditarVehiculoForm({
         <Select
           label="Distintivo ambiental"
           value={distintivo}
-          onChange={(e) =>
-            setForm((prev) => ({ ...prev, distintivo: e.target.value }))
-          }
+          onChange={(e) => tocarCampo("distintivo", e.target.value)}
           options={DISTINTIVO_AMBIENTAL_OPTIONS}
           listaDebajo
           required
         />
       </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && error !== "Indica el modelo del vehículo." && (
+        <p className="text-sm text-red-600">{error}</p>
+      )}
       <div data-scroll-fin="">
         <Button
           type="submit"
