@@ -170,7 +170,12 @@ export function ScrollCampoVacio() {
           saltarAlSiguienteCampo(campo);
           return;
         }
-        if (el.type === "number") {
+        // Precio: type=number o inputMode numérico (viajes en la ciudad).
+        const esPrecio =
+          el.type === "number" ||
+          el.inputMode === "numeric" ||
+          el.inputMode === "decimal";
+        if (esPrecio) {
           // Dos euros enteros (40) saltan. Una cifra se queda.
           // Tres cifras (100) no saltan, para poder añadir el tercer número.
           // Con coma o punto no salta: no hay céntimos.

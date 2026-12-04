@@ -230,7 +230,10 @@ export function PublicarCiudadForm({
           <Input
             label="Precio por el porte del bulto"
             hint="Euros enteros. Solo para repartir gastos."
+            type="number"
             inputMode="numeric"
+            min="1"
+            step="1"
             required
             value={form.precioBulto}
             onChange={(e) =>
@@ -272,7 +275,10 @@ export function PublicarCiudadForm({
           <Input
             label="Precio por acompañante"
             hint="Euros enteros. Solo para repartir gastos."
+            type="number"
             inputMode="numeric"
+            min="1"
+            step="1"
             required
             value={form.precioPlaza}
             onChange={(e) =>
