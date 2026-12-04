@@ -486,9 +486,6 @@ export default async function RutaDetallePage({
       )}
 
       <div className="relative space-y-2 md:space-y-4">
-      {edicionViaje && (
-        <div className="hidden md:block">{botonEditar("")}</div>
-      )}
       <Card className="space-y-2 p-3 md:space-y-4 md:p-4">
         <div className="flex items-start justify-between gap-2 md:gap-3">
           <p className="text-sm font-semibold text-zinc-800">
@@ -658,7 +655,6 @@ export default async function RutaDetallePage({
             </p>
           </div>
         )}
-        <div className="md:hidden">{botonEditar("border-t border-zinc-200 pt-3")}</div>
       </Card>
 
       {tieneAsientos && !mostrarFormulario && (
@@ -875,6 +871,8 @@ export default async function RutaDetallePage({
           )}
         </Card>
       )}
+
+      {edicionViaje ? botonEditar("") : null}
 
       {esPropio && !ruta.en_ciudad && (
         <ButtonLink
