@@ -70,7 +70,8 @@ export function EliminarCuentaForm({
     <form onSubmit={onSubmit} className="space-y-4">
       <p className="text-sm text-zinc-700">
         Esta acción es <strong>irreversible</strong>. Dejarás de poder acceder
-        con esta cuenta. Si tenías una suscripción antigua, se cancelará.
+        con esta cuenta. Si tenías una suscripción antigua, se cancelará. Los
+        viajes publicados sin reservas se cancelarán solos.
       </p>
 
       <label className="flex cursor-pointer items-start gap-3 text-sm text-zinc-700">

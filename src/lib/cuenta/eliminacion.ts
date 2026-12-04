@@ -1,8 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+/** Viajes de verdad en curso: no se puede borrar la cuenta. */
 const ESTADOS_RESERVA_ACTIVOS = [
   "pendiente_aprobacion",
   "confirmada",
+  "pagado_escrow",
   "en_transito",
   "entregado",
   "disputa",
@@ -58,31 +60,8 @@ export async function obtenerBloqueosEliminacion(
     }
   }
 
-  const { count: rutasActivas } = await supabase
-    .from("rutas_conductores")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .in("estado", ["activa", "reservada"]);
-
-  if ((rutasActivas ?? 0) > 0) {
-    bloqueos.push({
-      mensaje: `Tienes ${rutasActivas} viaje${rutasActivas !== 1 ? "s" : ""} publicado${rutasActivas !== 1 ? "s" : ""} sin cerrar.`,
-      enlace: "/cuenta/viajes",
-    });
-  }
-
-  const { count: bultosActivos } = await supabase
-    .from("anuncios_bultos")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .in("estado", ["activo", "reservado"]);
-
-  if ((bultosActivos ?? 0) > 0) {
-    bloqueos.push({
-      mensaje: `Tienes ${bultosActivos} anuncio${bultosActivos !== 1 ? "s" : ""} de bulto sin cerrar.`,
-      enlace: "/cuenta/viajes",
-    });
-  }
+  // Un viaje o anuncio publicado sin reservas hechas no bloquea:
+  // al eliminar la cuenta se cancelan solos.
 
   if (saldoAcumulado > 0) {
     bloqueos.push({
