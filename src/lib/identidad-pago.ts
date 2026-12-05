@@ -8,7 +8,7 @@ export const MENSAJE_IDENTIDAD_PARA_PAGAR =
   "Para pagar necesitas guardar tu teléfono móvil y tu DNI/NIE en Mi cuenta → Identidad.";
 
 export const MENSAJE_IDENTIDAD_PARA_PUBLICAR =
-  "Para publicar necesitas indicar tu teléfono móvil y tu DNI/NIE.";
+  "Para publicar necesitas indicar tu teléfono móvil y tu DNI/NIE. Rellénalos aquí abajo.";
 
 export const HREF_IDENTIDAD_CUENTA = "/cuenta#identidad";
 

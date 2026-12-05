@@ -5,6 +5,7 @@ import {
   sincronizarStripeConnectUsuario,
 } from "@/actions/stripe-connect";
 import { createClient } from "@/lib/supabase/server";
+import { identidadListaParaPagar } from "@/lib/identidad-pago";
 import { getOrCreateProfile } from "@/lib/profile";
 import { redirect } from "next/navigation";
 
@@ -30,6 +31,8 @@ export default async function NuevaCiudadPage({
   } = await supabase.auth.getUser();
   let bancoListo = false;
   let bancoAccountId: string | null = null;
+  let mostrarAvisoIdentidad = false;
+  let identidadInicial = { phone: "", documento_identidad: "" };
   if (user) {
     if (connectParam === "refresh") {
       await sincronizarStripeConnectUsuario(user.id);
@@ -44,8 +47,14 @@ export default async function NuevaCiudadPage({
     }
     const profileResult = await getOrCreateProfile(supabase, user);
     if (profileResult.profile) {
-      bancoListo = Boolean(profileResult.profile.stripe_connect_payouts_enabled);
-      bancoAccountId = profileResult.profile.stripe_connect_account_id ?? null;
+      const profile = profileResult.profile;
+      bancoListo = Boolean(profile.stripe_connect_payouts_enabled);
+      bancoAccountId = profile.stripe_connect_account_id ?? null;
+      mostrarAvisoIdentidad = !identidadListaParaPagar(profile).ok;
+      identidadInicial = {
+        phone: profile.phone ?? "",
+        documento_identidad: profile.documento_identidad ?? "",
+      };
     }
   }
 
@@ -63,6 +72,8 @@ export default async function NuevaCiudadPage({
       <PublicarCiudadForm
         bancoListo={bancoListo}
         bancoAccountId={bancoAccountId}
+        mostrarAvisoIdentidad={mostrarAvisoIdentidad}
+        identidadInicial={identidadInicial}
       />
     </div>
   );

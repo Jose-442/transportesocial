@@ -26,9 +26,14 @@ import {
   tipoOfertaLlevaPasajeros,
   type TipoOfertaRuta,
 } from "@/lib/ruta-oferta";
-import { scrollAlSiguienteVacio } from "@/lib/scroll-campo";
+import { scrollAlCampo, scrollAlSiguienteVacio } from "@/lib/scroll-campo";
 import { ConectarBancoAlPublicar } from "@/components/stripe/ConectarBancoAlPublicar";
+import { CamposIdentidadPago } from "@/components/cuenta/CamposIdentidadPago";
+import { guardarIdentidadParaPagar } from "@/lib/guardar-identidad-pago";
+import { MENSAJE_IDENTIDAD_PARA_PUBLICAR } from "@/lib/identidad-pago";
+import { cuentaHrefConVolver } from "@/lib/cuenta-volver";
 import { useFormDraft } from "@/lib/use-form-draft";
+import Link from "next/link";
 
 const TIPOS: { value: TipoOfertaRuta; label: string }[] = [
   { value: "solo_bulto", label: "Solo para bulto" },
@@ -78,18 +83,35 @@ function botonClase(activo: boolean): string {
 export function PublicarCiudadForm({
   bancoListo = false,
   bancoAccountId = null,
+  mostrarAvisoIdentidad = false,
+  identidadInicial = { phone: "", documento_identidad: "" },
 }: {
   bancoListo?: boolean;
   bancoAccountId?: string | null;
+  mostrarAvisoIdentidad?: boolean;
+  identidadInicial?: { phone: string; documento_identidad: string };
 } = {}) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
+  const identidadRef = useRef<HTMLDivElement>(null);
   const { form, setForm, ready, clear } = useFormDraft(
     DRAFT_KEYS.nuevaCiudad,
     VACIO
   );
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [faltaIdentidad, setFaltaIdentidad] = useState(mostrarAvisoIdentidad);
+  const [telefono, setTelefono] = useState(identidadInicial.phone ?? "");
+  const [documento, setDocumento] = useState(
+    identidadInicial.documento_identidad ?? ""
+  );
+  const [errorTelefono, setErrorTelefono] = useState<string | null>(null);
+  const [errorDocumento, setErrorDocumento] = useState<string | null>(null);
+  const [errorIdentidad, setErrorIdentidad] = useState<string | null>(null);
+
+  useEffect(() => {
+    setFaltaIdentidad(mostrarAvisoIdentidad);
+  }, [mostrarAvisoIdentidad]);
 
   useEffect(() => {
     if (!form.mascotas) return;
@@ -132,6 +154,26 @@ export function PublicarCiudadForm({
     }
     setError("");
     setEnviando(true);
+
+    if (faltaIdentidad) {
+      setErrorTelefono(null);
+      setErrorDocumento(null);
+      setErrorIdentidad(null);
+      const guardado = await guardarIdentidadParaPagar(telefono, documento);
+      if (!guardado.ok) {
+        setErrorTelefono(guardado.errorTelefono ?? null);
+        setErrorDocumento(guardado.errorDocumento ?? null);
+        setErrorIdentidad(guardado.error ?? null);
+        setError(
+          guardado.error ??
+            "Revisa el teléfono y el DNI antes de publicar."
+        );
+        setEnviando(false);
+        if (identidadRef.current) scrollAlCampo(identidadRef.current);
+        return;
+      }
+    }
+
     const formData = new FormData();
     formData.set("ciudad", actual.id);
     formData.set("desde", form.desde);
@@ -148,6 +190,19 @@ export function PublicarCiudadForm({
     try {
       const result = await crearRutaCiudad(formData);
       if ("error" in result && result.error) {
+        const esIdentidad =
+          result.error.includes("teléfono") ||
+          result.error.includes("DNI") ||
+          result.error === MENSAJE_IDENTIDAD_PARA_PUBLICAR;
+        if (esIdentidad) {
+          setFaltaIdentidad(true);
+          setError(MENSAJE_IDENTIDAD_PARA_PUBLICAR);
+          setEnviando(false);
+          window.setTimeout(() => {
+            if (identidadRef.current) scrollAlCampo(identidadRef.current);
+          }, 80);
+          return;
+        }
         setError(result.error);
         setEnviando(false);
         return;
@@ -355,9 +410,64 @@ export function PublicarCiudadForm({
         aceptada={form.declaracionAceptada}
         onChange={(v) => patch({ declaracionAceptada: v })}
       />
+      {faltaIdentidad && (
+        <div
+          ref={identidadRef}
+          className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3"
+          data-campo=""
+          {...(!telefono.trim() || !documento.trim()
+            ? { "data-campo-vacio": "" }
+            : {})}
+          {...(errorTelefono || errorDocumento || errorIdentidad
+            ? { "data-campo-error": "" }
+            : {})}
+        >
+          <p className="text-sm font-semibold text-zinc-900">
+            Teléfono y DNI/NIE (obligatorio para publicar)
+          </p>
+          <CamposIdentidadPago
+            telefono={telefono}
+            documento={documento}
+            errorTelefono={errorTelefono}
+            errorDocumento={errorDocumento}
+            onTelefono={(v) => {
+              setTelefono(v);
+              if (errorTelefono) setErrorTelefono(null);
+            }}
+            onDocumento={(v) => {
+              setDocumento(v);
+              if (errorDocumento) setErrorDocumento(null);
+            }}
+          />
+          {errorIdentidad ? (
+            <p className="text-sm text-red-600">{errorIdentidad}</p>
+          ) : null}
+          <p className="text-xs text-zinc-600">
+            También puedes rellenarlo en{" "}
+            <Link
+              href={`${cuentaHrefConVolver("/ciudad/nueva")}#identidad`}
+              className="font-semibold text-emerald-800 underline"
+            >
+              Mi cuenta → Identidad
+            </Link>
+            .
+          </p>
+        </div>
+      )}
       {error && (
         <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
           {error}
+          {error.includes("DNI") || error.includes("teléfono") ? (
+            <>
+              {" "}
+              <Link
+                href={`${cuentaHrefConVolver("/ciudad/nueva")}#identidad`}
+                className="font-semibold underline"
+              >
+                Ir a Identidad
+              </Link>
+            </>
+          ) : null}
         </p>
       )}
       <div data-scroll-fin="">
