@@ -131,11 +131,15 @@ export function scrollAlSiguienteVacio(
       : raiz instanceof Element
         ? raiz.closest("form")
         : null;
-  if (!form) return;
-  const marcado = form.querySelector<HTMLElement>("[data-scroll-fin]");
-  const botones = [...form.querySelectorAll<HTMLButtonElement>("button")].filter(
-    (boton) => (boton.getAttribute("type") ?? "submit") === "submit"
-  );
+  const ambito: ParentNode | null =
+    form ??
+    (despuesDe instanceof HTMLElement ? despuesDe.closest("form") : null) ??
+    (raiz instanceof Element ? raiz : null);
+  if (!ambito) return;
+  const marcado = ambito.querySelector<HTMLElement>("[data-scroll-fin]");
+  const botones = [
+    ...ambito.querySelectorAll<HTMLButtonElement>("button"),
+  ].filter((boton) => (boton.getAttribute("type") ?? "submit") === "submit");
   const fin = marcado ?? botones[botones.length - 1];
   if (fin && fin.getClientRects().length > 0) scrollAlCampo(fin);
 }

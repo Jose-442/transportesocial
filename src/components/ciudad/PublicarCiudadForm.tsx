@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { crearRutaCiudad } from "@/actions/rutas-ciudad";
 import { DeclaracionConductor } from "@/components/rutas/DeclaracionConductor";
 import { MENSAJE_DECLARACION_CONDUCTOR } from "@/lib/declaracion-conductor";
@@ -26,6 +26,7 @@ import {
   tipoOfertaLlevaPasajeros,
   type TipoOfertaRuta,
 } from "@/lib/ruta-oferta";
+import { scrollAlSiguienteVacio } from "@/lib/scroll-campo";
 import { ConectarBancoAlPublicar } from "@/components/stripe/ConectarBancoAlPublicar";
 import { useFormDraft } from "@/lib/use-form-draft";
 
@@ -82,12 +83,26 @@ export function PublicarCiudadForm({
   bancoAccountId?: string | null;
 } = {}) {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
   const { form, setForm, ready, clear } = useFormDraft(
     DRAFT_KEYS.nuevaCiudad,
     VACIO
   );
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    if (!form.mascotas) return;
+    try {
+      sessionStorage.removeItem("transporte-social-quedar-banco");
+    } catch {
+      // sessionStorage no disponible
+    }
+    const espera = window.setTimeout(() => {
+      scrollAlSiguienteVacio(formRef.current);
+    }, 80);
+    return () => window.clearTimeout(espera);
+  }, [form.mascotas]);
 
   const actual = ciudadUrbana(form.ciudad);
   const opcionesZona = actual ? zonasParaDesplegable(actual) : [];
@@ -156,7 +171,14 @@ export function PublicarCiudadForm({
   }
 
   return (
-    <div className="space-y-4">
+    <form
+      ref={formRef}
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void publicar();
+      }}
+    >
       <DesplegableCiudad
         label={ETIQUETA_MUNICIPIO_URBANO}
         value={actual?.id ?? ""}
@@ -338,9 +360,11 @@ export function PublicarCiudadForm({
           {error}
         </p>
       )}
-      <Button type="button" fullWidth disabled={enviando} onClick={publicar}>
-        {enviando ? "Publicando…" : "Publicar trayecto"}
-      </Button>
-    </div>
+      <div data-scroll-fin="">
+        <Button type="submit" fullWidth disabled={enviando}>
+          {enviando ? "Publicando…" : "Publicar trayecto"}
+        </Button>
+      </div>
+    </form>
   );
 }
