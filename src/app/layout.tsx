@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import { AppShell } from "@/components/layout/AppShell";
 import { ScrollCampoVacio } from "@/components/ui/ScrollCampoVacio";
 import { CookieBanner } from "@/components/legal/CookieBanner";
@@ -54,6 +55,7 @@ export default function RootLayout({
         <AddToHomeScreenBanner />
         <CookieBanner />
         <GoogleAnalytics />
+        <Analytics />
       </body>
     </html>
   );
