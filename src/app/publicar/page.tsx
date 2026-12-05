@@ -25,16 +25,9 @@ export default async function PublicarElegirPage({
 
   return (
     <div className="mx-auto max-w-lg space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold text-zinc-900">
-          ¿Qué quieres hacer?
-        </h1>
-        <p className="mt-2 text-sm text-zinc-600">
-          {desdeVehiculo
-            ? "Ya tienes el vehículo. Elige si publicas un viaje o vuelves a tu cuenta."
-            : "Elige el tipo de anuncio, o sigue sin publicar."}
-        </p>
-      </div>
+      <h1 className="text-2xl font-bold text-zinc-900">
+        ¿Qué quieres hacer?
+      </h1>
 
       <Card className="space-y-3">
         <ButtonLink href={`/rutas/nueva${q}`} variant="primary" fullWidth>
@@ -44,7 +37,7 @@ export default async function PublicarElegirPage({
           Publicar ruta dentro de mi municipio
         </ButtonLink>
         <ButtonLink href="/cuenta" variant="ghost" fullWidth>
-          Ir a mi cuenta (sin publicar ahora)
+          Seguir con el registro
         </ButtonLink>
       </Card>
 
