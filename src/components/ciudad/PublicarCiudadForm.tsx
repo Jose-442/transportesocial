@@ -229,7 +229,7 @@ export function PublicarCiudadForm({
           />
           <Input
             label="Precio por el porte del bulto"
-            hint="Euros enteros. Solo para repartir gastos."
+            hint="Solo euros enteros"
             type="number"
             inputMode="numeric"
             min="1"
@@ -274,7 +274,7 @@ export function PublicarCiudadForm({
           </div>
           <Input
             label="Precio por acompañante"
-            hint="Euros enteros. Solo para repartir gastos."
+            hint="Solo euros enteros"
             type="number"
             inputMode="numeric"
             min="1"
