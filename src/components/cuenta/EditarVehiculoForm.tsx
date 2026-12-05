@@ -99,7 +99,7 @@ export function EditarVehiculoForm({
     const destino =
       volverTrasGuardar ||
       (volverEnUrl ? hrefTrasGuardarVehiculo(volverEnUrl) : null) ||
-      "/rutas/nueva?desde=vehiculo";
+      "/publicar?desde=vehiculo";
 
     clear();
     sessionStorage.setItem("transporte-social-desde-vehiculo", "1");
