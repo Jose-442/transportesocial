@@ -57,7 +57,9 @@ function SelectNativo({
   const selectId = id ?? label.toLowerCase().replace(/\s+/g, "-");
   const tieneVacio = options.some((opt) => opt.value === "");
   const valor = String(props.value ?? "");
-  const vacio = valor.trim() === "";
+  const vacio =
+    Boolean(props.required) && valor.trim() === "";
+  const marcarRojo = Boolean(error) || vacio;
 
   return (
     <label
@@ -81,7 +83,7 @@ function SelectNativo({
         id={selectId}
         className={[
           selectVisibleClass,
-          error ? "border-red-400 ring-2 ring-red-100" : "",
+          marcarRojo ? "border-red-400 ring-2 ring-red-100" : "",
           props.disabled ? "cursor-not-allowed bg-zinc-50 text-zinc-500" : "",
           className,
         ].join(" ")}
@@ -143,13 +145,15 @@ function SelectBuscable({
   const selectId = id ?? label.toLowerCase().replace(/\s+/g, "-");
   const tieneVacio = options.some((opt) => opt.value === "");
   const valor = String(props.value ?? "");
-  const vacio = valor.trim() === "";
+  const vacio =
+    Boolean(props.required) && valor.trim() === "";
   const elegido = options.find((opt) => opt.value === valor);
   const boxRef = useRef<HTMLDivElement>(null);
   const listaRef = useRef<HTMLDivElement>(null);
   const [abierto, setAbierto] = useState(false);
   const [consulta, setConsulta] = useState("");
   const [escribiendo, setEscribiendo] = useState(false);
+  const marcarRojo = Boolean(error) || (vacio && !escribiendo);
   const [activo, setActivo] = useState(0);
   const [maxAlto, setMaxAlto] = useState(listaHastaAbajo ? 480 : 200);
 
@@ -279,7 +283,7 @@ function SelectBuscable({
             className={[
               "w-full min-h-11 rounded-xl border border-zinc-200 bg-white px-3 py-2 pr-10 text-base text-zinc-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200",
               vacio && !escribiendo ? "text-zinc-400" : "",
-              error ? "border-red-400 ring-2 ring-red-100" : "",
+              marcarRojo ? "border-red-400 ring-2 ring-red-100" : "",
               className,
             ].join(" ")}
             onFocus={() => {
