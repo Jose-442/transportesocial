@@ -311,7 +311,7 @@ function SelectBuscable({
             ref={listaRef}
             role="listbox"
             aria-label={label}
-            className="relative z-0 w-full overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1"
+            className="relative z-30 w-full overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1 shadow-md"
             style={
               listaHastaAbajo
                 ? { height: maxAlto, maxHeight: maxAlto }

@@ -284,6 +284,7 @@ export function EditarViajePublicado({
                   setForm((prev) => ({ ...prev, tipo: e.target.value }))
                 }
                 options={TIPO_VEHICULO_OPTIONS}
+                nativo
                 required
               />
               <Input
@@ -326,6 +327,7 @@ export function EditarViajePublicado({
                   setForm((prev) => ({ ...prev, anio: e.target.value }))
                 }
                 options={VEHICULO_ANIO_OPTIONS}
+                nativo
                 required
               />
               <Select
@@ -335,6 +337,7 @@ export function EditarViajePublicado({
                   setForm((prev) => ({ ...prev, distintivo: e.target.value }))
                 }
                 options={DISTINTIVO_AMBIENTAL_OPTIONS}
+                nativo
                 required
               />
             </div>

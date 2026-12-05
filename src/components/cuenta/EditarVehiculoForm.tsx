@@ -121,6 +121,7 @@ export function EditarVehiculoForm({
           onChange={(e) => tocarCampo("tipo", e.target.value)}
           options={TIPO_VEHICULO_OPTIONS}
           error={errorTipo ?? undefined}
+          nativo
           required
         />
         <Input
@@ -158,7 +159,7 @@ export function EditarVehiculoForm({
           value={anio}
           onChange={(e) => tocarCampo("anio", e.target.value)}
           options={VEHICULO_ANIO_OPTIONS}
-          listaDebajo
+          nativo
           required
         />
         <Select
@@ -166,7 +167,7 @@ export function EditarVehiculoForm({
           value={distintivo}
           onChange={(e) => tocarCampo("distintivo", e.target.value)}
           options={DISTINTIVO_AMBIENTAL_OPTIONS}
-          listaDebajo
+          nativo
           required
         />
       </div>
