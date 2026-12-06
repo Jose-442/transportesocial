@@ -363,8 +363,8 @@ async function avisarReservaCapacidad(
     await crearNotificacion(admin, {
       user_id: r.transportista_id,
       tipo: "reserva_confirmada",
-      titulo: "Nueva reserva de capacidad extra",
-      mensaje: "Un usuario ha reservado espacio adicional en tu viaje.",
+      titulo: "Han reservado una plaza en tu viaje",
+      mensaje: "Alguien ha reservado una plaza o hueco más en tu viaje.",
       enlace: `/reservas/${r.id}`,
     });
     await crearNotificacion(admin, {
@@ -378,7 +378,7 @@ async function avisarReservaCapacidad(
     await crearNotificacion(admin, {
       user_id: r.transportista_id,
       tipo: "reserva_pendiente_aprobacion",
-      titulo: "Solicitud de capacidad extra",
+      titulo: "Han pedido una plaza en tu viaje",
       mensaje: mensajeAvisoConductorPendiente(false),
       enlace: `/reservas/${r.id}`,
     });
