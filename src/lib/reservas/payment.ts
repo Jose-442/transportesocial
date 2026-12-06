@@ -625,6 +625,29 @@ async function avisarReservaRuta(
   return {};
 }
 
+/** Centimos a devolver de UNA reserva sin vaciar hermanas del mismo cobro. */
+async function centimosReembolsoUnaReserva(
+  paymentIntentId: string,
+  precioTotalEur: number,
+  esUltimaDelGrupo: boolean
+): Promise<number> {
+  const stripe = getStripeServer();
+  const pi = await stripe.paymentIntents.retrieve(paymentIntentId);
+  const cobrado = pi.amount_received > 0 ? pi.amount_received : pi.amount;
+  const refunds = await stripe.refunds.list({
+    payment_intent: paymentIntentId,
+    limit: 100,
+  });
+  const yaDevuelto = refunds.data
+    .filter((r) => r.status !== "canceled" && r.status !== "failed")
+    .reduce((sum, r) => sum + r.amount, 0);
+  const queda = Math.max(0, cobrado - yaDevuelto);
+  if (queda < 1) return 0;
+  if (esUltimaDelGrupo) return queda;
+  const deEsta = eurosToCents(precioTotalEur);
+  return Math.min(Math.max(0, deEsta), queda);
+}
+
 export async function reembolsarReserva(
   admin: AdminClient,
   reservaId: string,
@@ -632,7 +655,7 @@ export async function reembolsarReserva(
 ) {
   const { data: reservaAntes } = await admin
     .from("reservas")
-    .select("tipo, oferta_capacidad_id, cantidad, estado")
+    .select("tipo, oferta_capacidad_id, cantidad, estado, precio_total")
     .eq("id", reservaId)
     .single();
 
@@ -658,9 +681,29 @@ export async function reembolsarReserva(
         "@/lib/stripe/refund"
       );
       try {
-        await reembolsarPaymentIntent(tx.stripe_payment_intent_id, {
-          idempotencyKey: `reembolso-${reservaId}`,
-        });
+        // Plaza+bulto suelen compartir un solo cobro: solo devolver ESTA parte.
+        const { data: hermanasTx } = await admin
+          .from("transacciones")
+          .select("reserva_id, estado_escrow")
+          .eq("stripe_payment_intent_id", tx.stripe_payment_intent_id)
+          .eq("tipo", "cobro_viaje");
+        const otrasRetenidas = (hermanasTx ?? []).filter(
+          (h) =>
+            h.reserva_id &&
+            h.reserva_id !== reservaId &&
+            h.estado_escrow === "retenido"
+        );
+        const amountCents = await centimosReembolsoUnaReserva(
+          tx.stripe_payment_intent_id,
+          Number(reservaAntes?.precio_total ?? 0),
+          otrasRetenidas.length === 0
+        );
+        if (amountCents >= 1) {
+          await reembolsarPaymentIntent(tx.stripe_payment_intent_id, {
+            amountCents,
+            idempotencyKey: `reembolso-${reservaId}-${amountCents}`,
+          });
+        }
       } catch (err) {
         if (!reembolsoYaHecho(err)) {
           await admin
@@ -681,6 +724,9 @@ export async function reembolsarReserva(
       estado: "cancelado",
       cancelada_en: new Date().toISOString(),
       motivo_cancelacion: motivo,
+      ...(reservaAntes?.precio_total != null
+        ? { reembolso_eur: Number(reservaAntes.precio_total) }
+        : {}),
     })
     .eq("id", reservaId)
     .neq("estado", "cancelado")

@@ -28,7 +28,7 @@ alwaysApply: true
 
 ### A — CRÍTICO / ALTO dinero (tras 084)
 6. Segundo cobro (dos pestañas): cerrado — si ya hay otro PI guardado, se reembolsa el duplicado.
-7. `reembolsarReserva` sin importe → vacía todo el PI plaza+bulto; la hermana puede seguir «activa».
+7. `reembolsarReserva` parcial — cerrado (solo la parte de esa reserva; última del grupo → lo que quede).
 8. Cron / «Comprobar pago»: pueden confirmar hermanas con un cobro parcial (`omitirImporte` / metadata laxa).
 8b. Cron caducar `pendiente_pago`: si no encuentra el PI (lista 40) o falla confirmar → **cancela sin reembolso** (cobro real pillado).
 8c. Al caducar una reserva vieja, anula hermanas frescas del mismo viaje (ampliar).
