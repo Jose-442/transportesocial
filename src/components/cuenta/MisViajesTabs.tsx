@@ -74,7 +74,7 @@ function ReservaCard({ item }: { item: ReservaViajeItem }) {
     <Card className="space-y-2">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="font-semibold text-zinc-900">{item.titulo}</p>
+          <p className="font-semibold text-emerald-700">{item.titulo}</p>
           <p className="text-xs text-zinc-500">
             {item.queIncluye} ·{" "}
             {new Date(item.fecha).toLocaleDateString("es-ES")}
@@ -128,7 +128,7 @@ function OfertaCard({ item }: { item: OfertaViajeItem }) {
     <Card className="space-y-2">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="font-semibold text-zinc-900">{item.titulo}</p>
+          <p className="font-semibold text-emerald-700">{item.titulo}</p>
           <p className="text-sm text-zinc-600">
             {item.esRecibida
               ? "Un conductor te ha puesto precio para este viaje."
@@ -173,7 +173,7 @@ function PublicacionCard({ item }: { item: PublicacionViajeItem }) {
     <Card className="space-y-2">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="font-semibold text-zinc-900">{item.titulo}</p>
+          <p className="font-semibold text-emerald-700">{item.titulo}</p>
           <p className="text-xs text-zinc-500">
             {item.tipo === "ruta" ? "Como conductor" : "Como pasajero"} ·{" "}
             {new Date(item.fecha).toLocaleDateString("es-ES")}

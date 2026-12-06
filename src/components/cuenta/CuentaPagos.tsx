@@ -21,7 +21,7 @@ export async function CuentaPagos({ userId }: { userId: string }) {
           {pagos.map((pago) => (
             <Card key={pago.id} className="space-y-2">
               <div>
-                <p className="font-semibold text-zinc-900">{pago.titulo}</p>
+                <p className="font-semibold text-emerald-700">{pago.titulo}</p>
                 <p className="text-xs text-zinc-500">
                   {pago.detalle} ·{" "}
                   {new Date(pago.fecha).toLocaleDateString("es-ES", {

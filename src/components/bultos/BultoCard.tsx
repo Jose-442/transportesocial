@@ -63,7 +63,7 @@ export function BultoCard({
     <CardLink href={href}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-semibold text-zinc-900">
+          <p className="font-semibold text-emerald-700">
             {formatCiudad(bulto.origen)} → {formatCiudad(bulto.destino)}
           </p>
           <p className="mt-1 text-sm font-medium text-emerald-800">

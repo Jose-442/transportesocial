@@ -59,7 +59,7 @@ export function RutaCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <p className="min-w-0 font-semibold text-zinc-900">
+            <p className="min-w-0 font-semibold text-emerald-700">
               {tituloTrayectoCiudad(ruta) ||
                 `${formatCiudad(ruta.origen)} → ${formatCiudad(ruta.destino)}`}
             </p>

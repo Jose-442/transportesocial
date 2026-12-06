@@ -459,7 +459,7 @@ export default async function RutaDetallePage({
       </Link>
 
       <div>
-        <h1 className="text-lg font-bold text-zinc-900 md:text-2xl">
+        <h1 className="text-lg font-bold text-emerald-700 md:text-2xl">
           {tituloCiudad || `${origen} → ${destino}`}
         </h1>
         {tituloCiudad ? (
