@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { supabaseErrorMessage } from "@/lib/supabase/errors";
 import { calcComision } from "@/lib/pricing";
 import { rutaOfreceBulto } from "@/lib/espacio-opciones";
@@ -932,40 +931,8 @@ export async function solicitarReservaCapacidad(
   const faltaBanco = await errorSiConductorNoPuedeRecibirReservas(ruta.user_id);
   if (faltaBanco) return { error: faltaBanco };
 
-  const { data: ocupandoUsuario } = await supabase
-    .from("reservas")
-    .select("id, cantidad")
-    .eq("oferta_capacidad_id", ofertaId)
-    .in("estado", ESTADOS_RESERVA_OCUPAN);
-  const adminOcupacion = createAdminClient();
-  const { data: ocupandoAdmin } = adminOcupacion
-    ? await adminOcupacion
-        .from("reservas")
-        .select("id, cantidad")
-        .eq("oferta_capacidad_id", ofertaId)
-        .in("estado", ESTADOS_RESERVA_OCUPAN)
-    : { data: [] };
-  // Misma reserva puede salir en usuario y en admin: no sumar dos veces.
-  const vistasOcupacion = new Set<string>();
-  const plazasDeReservas = [
-    ...((ocupandoUsuario as { id?: string; cantidad?: number }[]) ?? []),
-    ...((ocupandoAdmin as { id?: string; cantidad?: number }[]) ?? []),
-  ].reduce((sum, item) => {
-    if (item.id) {
-      if (vistasOcupacion.has(item.id)) return sum;
-      vistasOcupacion.add(item.id);
-    }
-    return sum + Math.max(1, Number(item.cantidad) || 1);
-  }, 0);
-  const plazasLibres = Math.max(
-    0,
-    oferta.plazas_totales - Math.max(oferta.plazas_ocupadas, plazasDeReservas)
-  );
   if (oferta.tipo === "asiento" && cantidad < 1) {
     return { error: "Elige cuántas plazas quieres." };
-  }
-  if (plazasLibres < cantidad) {
-    return { error: "No hay suficientes plazas disponibles." };
   }
 
   let porte: Awaited<ReturnType<typeof leerDeclaracionPorteReserva>> | null =
@@ -976,30 +943,6 @@ export async function solicitarReservaCapacidad(
     }
     porte = await leerDeclaracionPorteReserva(supabase, user.id, formData);
     if ("error" in porte) return { error: porte.error };
-  }
-
-  // Asiento: se puede ampliar con otra reserva si aún hay plazas libres.
-  // Bulto: solo una reserva activa por oferta.
-  if (oferta.tipo !== "asiento") {
-    const { data: reservaActiva } = await supabase
-      .from("reservas")
-      .select("id")
-      .eq("oferta_capacidad_id", ofertaId)
-      .eq("cliente_id", user.id)
-      .in("estado", [
-        "pendiente_pago",
-        "pendiente_aprobacion",
-        "confirmada",
-        "pagado_escrow",
-        "en_transito",
-        "entregado",
-        "disputa",
-      ])
-      .maybeSingle();
-
-    if (reservaActiva) {
-      return { error: "Ya tienes una reserva activa para esta oferta." };
-    }
   }
 
   if (opts?.conPago !== false) {
@@ -1028,55 +971,65 @@ export async function solicitarReservaCapacidad(
     };
   }
 
-  const { data: reserva, error } = await supabase
-    .from("reservas")
-    .insert({
-      tipo: "capacidad_extra",
-      ruta_conductor_id: ruta.id,
-      oferta_capacidad_id: ofertaId,
-      transportista_id: ruta.user_id,
-      cliente_id: user.id,
-      cantidad,
-      precio_neto: precioNeto,
-      precio_total: precioTotal,
-      comision_plataforma: precioTotal - precioNeto,
-      estado: "pendiente_pago",
-      fecha_llegada_prevista: ruta.fecha_llegada_prevista,
-      bulto_descripcion:
-        oferta.tipo === "bulto"
-          ? textoDescripcionBulto(descripcion)
-          : `Plaza${cantidad > 1 ? "s" : ""} de acompañante (×${cantidad})`,
-      bulto_medidas: oferta.tipo === "bulto" ? medidas || null : null,
-      ...(pideRebaja ? { pide_rebaja: true } : {}),
-      ...(esTramo ? { es_tramo: true } : {}),
-      ...(tramoCapacidad.tramo_origen
-        ? {
-            tramo_origen: tramoCapacidad.tramo_origen,
-            tramo_destino: tramoCapacidad.tramo_destino,
-          }
-        : {}),
-      ...(porte ?? {}),
-      ...datosCaeAlCrearReserva({
-        origen: ruta.origen,
-        destino: ruta.destino,
-        clienteId: user.id,
-        numPasajeros: oferta.tipo === "asiento" ? cantidad : 0,
-      }),
-    })
-    .select("id")
-    .single();
+  const bultoDescripcion =
+    oferta.tipo === "bulto"
+      ? textoDescripcionBulto(descripcion)
+      : `Plaza${cantidad > 1 ? "s" : ""} de acompañante (×${cantidad})`;
 
-  if (error || !reserva) {
-    if (error && faltaColumnaRebaja(error.message)) {
+  // Reserva atómica en BD (bloquea la oferta): evita dos pagos por la misma plaza.
+  const { data: reservaIdRaw, error } = await supabase.rpc(
+    "reservar_capacidad_atomica",
+    {
+      p_oferta_id: ofertaId,
+      p_cliente_id: user.id,
+      p_cantidad: cantidad,
+      p_precio_neto: precioNeto,
+      p_precio_total: precioTotal,
+      p_comision: precioTotal - precioNeto,
+      p_fecha_llegada: ruta.fecha_llegada_prevista,
+      p_bulto_descripcion: bultoDescripcion,
+      p_bulto_medidas: oferta.tipo === "bulto" ? medidas || null : null,
+      p_es_tramo: Boolean(esTramo),
+      p_tramo_origen: tramoCapacidad.tramo_origen ?? null,
+      p_tramo_destino: tramoCapacidad.tramo_destino ?? null,
+      p_pide_rebaja: Boolean(pideRebaja),
+    }
+  );
+
+  if (error || !reservaIdRaw) {
+    const msg = error?.message ?? "";
+    if (faltaColumnaRebaja(msg)) {
       return {
         error:
           "La rebaja todavía no se puede pedir. Reserva otra vez sin marcarla.",
       };
     }
+    if (/plazas disponibles|bulto ya no|cantidad invalida|no acepta|propio viaje/i.test(msg)) {
+      return { error: msg.replace(/^.*?:\s*/, "") || msg };
+    }
+    if (/Could not find the function|reservar_capacidad_atomica/i.test(msg)) {
+      return {
+        error:
+          "Falta aplicar el SQL 083 en Supabase (reservar plazas). Sin eso no se puede reservar plaza con seguridad.",
+      };
+    }
     return { error: supabaseErrorMessage(error) };
   }
 
-  await sincronizarOcupacionRuta(supabase, ruta.id);
+  const reserva = { id: String(reservaIdRaw) };
+
+  const extras = {
+    ...(porte ?? {}),
+    ...datosCaeAlCrearReserva({
+      origen: ruta.origen,
+      destino: ruta.destino,
+      clienteId: user.id,
+      numPasajeros: oferta.tipo === "asiento" ? cantidad : 0,
+    }),
+  };
+  if (Object.keys(extras).length > 0) {
+    await supabase.from("reservas").update(extras).eq("id", reserva.id);
+  }
 
   if (opts?.conPago === false) {
     revalidatePath(`/rutas/${ruta.id}`);

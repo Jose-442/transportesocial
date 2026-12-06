@@ -16,15 +16,15 @@ alwaysApply: true
 
 ## Nueva pasada (6-dic noche) — orden
 
-### A — CRÍTICO (en curso)
-1. Reutilizar un pago de otra reserva (`completeTripCheckout` con `!cubre && !esDelUsuario`).
-2. Trigger 080 no protege de verdad (`SECURITY DEFINER` + `current_user = postgres` siempre). Arreglar trigger + guardar Connect/rebaja/recogida con admin.
-3. Webhook 200 aunque falle el cobro + cron anula sin mirar Stripe.
+### A — CRÍTICO (hecho en código + SQL 082)
+1. Reutilizar un pago de otra reserva — cerrado (cubre + importe).
+2. Trigger 080 → 082 INVOKER + admin en Connect/rebaja/recogida.
+3. Webhook 500 si falla confirmar + cron mira Stripe.
 
 ### B — ALTO
 4. Historial Mis viajes sin barrios (`COLUMNAS_RUTA`).
 5. Comisión Stripe duplicada al expirar plaza+bulto del mismo PI.
-6. Sobreventa: dos pagan la última plaza (`LEAST` tapa el exceso).
+6. Sobreventa: código listo + **SQL 083 pendiente de José** (reserva atómica + reembolso si aún se pasa).
 7. Saldo Connect: si falla el transfer, el dinero queda en saldo y no se paga solo.
 
 ### C — MEDIO

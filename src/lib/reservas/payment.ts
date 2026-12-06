@@ -13,7 +13,10 @@ import {
 import { horasAprobacionConductor } from "@/lib/reservas/timing";
 import { plazoResenaDesde } from "@/lib/resenas/visibility";
 import { getStripeServer } from "@/lib/stripe/server";
-import { sincronizarOcupacionRuta } from "@/lib/capacidad/ocupacion";
+import {
+  ESTADOS_RESERVA_OCUPAN,
+  sincronizarOcupacionRuta,
+} from "@/lib/capacidad/ocupacion";
 import type { Reserva } from "@/types/database";
 
 type AdminClient = SupabaseClient;
@@ -310,14 +313,19 @@ async function avisarReservaBulto(
   return {};
 }
 
-async function ocuparPlazasOferta(
+/**
+ * Tras pagar: si esta reserva hace que se pasen las plazas,
+ * hay que reembolsarla (otra persona llegó antes).
+ * Cuenta reservas reales; no se fía del LEAST del contador.
+ */
+async function estaReservaSobrevende(
   admin: AdminClient,
   ofertaId: string,
-  _cantidad: number
+  reservaId: string
 ): Promise<{ error?: string }> {
   const { data: oferta } = await admin
     .from("ofertas_capacidad")
-    .select("ruta_conductor_id, plazas_totales, plazas_ocupadas")
+    .select("ruta_conductor_id, plazas_totales, tipo")
     .eq("id", ofertaId)
     .single();
 
@@ -329,15 +337,36 @@ async function ocuparPlazasOferta(
     await sincronizarOcupacionRuta(admin, oferta.ruta_conductor_id);
   }
 
-  const { data: despues } = await admin
-    .from("ofertas_capacidad")
-    .select("plazas_totales, plazas_ocupadas")
-    .eq("id", ofertaId)
-    .single();
-  const ocupadas = Number(despues?.plazas_ocupadas ?? oferta.plazas_ocupadas);
-  const totales = Number(despues?.plazas_totales ?? oferta.plazas_totales);
-  if (ocupadas > totales) {
-    return { error: "Ya no hay plazas disponibles en esta oferta." };
+  const { data: filas } = await admin
+    .from("reservas")
+    .select("id, cantidad, created_at")
+    .eq("oferta_capacidad_id", ofertaId)
+    .eq("tipo", "capacidad_extra")
+    .in("estado", ESTADOS_RESERVA_OCUPAN)
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
+
+  const lista = (filas as { id: string; cantidad?: number }[]) ?? [];
+  const totales = Number(oferta.plazas_totales ?? 0);
+
+  if (oferta.tipo === "bulto") {
+    const primera = lista[0];
+    if (primera && primera.id !== reservaId) {
+      return { error: "Ese bulto ya no estaba libre." };
+    }
+    return {};
+  }
+
+  let acumulado = 0;
+  for (const fila of lista) {
+    const plazas = Math.max(1, Number(fila.cantidad) || 1);
+    if (fila.id === reservaId) {
+      if (acumulado + plazas > totales) {
+        return { error: "Ya no hay plazas disponibles en esta oferta." };
+      }
+      return {};
+    }
+    acumulado += plazas;
   }
 
   return {};
@@ -366,13 +395,35 @@ async function avisarReservaCapacidad(
   opts?: { omitirAvisos?: boolean }
 ): Promise<{ error?: string }> {
   if (r.oferta_capacidad_id) {
-    const ocupacion = await ocuparPlazasOferta(
+    const ocupacion = await estaReservaSobrevende(
       admin,
       r.oferta_capacidad_id,
-      r.cantidad ?? 1
+      r.id
     );
     if (ocupacion.error) {
-      console.error("[ocuparPlazasOferta]", ocupacion.error, r.id);
+      console.error("[sobreventa]", ocupacion.error, r.id);
+      try {
+        await reembolsarReserva(
+          admin,
+          r.id,
+          "Ya no había plazas libres. Reembolso automático."
+        );
+      } catch (err) {
+        console.error("[sobreventa] reembolso falló", r.id, err);
+        return { error: "Sobreventa y el reembolso falló. Revisar a mano." };
+      }
+      await crearNotificacion(admin, {
+        user_id: r.cliente_id,
+        tipo: "reserva_cancelada",
+        titulo: "Plaza ya ocupada — dinero devuelto",
+        mensaje:
+          "Alguien reservó esas plazas un momento antes. Te hemos reembolsado el pago entero.",
+        enlace: `/reservas/${r.id}`,
+      });
+      if (r.ruta_conductor_id) {
+        await sincronizarOcupacionRuta(admin, r.ruta_conductor_id);
+      }
+      return { error: ocupacion.error };
     }
   }
 
