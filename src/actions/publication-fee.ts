@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { PUBLICATION_FEE_EUR } from "@/lib/constants";
 import {
   requiresPublicationPayment,
@@ -186,7 +187,12 @@ export async function confirmPublicationPayment(
 
   const tipo = publicationFeeTipo(dest);
 
-  const { error } = await supabase.from("transacciones").insert({
+  // Tras SQL 084 el navegador no puede insertar transacciones; solo el servidor.
+  const admin = createAdminClient();
+  if (!admin) {
+    return { error: "No se pudo guardar el cobro de publicación." };
+  }
+  const { error } = await admin.from("transacciones").insert({
     user_id: session.userId,
     stripe_payment_intent_id: intent.id,
     tipo,

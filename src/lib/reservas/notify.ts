@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Notificacion, Reserva } from "@/types/database";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { enviarPushNotificacion } from "@/lib/push/send";
 import {
   agruparReservasMismoCobro,
@@ -36,12 +37,17 @@ const ESTADOS_AVISO_CONDUCTOR: Reserva["estado"][] = [
   "disputa",
 ];
 
-/** Un solo camino BD: crear_notificacion (SECURITY DEFINER). */
+/** Un solo camino BD: crear_notificacion (solo service_role tras SQL 084). */
 export async function crearNotificacion(
-  db: DbClient,
+  _db: DbClient,
   data: Aviso
 ): Promise<{ error?: string }> {
-  const { error } = await db.rpc("crear_notificacion", {
+  const admin = createAdminClient();
+  if (!admin) {
+    console.error("[notificacion] sin admin");
+    return { error: "No se pudo guardar el aviso." };
+  }
+  const { error } = await admin.rpc("crear_notificacion", {
     p_user_id: data.user_id,
     p_tipo: data.tipo,
     p_titulo: data.titulo,

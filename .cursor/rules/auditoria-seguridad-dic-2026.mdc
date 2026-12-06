@@ -8,29 +8,48 @@ alwaysApply: true
 ## Cerrado (6-dic)
 
 - Doble conteo plazas (listado + al reservar)
-- SQL 080 (parcial) + 081 ocupación por oferta
+- SQL 080 (parcial) + 081 ocupación por oferta + 082 trigger INVOKER
 - Caducar pendiente_pago 30 min (código)
 - Rechazo: dinero antes; cron retenido
 - Deuda Stripe en siguiente viaje
 - Títulos ciudad chat/justificante/correos/pagos
+- Reutilizar pago / webhook 500 / cron mira Stripe
+- Sobreventa plazas (SQL 083 + reembolso si se pasa)
+- Historial Mis viajes con barrios (COLUMNAS_RUTA)
 
-## Nueva pasada (6-dic noche) — orden
+## Nueva pasada (6-dic noche 2) — pendientes reales
 
-### A — CRÍTICO (hecho en código + SQL 082)
-1. Reutilizar un pago de otra reserva — cerrado (cubre + importe).
-2. Trigger 080 → 082 INVOKER + admin en Connect/rebaja/recogida.
-3. Webhook 500 si falla confirmar + cron mira Stripe.
+### 0 — CRÍTICO seguridad BD (cerrado SQL 084 + código)
+1. INSERT reservas ya «pagadas» — cerrado (trigger insert).
+2. RPC `marcar_pago_reservas` — solo service_role.
+3. Precios de oferta en `reservar_capacidad_atomica` — cerrado.
+4. INSERT transacciones / `marcar_cobro_reembolsado` — cerrado.
+5. Spam avisos `crear_notificacion` — solo service_role.
 
-### B — ALTO
-4. Historial Mis viajes sin barrios (`COLUMNAS_RUTA`).
-5. Comisión Stripe duplicada al expirar plaza+bulto del mismo PI.
-6. Sobreventa: código listo + **SQL 083 pendiente de José** (reserva atómica + reembolso si aún se pasa).
-7. Saldo Connect: si falla el transfer, el dinero queda en saldo y no se paga solo.
+### A — CRÍTICO / ALTO dinero (tras 084)
+6. Segundo cobro (dos pestañas): si la reserva ya no está pendiente_pago, el PI nuevo **no se reembolsa** (`confirmarPagoReservas`).
+7. `reembolsarReserva` sin importe → vacía todo el PI plaza+bulto; la hermana puede seguir «activa».
+8. Cron / «Comprobar pago»: pueden confirmar hermanas con un cobro parcial (`omitirImporte` / metadata laxa).
+8b. Cron caducar `pendiente_pago`: si no encuentra el PI (lista 40) o falla confirmar → **cancela sin reembolso** (cobro real pillado).
+8c. Al caducar una reserva vieja, anula hermanas frescas del mismo viaje (ampliar).
+9. Transfer Connect falla → liberado + saldo sin reintento.
+10. Mitad conductor en cancelación &lt;24 h solo a saldo, no a banco.
+11. Rebaja no actualiza `transacciones.monto` → cancelación «menos banco» puede pedir de más.
+11b. Cancelar hermanas con distinto `pagada_en` usa una sola regla (primera hora vs no).
+11c. UI cancelar / Mis pagos: textos de reembolso pueden no cuadrar; «Modificar» también en `pendiente_pago`.
+12. Dos personas el mismo bulto `ruta_directa`: RLS oculta la reserva ajena → el check sale vacío; sin exclusión única; al pagar no hay reembolso de sobreventa (083 no cubre esto). Si ya hay duplicados, `maybeSingle` ignora error y puede meter otra.
+13. En viaje bulto+plaza: si falla la plaza, el bulto queda en `pendiente_pago` ocupando.
+14. Reservar viaje ya pasado por enlace directo (listado filtra; action/SQL no).
 
-### C — MEDIO
-8. Rebaja + cancelación primera hora (monto tx no actualizado).
-9. Reservar viaje ya pasado.
-10. Textos «30 min» vs caducidad real (Vercel 1/día; hay reloj 15 min + cron-job.org).
+### B — MEDIO
+15. Comisión Stripe plaza+bulto: mitigado; carrera rara si falla a medias el metadata.
+16. Textos «30 min» vs caducidad real (reloj solo con visitas; Vercel 1/día).
+17. Saldo positivo con banco conectado tras fallo transfer: sin mensaje/reintento.
+
+### C — BAJO / comprobar
+18. José: prueba real pago + rechazo.
+19. Push móvil (histórico).
+20. Listados Stripe viejos (40/100) pueden no encontrar cobros antiguos.
 
 ## Regla
 Uno a uno con José. SQL completo pegable en chat.
