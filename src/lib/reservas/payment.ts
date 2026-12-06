@@ -806,12 +806,18 @@ export async function liberarPagoConductor(
       : `Se ha acreditado ${neto.toFixed(2)} € en tu saldo.`;
   let transferId: string | null = null;
 
-  if (
-    perfil?.stripe_connect_account_id &&
-    perfil.stripe_connect_payouts_enabled &&
-    tx.stripe_payment_intent_id &&
-    aPagarEur >= 0.01
-  ) {
+  const metaPrev =
+    tx.metadata && typeof tx.metadata === "object" && !Array.isArray(tx.metadata)
+      ? (tx.metadata as Record<string, unknown>)
+      : {};
+
+  const quiereTransfer =
+    Boolean(perfil?.stripe_connect_account_id) &&
+    Boolean(perfil?.stripe_connect_payouts_enabled) &&
+    Boolean(tx.stripe_payment_intent_id) &&
+    aPagarEur >= 0.01;
+
+  if (quiereTransfer) {
     try {
       const {
         transferirAlConductor,
@@ -819,13 +825,13 @@ export async function liberarPagoConductor(
         connectPayoutsActivos,
       } = await import("@/lib/stripe/connect");
       const account = await obtenerCuentaConnect(
-        perfil.stripe_connect_account_id
+        perfil!.stripe_connect_account_id!
       );
       if (connectPayoutsActivos(account)) {
         const transfer = await transferirAlConductor({
           amountEur: aPagarEur,
-          destinationAccountId: perfil.stripe_connect_account_id,
-          paymentIntentId: tx.stripe_payment_intent_id,
+          destinationAccountId: perfil!.stripe_connect_account_id!,
+          paymentIntentId: tx.stripe_payment_intent_id!,
           reservaId: reserva.id,
           idempotencyKey: `liberar-${reserva.id}-v2`,
         });
@@ -837,13 +843,24 @@ export async function liberarPagoConductor(
       }
     } catch (err) {
       console.error("[liberarPagoConductor] transfer", err);
+      // Banco listo pero el envío falló: dejar retenido para que el cron reintente.
+      // No marcar liberado ni sumar saldo (si no, el dinero se queda pillado).
+      await admin
+        .from("transacciones")
+        .update({
+          metadata: {
+            ...metaPrev,
+            transfer_fallido_en: new Date().toISOString(),
+            transfer_fallido_msg:
+              err instanceof Error ? err.message.slice(0, 200) : "error",
+          },
+        })
+        .eq("id", tx.id)
+        .eq("estado_escrow", "retenido");
+      return;
     }
   }
 
-  const metaPrev =
-    tx.metadata && typeof tx.metadata === "object" && !Array.isArray(tx.metadata)
-      ? (tx.metadata as Record<string, unknown>)
-      : {};
   const { data: cogido } = await admin
     .from("transacciones")
     .update({
@@ -854,6 +871,7 @@ export async function liberarPagoConductor(
         descuento_deuda_comision_stripe_eur: descuentoDeudaEur,
         neto_viaje_eur: neto,
         pagado_conductor_eur: transferId ? aPagarEur : neto,
+        transfer_fallido_en: null,
       },
     })
     .eq("id", tx.id)
@@ -873,7 +891,7 @@ export async function liberarPagoConductor(
         .eq("id", reserva.transportista_id);
     }
   } else {
-    // Sin Connect: el neto entra en saldo (si había deuda, se compensa solo).
+    // Sin Connect (o banco aún no listo en Stripe): el neto entra en saldo.
     await admin
       .from("profiles")
       .update({

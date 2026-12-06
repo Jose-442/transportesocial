@@ -253,6 +253,13 @@ export default async function CuentaPage({
             automáticamente.
           </p>
         )}
+        {(profile.saldo_acumulado ?? 0) > 0 && payoutsEnabled && (
+          <p className="text-xs text-zinc-500">
+            Tienes saldo acumulado de viajes anteriores (por ejemplo si el banco
+            no estaba listo o un envío falló). En el siguiente viaje cobrado se
+            irá compensando; si no baja, avísanos.
+          </p>
+        )}
       </Card>
 
       <Card className="space-y-3">

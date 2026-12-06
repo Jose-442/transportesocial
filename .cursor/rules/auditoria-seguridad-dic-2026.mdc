@@ -32,7 +32,7 @@ alwaysApply: true
 8. Cron / «Comprobar pago»: cerrado — match exacto de reservas + importe; no `saltarImporte`.
 8b. Cron caducar: si hay cobro sospechoso o falla confirmar → **no anula** (reintenta); búsqueda por metadata.
 8c. Caducar solo reservas viejas (no tumba ampliación fresca).
-9. Transfer Connect falla → liberado + saldo sin reintento.
+9. Transfer Connect falla → cerrado (sigue retenido; el cron reintenta).
 10. Mitad conductor en cancelación &lt;24 h solo a saldo, no a banco.
 11. Rebaja no actualiza `transacciones.monto` → cancelación «menos banco» puede pedir de más.
 11b. Cancelar hermanas con distinto `pagada_en` usa una sola regla (primera hora vs no).
@@ -44,7 +44,7 @@ alwaysApply: true
 ### B — MEDIO
 15. Comisión Stripe plaza+bulto: mitigado; carrera rara si falla a medias el metadata.
 16. Textos «30 min» vs caducidad real (reloj solo con visitas; Vercel 1/día).
-17. Saldo positivo con banco conectado tras fallo transfer: sin mensaje/reintento.
+17. Saldo positivo con banco conectado: mensaje en cuenta (legado); nuevos fallos no suman saldo.
 
 ### C — BAJO / comprobar
 18. José: prueba real pago + rechazo.
