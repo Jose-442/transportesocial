@@ -1,5 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { CONDUCTOR_APPROVAL_HOURS } from "@/lib/constants";
+import {
+  CONDUCTOR_APPROVAL_HOURS,
+  PENDIENTE_PAGO_MINUTOS,
+} from "@/lib/constants";
 import { abrirChatReserva } from "@/lib/reservas/chat";
 import { liberarPagoConductor, reembolsarReserva } from "@/lib/reservas/payment";
 import { crearNotificacion } from "@/lib/reservas/notify";
@@ -7,17 +10,132 @@ import {
   momentoAutoEntregado,
   plazoReclamacionDesdeLlegada,
 } from "@/lib/reservas/timing";
+import { sincronizarOcupacionRuta } from "@/lib/capacidad/ocupacion";
 import type { Reserva } from "@/types/database";
 
 type AdminClient = SupabaseClient;
 
+/**
+ * Anula reservas en pendiente_pago viejas (no se cobró nada) y libera plaza/bulto.
+ */
+async function caducarPendientesDePago(admin: AdminClient): Promise<number> {
+  const limite = new Date(
+    Date.now() - PENDIENTE_PAGO_MINUTOS * 60 * 1000
+  ).toISOString();
+  const { data } = await admin
+    .from("reservas")
+    .select(
+      "id, cliente_id, transportista_id, ruta_conductor_id, anuncio_bulto_id, oferta_precio_id, created_at"
+    )
+    .eq("estado", "pendiente_pago")
+    .lt("created_at", limite);
+
+  const filas = (data as Pick<
+    Reserva,
+    | "id"
+    | "cliente_id"
+    | "transportista_id"
+    | "ruta_conductor_id"
+    | "anuncio_bulto_id"
+    | "oferta_precio_id"
+    | "created_at"
+  >[] | null) ?? [];
+  if (filas.length === 0) return 0;
+
+  const vistas = new Set<string>();
+  let caducadas = 0;
+
+  for (const r of filas) {
+    if (vistas.has(r.id)) continue;
+    try {
+      let hermanas: { id: string }[] = [{ id: r.id }];
+      if (r.ruta_conductor_id) {
+        const { data: grupo } = await admin
+          .from("reservas")
+          .select("id")
+          .eq("estado", "pendiente_pago")
+          .eq("cliente_id", r.cliente_id)
+          .eq("ruta_conductor_id", r.ruta_conductor_id);
+        hermanas = (grupo as { id: string }[] | null) ?? [{ id: r.id }];
+      }
+      const ids = hermanas.map((h) => h.id);
+      for (const id of ids) vistas.add(id);
+
+      await admin
+        .from("reservas")
+        .update({
+          estado: "cancelado",
+          motivo_cancelacion: `No se completó el pago en ${PENDIENTE_PAGO_MINUTOS} minutos. La plaza o el bulto vuelven a estar libres.`,
+        })
+        .in("id", ids)
+        .eq("estado", "pendiente_pago");
+
+      if (r.anuncio_bulto_id) {
+        const { data: otras } = await admin
+          .from("reservas")
+          .select("id")
+          .eq("anuncio_bulto_id", r.anuncio_bulto_id)
+          .in("estado", [
+            "pendiente_pago",
+            "pendiente_aprobacion",
+            "confirmada",
+            "pagado_escrow",
+            "en_transito",
+            "entregado",
+            "disputa",
+          ])
+          .limit(1);
+        if ((otras ?? []).length === 0) {
+          await admin
+            .from("anuncios_bultos")
+            .update({ estado: "activo" })
+            .eq("id", r.anuncio_bulto_id)
+            .eq("estado", "reservado");
+          if (r.oferta_precio_id) {
+            await admin
+              .from("ofertas_precio")
+              .update({ estado: "pendiente" })
+              .eq("id", r.oferta_precio_id)
+              .eq("estado", "aceptada");
+          }
+        }
+      }
+
+      if (r.ruta_conductor_id) {
+        await sincronizarOcupacionRuta(admin, r.ruta_conductor_id);
+      }
+
+      await crearNotificacion(admin, {
+        user_id: r.cliente_id,
+        tipo: "reserva_expirada",
+        titulo: "Pago no completado",
+        mensaje: `No se cobró nada. Pasaron ${PENDIENTE_PAGO_MINUTOS} minutos sin pagar y la reserva se anuló. Puedes volver a reservar si sigue libre.`,
+        enlace: `/reservas/${r.id}`,
+      });
+
+      caducadas += ids.length;
+    } catch (err) {
+      console.error("[cron] caducar pendiente_pago", r.id, err);
+    }
+  }
+
+  return caducadas;
+}
+
 export async function procesarCronsReservas(admin: AdminClient) {
   const ahora = new Date().toISOString();
   const resultados = {
+    pendientesPagoCaducados: 0,
     aprobacionesExpiradas: 0,
     autoEntregadas: 0,
     pagosLiberados: 0,
   };
+
+  try {
+    resultados.pendientesPagoCaducados = await caducarPendientesDePago(admin);
+  } catch (err) {
+    console.error("[cron] pendientes_pago", err);
+  }
 
   const { data: expiradas } = await admin
     .from("reservas")
@@ -26,34 +144,39 @@ export async function procesarCronsReservas(admin: AdminClient) {
     .lte("expira_aprobacion_en", ahora);
 
   for (const r of expiradas ?? []) {
-    await reembolsarReserva(
-      admin,
-      r.id,
-      `Conductor no respondió en el plazo de ${CONDUCTOR_APPROVAL_HOURS} horas.`
-    );
-    const { cargarComisionStripeAlConductor } = await import(
-      "@/lib/reservas/cargo-stripe-conductor"
-    );
-    await cargarComisionStripeAlConductor(admin, {
-      conductorId: r.transportista_id,
-      reservaId: r.id,
-      motivo: "expiracion",
-    }).catch((err) => console.error("[cron] cargo-stripe", err));
-    await crearNotificacion(admin, {
-      user_id: r.cliente_id,
-      tipo: "reserva_expirada",
-      titulo: "Reserva expirada",
-      mensaje: "El conductor no respondió a tiempo. El reembolso del 100 % ya está hecho. Lo que tarde tu banco.",
-      enlace: `/reservas/${r.id}`,
-    });
-    await crearNotificacion(admin, {
-      user_id: r.transportista_id,
-      tipo: "reserva_expirada",
-      titulo: "Solicitud expirada",
-      mensaje: "No respondiste a una solicitud de reserva a tiempo.",
-      enlace: `/reservas/${r.id}`,
-    });
-    resultados.aprobacionesExpiradas++;
+    try {
+      await reembolsarReserva(
+        admin,
+        r.id,
+        `Conductor no respondió en el plazo de ${CONDUCTOR_APPROVAL_HOURS} horas.`
+      );
+      const { cargarComisionStripeAlConductor } = await import(
+        "@/lib/reservas/cargo-stripe-conductor"
+      );
+      await cargarComisionStripeAlConductor(admin, {
+        conductorId: r.transportista_id,
+        reservaId: r.id,
+        motivo: "expiracion",
+      }).catch((err) => console.error("[cron] cargo-stripe", err));
+      await crearNotificacion(admin, {
+        user_id: r.cliente_id,
+        tipo: "reserva_expirada",
+        titulo: "Reserva expirada",
+        mensaje:
+          "El conductor no respondió a tiempo. El reembolso del 100 % ya está hecho. Lo que tarde tu banco.",
+        enlace: `/reservas/${r.id}`,
+      });
+      await crearNotificacion(admin, {
+        user_id: r.transportista_id,
+        tipo: "reserva_expirada",
+        titulo: "Solicitud expirada",
+        mensaje: "No respondiste a una solicitud de reserva a tiempo.",
+        enlace: `/reservas/${r.id}`,
+      });
+      resultados.aprobacionesExpiradas++;
+    } catch (err) {
+      console.error("[cron] aprobacion expirada", r.id, err);
+    }
   }
 
   const { data: paraAutoEntregar } = await admin
@@ -63,23 +186,27 @@ export async function procesarCronsReservas(admin: AdminClient) {
     .is("entregada_en", null);
 
   for (const raw of paraAutoEntregar ?? []) {
-    const reserva = raw as Reserva;
-    const momento = momentoAutoEntregado(reserva.fecha_llegada_prevista);
-    if (new Date() < momento) continue;
+    try {
+      const reserva = raw as Reserva;
+      const momento = momentoAutoEntregado(reserva.fecha_llegada_prevista);
+      if (new Date() < momento) continue;
 
-    const plazo = plazoReclamacionDesdeLlegada(reserva.fecha_llegada_prevista);
+      const plazo = plazoReclamacionDesdeLlegada(reserva.fecha_llegada_prevista);
 
-    await admin
-      .from("reservas")
-      .update({
-        estado: "entregado",
-        entregada_en: ahora,
-        entregada_auto: true,
-        plazo_reclamacion_hasta: plazo.toISOString(),
-      })
-      .eq("id", reserva.id);
+      await admin
+        .from("reservas")
+        .update({
+          estado: "entregado",
+          entregada_en: ahora,
+          entregada_auto: true,
+          plazo_reclamacion_hasta: plazo.toISOString(),
+        })
+        .eq("id", reserva.id);
 
-    resultados.autoEntregadas++;
+      resultados.autoEntregadas++;
+    } catch (err) {
+      console.error("[cron] auto-entregar", (raw as Reserva).id, err);
+    }
   }
 
   const { data: paraLiberar } = await admin
@@ -89,19 +216,23 @@ export async function procesarCronsReservas(admin: AdminClient) {
     .lte("plazo_reclamacion_hasta", ahora);
 
   for (const raw of paraLiberar ?? []) {
-    const reserva = raw as Reserva;
+    try {
+      const reserva = raw as Reserva;
 
-    const { data: disputa } = await admin
-      .from("disputas")
-      .select("id")
-      .eq("reserva_id", reserva.id)
-      .eq("estado", "abierta")
-      .maybeSingle();
+      const { data: disputa } = await admin
+        .from("disputas")
+        .select("id")
+        .eq("reserva_id", reserva.id)
+        .eq("estado", "abierta")
+        .maybeSingle();
 
-    if (disputa) continue;
+      if (disputa) continue;
 
-    await liberarPagoConductor(admin, reserva);
-    resultados.pagosLiberados++;
+      await liberarPagoConductor(admin, reserva);
+      resultados.pagosLiberados++;
+    } catch (err) {
+      console.error("[cron] liberar pago", (raw as Reserva).id, err);
+    }
   }
 
   return resultados;

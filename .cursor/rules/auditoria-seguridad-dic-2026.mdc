@@ -12,18 +12,14 @@ Lista acordada con José. Ir **uno a uno**, sin saltar.
 1. ~~Doble conteo de plazas en listado/ficha (`ocupacion.ts`)~~
 2. ~~Doble conteo al reservar plazas (`reservas.ts`)~~
 3. ~~Título ciudad + verde en ficha de reserva~~
+4. ~~1º Seguridad BD: SQL `080` en Supabase (Success 6-dic-2026) + `payment.ts` solo service_role~~
 
 ## Orden de trabajo (pendiente)
 
-### 1º — Seguridad base de datos (EN CURSO)
-- Impedir que un usuario autenticado cambie a capricho: estado de reserva (pago confirmado sin pagar), precios, dueños, `plazo_reclamacion_hasta` en el pasado, `saldo_acumulado`, escrow de transacciones.
-- `confirmar_pago_viaje` solo desde el servidor (service_role), tras comprobar Stripe en código.
-- SQL en Supabase + ajuste en `payment.ts` si hace falta.
-- José pega el SQL completo en el SQL Editor (regla jose-pegar-codigo).
-
-### 2º — Caducar `pendiente_pago`
-- Quien abre Stripe y cierra la pestaña deja plaza/bulto ocupados sin límite.
-- Liberar automáticamente esas reservas (cron / job) y sincronizar plazas.
+### 2º — Caducar `pendiente_pago` — HECHO (código)
+- 30 min sin pagar → anula reserva, libera plaza/bulto, checkout Stripe caduca.
+- Si paga tarde tras anular → reembolso automático.
+- Pendiente: desplegar y comprobar en un caso real.
 
 ### 3º — Reembolso al rechazar si falla Stripe
 - Hoy: a veces cancela la reserva y el dinero queda pillado si el reembolso falla.

@@ -133,9 +133,13 @@ export async function createTripCheckoutSession(
 
   let session;
   try {
+    const { PENDIENTE_PAGO_MINUTOS } = await import("@/lib/constants");
+    // Stripe exige entre 30 min y 24 h.
+    const minutosCheckout = Math.max(30, PENDIENTE_PAGO_MINUTOS);
     session = await stripe.checkout.sessions.create({
       mode: "payment",
       payment_method_types: ["card"],
+      expires_at: Math.floor(Date.now() / 1000) + minutosCheckout * 60,
       line_items: lineas.map((linea) => ({
         quantity: 1,
         price_data: {

@@ -86,6 +86,24 @@ export async function confirmarPagoReservas(
 
   const pendientes = reservas.filter((item) => item.estado === "pendiente_pago");
   if (pendientes.length === 0) {
+    // Pagó tarde: la reserva ya se anuló por no pagar a tiempo → devolver el cobro.
+    const todasCanceladas =
+      reservas.length > 0 &&
+      reservas.every((item) => item.estado === "cancelado");
+    if (todasCanceladas) {
+      try {
+        const stripe = getStripeServer();
+        const intent = await stripe.paymentIntents.retrieve(paymentIntentId);
+        if (intent.status === "succeeded") {
+          await stripe.refunds.create(
+            { payment_intent: paymentIntentId },
+            { idempotencyKey: `pago-tarde-cancelado-${paymentIntentId}` }
+          );
+        }
+      } catch (err) {
+        console.error("[pago] reembolso tras cancelado", paymentIntentId, err);
+      }
+    }
     return {};
   }
 
