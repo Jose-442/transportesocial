@@ -225,15 +225,25 @@ export default async function CuentaPage({
           payoutsEnabled={payoutsEnabled}
           accountId={profile.stripe_connect_account_id ?? null}
         />
-        {(profile.saldo_acumulado ?? 0) > 0 && (
+        {(profile.saldo_acumulado ?? 0) !== 0 && (
           <p className="text-sm text-zinc-700">
             Saldo acumulado:{" "}
-            <strong>
+            <strong
+              className={
+                Number(profile.saldo_acumulado) < 0 ? "text-red-700" : undefined
+              }
+            >
               {new Intl.NumberFormat("es-ES", {
                 style: "currency",
                 currency: "EUR",
               }).format(Number(profile.saldo_acumulado))}
             </strong>
+          </p>
+        )}
+        {(profile.saldo_acumulado ?? 0) < 0 && (
+          <p className="text-xs text-red-700">
+            Debes esta cantidad (comisión del banco por un rechazo o una reserva
+            sin responder). Se descontará del siguiente viaje que cobres.
           </p>
         )}
         {(profile.saldo_acumulado ?? 0) > 0 && !payoutsEnabled && (
