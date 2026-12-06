@@ -24,6 +24,7 @@ import {
 import { formatEur } from "@/lib/pricing";
 import { puedeDescargarJustificante } from "@/lib/justificante-pago";
 import { formatCiudad } from "@/lib/format-ciudad";
+import { tituloTrayectoCiudad } from "@/lib/ciudad/zonas-burgos";
 import { separarHoraOculta } from "@/lib/bulto-hora";
 import { esPorteParaRebaja } from "@/lib/reservas/rebaja";
 import { resumenAsientosRuta } from "@/lib/capacidad/asientos";
@@ -346,7 +347,8 @@ export default async function ReservaDetallePage({
   );
 
   const titulo = ruta
-    ? `${formatCiudad(ruta.origen)} → ${formatCiudad(ruta.destino)}`
+    ? tituloTrayectoCiudad(ruta) ||
+      `${formatCiudad(ruta.origen)} → ${formatCiudad(ruta.destino)}`
     : fraseQueIncluyeReservas(relacionadas);
   const tramoParcial = relacionadas.find(
     (r) => r.es_tramo && r.tramo_origen && r.tramo_destino
@@ -406,7 +408,7 @@ export default async function ReservaDetallePage({
       )}
 
       <div>
-        <h1 className="text-lg font-bold text-zinc-900 md:text-2xl">{titulo}</h1>
+        <h1 className="text-lg font-bold text-emerald-700 md:text-2xl">{titulo}</h1>
         {tramoParcial ? (
           <p className="mt-1.5 text-base font-semibold text-emerald-800 md:mt-2 md:text-lg">
             Tramo: {formatCiudad(tramoParcial.tramo_origen ?? "")} →{" "}

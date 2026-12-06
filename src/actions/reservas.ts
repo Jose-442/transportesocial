@@ -934,21 +934,29 @@ export async function solicitarReservaCapacidad(
 
   const { data: ocupandoUsuario } = await supabase
     .from("reservas")
-    .select("cantidad")
+    .select("id, cantidad")
     .eq("oferta_capacidad_id", ofertaId)
     .in("estado", ESTADOS_RESERVA_OCUPAN);
   const adminOcupacion = createAdminClient();
   const { data: ocupandoAdmin } = adminOcupacion
     ? await adminOcupacion
         .from("reservas")
-        .select("cantidad")
+        .select("id, cantidad")
         .eq("oferta_capacidad_id", ofertaId)
         .in("estado", ESTADOS_RESERVA_OCUPAN)
     : { data: [] };
+  // Misma reserva puede salir en usuario y en admin: no sumar dos veces.
+  const vistasOcupacion = new Set<string>();
   const plazasDeReservas = [
-    ...((ocupandoUsuario as { cantidad?: number }[]) ?? []),
-    ...((ocupandoAdmin as { cantidad?: number }[]) ?? []),
-  ].reduce((sum, item) => sum + Math.max(1, Number(item.cantidad) || 1), 0);
+    ...((ocupandoUsuario as { id?: string; cantidad?: number }[]) ?? []),
+    ...((ocupandoAdmin as { id?: string; cantidad?: number }[]) ?? []),
+  ].reduce((sum, item) => {
+    if (item.id) {
+      if (vistasOcupacion.has(item.id)) return sum;
+      vistasOcupacion.add(item.id);
+    }
+    return sum + Math.max(1, Number(item.cantidad) || 1);
+  }, 0);
   const plazasLibres = Math.max(
     0,
     oferta.plazas_totales - Math.max(oferta.plazas_ocupadas, plazasDeReservas)
