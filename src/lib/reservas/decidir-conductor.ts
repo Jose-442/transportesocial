@@ -76,7 +76,8 @@ async function avisarRechazo(
 
 async function devolverEntero(
   filas: Reserva[],
-  motivo: string
+  motivo: string,
+  opts?: { conductorId?: string; reservaIdAviso?: string }
 ): Promise<{ ok: true; reembolsoEur: number } | { ok: false; error: string }> {
   const admin = createAdminClient();
   if (!admin) {
@@ -91,6 +92,21 @@ async function devolverEntero(
       tipo: "total",
       pagarAlConductor: false,
     });
+    const conductorId = opts?.conductorId ?? filas[0]?.transportista_id;
+    const reservaId =
+      opts?.reservaIdAviso ??
+      filas.find((f) => f.tipo === "ruta_directa")?.id ??
+      filas[0]?.id;
+    if (conductorId && reservaId) {
+      const { cargarComisionStripeAlConductor } = await import(
+        "@/lib/reservas/cargo-stripe-conductor"
+      );
+      await cargarComisionStripeAlConductor(admin, {
+        conductorId,
+        reservaId,
+        motivo: "rechazo",
+      }).catch((err) => console.error("[rechazar] cargo-stripe", err));
+    }
     return { ok: true, reembolsoEur: dinero.reembolsoEur };
   } catch (err) {
     console.error("[rechazar] reembolso", err);

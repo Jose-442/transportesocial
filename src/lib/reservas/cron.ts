@@ -31,6 +31,14 @@ export async function procesarCronsReservas(admin: AdminClient) {
       r.id,
       `Conductor no respondió en el plazo de ${CONDUCTOR_APPROVAL_HOURS} horas.`
     );
+    const { cargarComisionStripeAlConductor } = await import(
+      "@/lib/reservas/cargo-stripe-conductor"
+    );
+    await cargarComisionStripeAlConductor(admin, {
+      conductorId: r.transportista_id,
+      reservaId: r.id,
+      motivo: "expiracion",
+    }).catch((err) => console.error("[cron] cargo-stripe", err));
     await crearNotificacion(admin, {
       user_id: r.cliente_id,
       tipo: "reserva_expirada",
