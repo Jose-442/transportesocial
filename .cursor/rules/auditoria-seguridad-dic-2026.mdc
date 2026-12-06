@@ -21,9 +21,10 @@ Lista acordada con José. Ir **uno a uno**, sin saltar.
 - Si paga tarde tras anular → reembolso automático.
 - Pendiente: desplegar y comprobar en un caso real.
 
-### 3º — Reembolso al rechazar si falla Stripe
-- Hoy: a veces cancela la reserva y el dinero queda pillado si el reembolso falla.
-- Reintento automático + no mentir en el aviso.
+### 3º — Reembolso al rechazar si falla Stripe — HECHO (código)
+- Primero devolver; si Stripe falla, la reserva sigue pendiente.
+- Cron reintenta cancelado + escrow retenido.
+- Reintento manual al pulsar rechazar otra vez solo si sigue retenido.
 
 ### 4º — Paso 2 cargo Stripe al conductor
 - Descontar la deuda (`saldo_acumulado` negativo) al liberar el siguiente viaje.

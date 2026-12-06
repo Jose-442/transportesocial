@@ -137,6 +137,43 @@ export async function procesarCronsReservas(admin: AdminClient) {
     console.error("[cron] pendientes_pago", err);
   }
 
+  // Reembolso pillado: reserva ya cancelada pero el cobro sigue «retenido».
+  try {
+    const { data: txsPilladas } = await admin
+      .from("transacciones")
+      .select("reserva_id, stripe_payment_intent_id")
+      .eq("tipo", "cobro_viaje")
+      .eq("estado_escrow", "retenido")
+      .not("reserva_id", "is", null)
+      .limit(40);
+    for (const tx of txsPilladas ?? []) {
+      const reservaId = String(tx.reserva_id ?? "");
+      if (!reservaId) continue;
+      try {
+        const { data: reserva } = await admin
+          .from("reservas")
+          .select("*")
+          .eq("id", reservaId)
+          .maybeSingle();
+        if (!reserva || (reserva as Reserva).estado !== "cancelado") continue;
+        const { aplicarCancelacionPagada } = await import(
+          "@/lib/reservas/aplicar-cancelacion"
+        );
+        await aplicarCancelacionPagada(admin, [reserva as Reserva], {
+          motivo:
+            (reserva as Reserva).motivo_cancelacion ||
+            "Reembolso pendiente reintentado.",
+          tipo: "total",
+          pagarAlConductor: false,
+        });
+      } catch (err) {
+        console.error("[cron] reembolso pillado", reservaId, err);
+      }
+    }
+  } catch (err) {
+    console.error("[cron] barrido reembolsos", err);
+  }
+
   const { data: expiradas } = await admin
     .from("reservas")
     .select("id, cliente_id, transportista_id, tipo, anuncio_bulto_id")

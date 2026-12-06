@@ -171,55 +171,81 @@ export async function ejecutarDecisionConductor(opts: {
       if (decision === "aceptar" && reserva.estado === "confirmada") {
         return { ok: true };
       }
+      // Reintento: reserva ya cancelada pero el dinero podía seguir retenido.
       if (decision === "rechazar" && reserva.estado === "cancelado") {
+        const admin = createAdminClient();
+        if (!admin) {
+          return { error: "No se ha podido comprobar el reembolso. Prueba otra vez." };
+        }
         const grupo = await filasCanceladasDelViaje(supabase, reserva);
+        const idsGrupo = grupo.map((f) => f.id);
+        const { data: txs } = await admin
+          .from("transacciones")
+          .select("estado_escrow")
+          .in("reserva_id", idsGrupo)
+          .eq("tipo", "cobro_viaje");
+        const sigueRetenido = (txs ?? []).some(
+          (tx) => tx.estado_escrow === "retenido"
+        );
+        if (!sigueRetenido) {
+          return { ok: true };
+        }
         const dinero = await devolverEntero(
           grupo,
-          reserva.motivo_cancelacion || "Rechazada por el conductor."
+          reserva.motivo_cancelacion || "Rechazada por el conductor.",
+          {
+            conductorId: reserva.transportista_id,
+            reservaIdAviso: reserva.id,
+          }
         );
         if (!dinero.ok) return { error: dinero.error };
         await avisarRechazo(supabase, reserva, dinero.reembolsoEur);
+        revalidatePath(`/reservas/${reserva.id}`);
+        revalidatePath("/cuenta/viajes");
         return { ok: true };
       }
       return { error: "Esta reserva ya no está esperando tu respuesta." };
     }
 
     const motivo = "Rechazada por el conductor.";
-    const esperado = decision === "aceptar" ? "confirmada" : "cancelado";
-
-    const ok =
-      decision === "aceptar"
-        ? await persistirAceptacionReserva(supabase, reserva)
-        : await persistirRechazoReserva(supabase, reserva, motivo);
-
-    if (!ok) {
-      return { error: "No se ha guardado el cambio. Prueba otra vez." };
-    }
-
-    const ids = filas.map((fila) => fila.id);
-    const { data: despues } = await supabase
-      .from("reservas")
-      .select("id, estado")
-      .in("id", ids);
-    const listas = (despues ?? []) as { id: string; estado: string }[];
-    const mal = listas.filter((fila) => fila.estado !== esperado);
-    if (mal.length > 0) {
-      return {
-        error: `No se ha guardado el cambio. Estado ahora: ${listas
-          .map((fila) => fila.estado)
-          .join(", ")}.`,
-      };
-    }
-
     const principal =
       filas.find((item) => item.tipo === "ruta_directa") ?? reserva;
+
     if (decision === "aceptar") {
+      const ok = await persistirAceptacionReserva(supabase, reserva);
+      if (!ok) {
+        return { error: "No se ha guardado el cambio. Prueba otra vez." };
+      }
+      const ids = filas.map((fila) => fila.id);
+      const { data: despues } = await supabase
+        .from("reservas")
+        .select("id, estado")
+        .in("id", ids);
+      const listas = (despues ?? []) as { id: string; estado: string }[];
+      if (listas.some((fila) => fila.estado !== "confirmada")) {
+        return {
+          error: `No se ha guardado el cambio. Estado ahora: ${listas
+            .map((fila) => fila.estado)
+            .join(", ")}.`,
+        };
+      }
       void avisarReservaAceptada(supabase, principal, {
         omitirAvisos: Boolean(omitirAvisos),
       }).catch((err) => console.error("[aceptar] aviso", err));
     } else {
-      const dinero = await devolverEntero(filas, motivo);
-      if (!dinero.ok) return { error: dinero.error };
+      // Primero el dinero. Si Stripe falla, la reserva sigue pendiente
+      // (aplicarCancelacionPagada no cancela si el reembolso lanza error).
+      const dinero = await devolverEntero(filas, motivo, {
+        conductorId: reserva.transportista_id,
+        reservaIdAviso: principal.id,
+      });
+      if (!dinero.ok) {
+        return {
+          error:
+            "No se ha podido devolver el dinero. La reserva sigue pendiente de tu respuesta. Prueba otra vez.",
+        };
+      }
+      await persistirRechazoReserva(supabase, reserva, motivo);
       await avisarRechazo(supabase, principal, dinero.reembolsoEur);
     }
 
