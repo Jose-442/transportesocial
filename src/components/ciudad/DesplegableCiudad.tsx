@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { createPortal } from "react-dom";
 import type { SelectOption } from "@/components/ui/Select";
 
@@ -35,6 +40,7 @@ export function DesplegableCiudad({
   const tituloId = useId();
   const [abierto, setAbierto] = useState(false);
   const [consulta, setConsulta] = useState("");
+  const [activo, setActivo] = useState(0);
   const [montado, setMontado] = useState(false);
   const [hueco, setHueco] = useState({ top: 56, bottom: 72 });
 
@@ -47,16 +53,52 @@ export function DesplegableCiudad({
   function cerrar() {
     setAbierto(false);
     setConsulta("");
+    setActivo(0);
+  }
+
+  function elegir(opt: SelectOption) {
+    onChange(opt.value);
+    cerrar();
   }
 
   function abrir() {
     if (disabled || options.length === 0) return;
+    setActivo(0);
     setAbierto(true);
+  }
+
+  function alTecladoFiltro(e: ReactKeyboardEvent<HTMLInputElement>) {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (visibles.length === 0) return;
+      setActivo((i) => Math.min(i + 1, visibles.length - 1));
+      return;
+    }
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (visibles.length === 0) return;
+      setActivo((i) => Math.max(i - 1, 0));
+      return;
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const opt = visibles[activo] ?? visibles[0];
+      if (opt) elegir(opt);
+      return;
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      cerrar();
+    }
   }
 
   useEffect(() => {
     setMontado(true);
   }, []);
+
+  useEffect(() => {
+    setActivo(0);
+  }, [consulta]);
 
   useEffect(() => {
     if (!abierto) return;
@@ -128,6 +170,7 @@ export function DesplegableCiudad({
                 placeholder="Escribe para filtrar…"
                 className="w-full min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
                 onChange={(e) => setConsulta(e.target.value)}
+                onKeyDown={alTecladoFiltro}
               />
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-1">
@@ -143,6 +186,7 @@ export function DesplegableCiudad({
                         ? opt.group
                         : "";
                     const marcado = opt.value === value;
+                    const resaltado = indice === activo;
                     return (
                       <div key={`${opt.group ?? ""}-${opt.value || opt.label}`}>
                         {tituloGrupo ? (
@@ -156,14 +200,11 @@ export function DesplegableCiudad({
                             "block w-full px-3 py-2.5 text-left text-base text-zinc-900",
                             opt.bajoCapital ? "pl-6" : "",
                             opt.negrita ? "font-bold" : "",
-                            marcado
+                            marcado || resaltado
                               ? "bg-zinc-100 font-medium"
                               : "hover:bg-zinc-50",
                           ].join(" ")}
-                          onClick={() => {
-                            onChange(opt.value);
-                            cerrar();
-                          }}
+                          onClick={() => elegir(opt)}
                         >
                           {opt.label}
                         </button>
