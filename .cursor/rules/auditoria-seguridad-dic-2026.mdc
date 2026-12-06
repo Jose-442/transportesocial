@@ -26,8 +26,8 @@ Lista acordada con José. Ir **uno a uno**, sin saltar.
 - Cron reintenta cancelado + escrow retenido.
 - Reintento manual al pulsar rechazar otra vez solo si sigue retenido.
 
-### 4º — Paso 2 cargo Stripe al conductor
-- Descontar la deuda (`saldo_acumulado` negativo) al liberar el siguiente viaje.
+### 4º — Paso 2 cargo Stripe al conductor — HECHO (código)
+- Al liberar el siguiente viaje se descuenta la deuda del saldo/transferencia.
 
 ### 5º — Títulos ciudad en chat, justificante y correos
 - Misma frase `En Burgos: barrio → barrio` (o población que sea).

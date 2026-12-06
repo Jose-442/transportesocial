@@ -611,7 +611,7 @@ export async function liberarPagoConductor(
 ) {
   const { data: tx } = await admin
     .from("transacciones")
-    .select("id, estado_escrow, stripe_payment_intent_id")
+    .select("id, estado_escrow, stripe_payment_intent_id, metadata")
     .eq("reserva_id", reserva.id)
     .eq("tipo", "cobro_viaje")
     .maybeSingle();
@@ -628,13 +628,26 @@ export async function liberarPagoConductor(
 
   const saldoActual = Number(perfil?.saldo_acumulado ?? 0);
   const neto = Number(reserva.precio_neto);
-  let mensajePago = `Se ha acreditado ${neto.toFixed(2)} € en tu saldo.`;
+  // Paso 2: si hay deuda (saldo negativo por comisión Stripe de un rechazo),
+  // se descuenta de este viaje antes de pagar al conductor.
+  const deudaEur = Math.max(0, Math.round(-saldoActual * 100) / 100);
+  const descuentoDeudaEur = Math.min(
+    deudaEur,
+    Math.max(0, Math.round(neto * 100) / 100)
+  );
+  const aPagarEur =
+    Math.round((Math.max(0, neto) - descuentoDeudaEur) * 100) / 100;
+  let mensajePago =
+    descuentoDeudaEur > 0
+      ? `Se ha acreditado ${aPagarEur.toFixed(2)} € en tu saldo (se descontaron ${descuentoDeudaEur.toFixed(2)} € de deuda de comisión del banco).`
+      : `Se ha acreditado ${neto.toFixed(2)} € en tu saldo.`;
   let transferId: string | null = null;
 
   if (
     perfil?.stripe_connect_account_id &&
     perfil.stripe_connect_payouts_enabled &&
-    tx.stripe_payment_intent_id
+    tx.stripe_payment_intent_id &&
+    aPagarEur >= 0.01
   ) {
     try {
       const {
@@ -647,25 +660,38 @@ export async function liberarPagoConductor(
       );
       if (connectPayoutsActivos(account)) {
         const transfer = await transferirAlConductor({
-          amountEur: neto,
+          amountEur: aPagarEur,
           destinationAccountId: perfil.stripe_connect_account_id,
           paymentIntentId: tx.stripe_payment_intent_id,
           reservaId: reserva.id,
-          idempotencyKey: `liberar-${reserva.id}`,
+          idempotencyKey: `liberar-${reserva.id}-v2`,
         });
         transferId = transfer.id;
-        mensajePago = `Se han transferido ${neto.toFixed(2)} € a tu cuenta bancaria.`;
+        mensajePago =
+          descuentoDeudaEur > 0
+            ? `Se han transferido ${aPagarEur.toFixed(2)} € a tu cuenta (se descontaron ${descuentoDeudaEur.toFixed(2)} € de deuda de comisión del banco).`
+            : `Se han transferido ${aPagarEur.toFixed(2)} € a tu cuenta bancaria.`;
       }
     } catch (err) {
       console.error("[liberarPagoConductor] transfer", err);
     }
   }
 
+  const metaPrev =
+    tx.metadata && typeof tx.metadata === "object" && !Array.isArray(tx.metadata)
+      ? (tx.metadata as Record<string, unknown>)
+      : {};
   const { data: cogido } = await admin
     .from("transacciones")
     .update({
       estado_escrow: "liberado",
       ...(transferId ? { stripe_transfer_id: transferId } : {}),
+      metadata: {
+        ...metaPrev,
+        descuento_deuda_comision_stripe_eur: descuentoDeudaEur,
+        neto_viaje_eur: neto,
+        pagado_conductor_eur: transferId ? aPagarEur : neto,
+      },
     })
     .eq("id", tx.id)
     .eq("estado_escrow", "retenido")
@@ -674,10 +700,22 @@ export async function liberarPagoConductor(
 
   if (!cogido) return;
 
-  if (!transferId) {
+  if (transferId) {
+    // Transferencia hecha: solo se salda la parte de deuda descontada.
+    const nuevoSaldo = Math.round((saldoActual + descuentoDeudaEur) * 100) / 100;
+    if (descuentoDeudaEur > 0 || saldoActual !== nuevoSaldo) {
+      await admin
+        .from("profiles")
+        .update({ saldo_acumulado: nuevoSaldo })
+        .eq("id", reserva.transportista_id);
+    }
+  } else {
+    // Sin Connect: el neto entra en saldo (si había deuda, se compensa solo).
     await admin
       .from("profiles")
-      .update({ saldo_acumulado: saldoActual + neto })
+      .update({
+        saldo_acumulado: Math.round((saldoActual + neto) * 100) / 100,
+      })
       .eq("id", reserva.transportista_id);
   }
 

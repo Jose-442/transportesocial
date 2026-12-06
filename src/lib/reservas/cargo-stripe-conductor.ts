@@ -23,9 +23,9 @@ async function comisionStripeDelIntent(intentId: string): Promise<number> {
 }
 
 /**
- * Paso 1: si el conductor rechaza o deja expirar, se le carga en saldo
+ * Si el conductor rechaza o deja expirar, se le carga en saldo
  * (puede quedar negativo) la comisión de Stripe de ese cobro.
- * Paso 2 (después): se descontará al liberar el siguiente viaje.
+ * Al liberar el siguiente viaje, liberarPagoConductor descuenta esa deuda.
  */
 export async function cargarComisionStripeAlConductor(
   admin: AdminClient,
