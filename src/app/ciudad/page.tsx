@@ -1,5 +1,6 @@
 import { RutaCard } from "@/components/rutas/RutaCard";
 import { BuscarCiudadForm } from "@/components/ciudad/BuscarCiudadForm";
+import { ScrollAResultadosBusqueda } from "@/components/listados/ScrollAResultadosBusqueda";
 import {
   busquedaCiudadCompleta,
   listarRutasCiudad,
@@ -50,7 +51,11 @@ export default async function CiudadPage({
       {errorLista ? (
         <p className="text-sm text-red-700">{errorLista}</p>
       ) : completa ? (
-        <>
+        <div id="resultados-busqueda" className="scroll-mt-4 space-y-3">
+          <ScrollAResultadosBusqueda
+            activo={rutas.length > 0}
+            clave={`${filtros.ciudad}|${filtros.desde}|${filtros.hasta}|${filtros.fecha}|${rutas.length}`}
+          />
           <p className="text-sm font-medium text-zinc-700">
             {rutas.length === 1
               ? "1 trayecto encontrado"
@@ -69,7 +74,7 @@ export default async function CiudadPage({
               ))}
             </ul>
           )}
-        </>
+        </div>
       ) : (
         <p className="text-sm text-zinc-500">
           Elige salida y llegada para ver los trayectos. El día es opcional.

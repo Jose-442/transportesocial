@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { AlertaViajeBusqueda } from "@/components/rutas/AlertaViajeBusqueda";
 import { RutaCard } from "@/components/rutas/RutaCard";
 import { ListadoFiltros } from "@/components/listados/ListadoFiltros";
+import { ScrollAResultadosBusqueda } from "@/components/listados/ScrollAResultadosBusqueda";
 import { createClient } from "@/lib/supabase/server";
 import {
   filtrosToSearchQuery,
@@ -93,7 +94,11 @@ export default async function RutasPage({
           </p>
         ) : null
       ) : (
-        <>
+        <div id="resultados-busqueda" className="scroll-mt-4 space-y-3">
+          <ScrollAResultadosBusqueda
+            activo={rutas.length > 0}
+            clave={`${filtros.origen}|${filtros.destino}|${filtros.fecha}|${paginaRutas}|${rutas.length}`}
+          />
           <p className="text-sm font-medium text-zinc-700">
             {rutas.length === 1
               ? "1 viaje encontrado"
@@ -137,7 +142,7 @@ export default async function RutasPage({
               />
             </>
           )}
-        </>
+        </div>
       )}
     </div>
   );
