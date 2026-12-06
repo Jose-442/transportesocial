@@ -324,10 +324,11 @@ export async function recuperarPagoPendiente(
         const { confirmarPagoViajeDesdeIntent } = await import(
           "@/lib/reservas/payment"
         );
+        // Siempre comprobar importe: evita confirmar plaza+bulto con cobro solo de plaza.
         const result = await confirmarPagoViajeDesdeIntent(
           paymentIntentId,
           reservaId,
-          { saltarImporte: true }
+          { saltarImporte: false }
         );
         if (!result.error) return { recovered: true };
         if (result.error) {
@@ -336,34 +337,29 @@ export async function recuperarPagoPendiente(
       }
     }
 
+    const { cobroExactamenteDeEstasReservas } = await import(
+      "@/lib/stripe/cobro-reserva"
+    );
     const intents = await stripe.paymentIntents.list({
-      limit: 40,
+      limit: 100,
       created: { gte: createdGte },
     });
-    const cubreIntent = (metadata: Record<string, string> | null) => {
-      const listed = (
-        metadata?.reserva_ids ||
-        metadata?.reserva_id ||
-        ""
-      )
-        .split(",")
-        .map((id) => id.trim())
-        .filter(Boolean);
-      return ids.some(
-        (id) => listed.includes(id) || metadata?.reserva_id === id
-      );
-    };
     const cobrados = intents.data.filter(
       (item) => item.status === "succeeded" && item.currency === "eur"
     );
-    // Solo un cobro que cubra ESTA reserva (no otro pago del mismo usuario).
-    const intent =
-      (importeCents !== null
-        ? cobrados.find(
-            (item) =>
-              item.amount === importeCents && cubreIntent(item.metadata)
-          )
-        : undefined) ?? cobrados.find((item) => cubreIntent(item.metadata));
+    // Exactamente estas reservas + mismo importe (si lo conocemos).
+    const intent = cobrados.find((item) => {
+      if (
+        !cobroExactamenteDeEstasReservas(
+          { status: item.status, metadata: item.metadata },
+          ids
+        )
+      ) {
+        return false;
+      }
+      if (importeCents === null) return true;
+      return Math.abs(item.amount - importeCents) <= 2;
+    });
     if (!intent) {
       return { recovered: false, error: "No se encontró el cobro." };
     }

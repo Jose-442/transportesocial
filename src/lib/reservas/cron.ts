@@ -25,12 +25,12 @@ async function caducarPendientesDePago(admin: AdminClient): Promise<number> {
   const { data } = await admin
     .from("reservas")
     .select(
-      "id, cliente_id, transportista_id, ruta_conductor_id, anuncio_bulto_id, oferta_precio_id, created_at"
+      "id, cliente_id, transportista_id, ruta_conductor_id, anuncio_bulto_id, oferta_precio_id, created_at, precio_total"
     )
     .eq("estado", "pendiente_pago")
     .lt("created_at", limite);
 
-  const filas = (data as Pick<
+  const filas = (data as (Pick<
     Reserva,
     | "id"
     | "cliente_id"
@@ -39,7 +39,8 @@ async function caducarPendientesDePago(admin: AdminClient): Promise<number> {
     | "anuncio_bulto_id"
     | "oferta_precio_id"
     | "created_at"
-  >[] | null) ?? [];
+    | "precio_total"
+  >)[] | null) ?? [];
   if (filas.length === 0) return 0;
 
   const vistas = new Set<string>();
@@ -48,61 +49,159 @@ async function caducarPendientesDePago(admin: AdminClient): Promise<number> {
   for (const r of filas) {
     if (vistas.has(r.id)) continue;
     try {
-      let hermanas: { id: string }[] = [{ id: r.id }];
+      // Hermanas del mismo viaje: solo caducan las viejas (no una ampliación fresca).
+      type FilaCaducar = {
+        id: string;
+        created_at: string;
+        precio_total?: number;
+        anuncio_bulto_id?: string | null;
+        oferta_precio_id?: string | null;
+      };
+      let grupo: FilaCaducar[] = [
+        {
+          id: r.id,
+          created_at: r.created_at,
+          precio_total: r.precio_total,
+          anuncio_bulto_id: r.anuncio_bulto_id,
+          oferta_precio_id: r.oferta_precio_id,
+        },
+      ];
       if (r.ruta_conductor_id) {
-        const { data: grupo } = await admin
+        const { data: hermanas } = await admin
           .from("reservas")
-          .select("id")
+          .select("id, created_at, precio_total, anuncio_bulto_id, oferta_precio_id")
           .eq("estado", "pendiente_pago")
           .eq("cliente_id", r.cliente_id)
           .eq("ruta_conductor_id", r.ruta_conductor_id);
-        hermanas = (grupo as { id: string }[] | null) ?? [{ id: r.id }];
+        grupo = (hermanas as FilaCaducar[] | null) ?? grupo;
       }
-      const ids = hermanas.map((h) => h.id);
-      for (const id of ids) vistas.add(id);
+      const viejas = grupo.filter((h) => h.created_at < limite);
+      if (viejas.length === 0) continue;
+      const idsViejas = viejas.map((h) => h.id);
+      for (const id of idsViejas) vistas.add(id);
 
       // Si Stripe ya cobró (webhook falló), confirmar en vez de anular.
+      let hayCobroSinConfirmar = false;
       try {
         const { getStripeServer, isStripeConfigured } = await import(
           "@/lib/stripe/server"
         );
+        const { cobroExactamenteDeEstasReservas } = await import(
+          "@/lib/stripe/cobro-reserva"
+        );
         if (isStripeConfigured()) {
           const stripe = getStripeServer();
-          const desde = Math.floor(
-            (Date.now() - 2 * 24 * 60 * 60 * 1000) / 1000
+          const idsGrupo = grupo.map((h) => h.id);
+          const importeGrupo = Math.round(
+            grupo.reduce((s, h) => s + Number(h.precio_total ?? 0), 0) * 100
           );
-          const lista = await stripe.paymentIntents.list({
-            limit: 40,
-            created: { gte: desde },
-          });
-          const cubre = (meta: Record<string, string> | null) => {
-            const listed = (meta?.reserva_ids || meta?.reserva_id || "")
-              .split(",")
-              .map((id) => id.trim())
-              .filter(Boolean);
-            return ids.some(
-              (id) => listed.includes(id) || meta?.reserva_id === id
+          const importeViejas = Math.round(
+            viejas.reduce((s, h) => s + Number(h.precio_total ?? 0), 0) * 100
+          );
+
+          const candidatos: { id: string; amount: number; metadata: Record<string, string> | null }[] =
+            [];
+          // Búsqueda por metadata (más fiable que listar 40 al azar).
+          for (const id of idsViejas.slice(0, 5)) {
+            try {
+              const busqueda = await stripe.paymentIntents.search({
+                query: `status:'succeeded' AND metadata['reserva_id']:'${id}'`,
+                limit: 5,
+              });
+              for (const pi of busqueda.data) {
+                if (pi.currency !== "eur") continue;
+                candidatos.push({
+                  id: pi.id,
+                  amount: pi.amount_received > 0 ? pi.amount_received : pi.amount,
+                  metadata: pi.metadata as Record<string, string> | null,
+                });
+              }
+            } catch {
+              // Search no disponible: caemos al listado.
+            }
+          }
+          if (candidatos.length === 0) {
+            const desde = Math.floor(
+              (Date.now() - 3 * 24 * 60 * 60 * 1000) / 1000
             );
-          };
-          const cobrado = lista.data.find(
+            const lista = await stripe.paymentIntents.list({
+              limit: 100,
+              created: { gte: desde },
+            });
+            for (const pi of lista.data) {
+              if (pi.status !== "succeeded" || pi.currency !== "eur") continue;
+              candidatos.push({
+                id: pi.id,
+                amount: pi.amount_received > 0 ? pi.amount_received : pi.amount,
+                metadata: pi.metadata as Record<string, string> | null,
+              });
+            }
+          }
+
+          const cobroGrupo = candidatos.find(
             (pi) =>
-              pi.status === "succeeded" &&
-              pi.currency === "eur" &&
-              cubre(pi.metadata)
+              cobroExactamenteDeEstasReservas(
+                { status: "succeeded", metadata: pi.metadata },
+                idsGrupo
+              ) && Math.abs(pi.amount - importeGrupo) <= 2
           );
+          const cobroViejas = candidatos.find(
+            (pi) =>
+              cobroExactamenteDeEstasReservas(
+                { status: "succeeded", metadata: pi.metadata },
+                idsViejas
+              ) && Math.abs(pi.amount - importeViejas) <= 2
+          );
+          const cobrado = cobroGrupo ?? cobroViejas;
           if (cobrado) {
+            const idsConfirmar = cobroGrupo ? idsGrupo : idsViejas;
             const { confirmarPagoReservas } = await import(
               "@/lib/reservas/payment"
             );
-            const conf = await confirmarPagoReservas(admin, cobrado.id, ids, {
-              omitirImporte: true,
-            });
+            const conf = await confirmarPagoReservas(
+              admin,
+              cobrado.id,
+              idsConfirmar,
+              { omitirImporte: false }
+            );
             if (!conf.error) continue;
+            // Hay cobro real pero no se pudo apuntar: no anular (se reintenta).
+            hayCobroSinConfirmar = true;
+            console.error(
+              "[cron] cobro encontrado pero confirmar falló",
+              cobrado.id,
+              conf.error
+            );
+          } else {
+            // ¿Hay algún cobro succeeded que mencione estas reservas (importe distinto)?
+            const sospechoso = candidatos.find((pi) => {
+              const listed = (
+                pi.metadata?.reserva_ids ||
+                pi.metadata?.reserva_id ||
+                ""
+              )
+                .split(",")
+                .map((x) => x.trim())
+                .filter(Boolean);
+              return idsViejas.some((id) => listed.includes(id));
+            });
+            if (sospechoso) {
+              hayCobroSinConfirmar = true;
+              console.error(
+                "[cron] cobro sospechoso sin match exacto; no caduco",
+                sospechoso.id,
+                idsViejas
+              );
+            }
           }
         }
       } catch (err) {
         console.error("[cron] recuperar pago antes de caducar", r.id, err);
+        // Ante duda de Stripe, no anular: evita quedarse el dinero.
+        hayCobroSinConfirmar = true;
       }
+
+      if (hayCobroSinConfirmar) continue;
 
       await admin
         .from("reservas")
@@ -110,36 +209,38 @@ async function caducarPendientesDePago(admin: AdminClient): Promise<number> {
           estado: "cancelado",
           motivo_cancelacion: `No se completó el pago en ${PENDIENTE_PAGO_MINUTOS} minutos. La plaza o el bulto vuelven a estar libres.`,
         })
-        .in("id", ids)
+        .in("id", idsViejas)
         .eq("estado", "pendiente_pago");
 
-      if (r.anuncio_bulto_id) {
-        const { data: otras } = await admin
-          .from("reservas")
-          .select("id")
-          .eq("anuncio_bulto_id", r.anuncio_bulto_id)
-          .in("estado", [
-            "pendiente_pago",
-            "pendiente_aprobacion",
-            "confirmada",
-            "pagado_escrow",
-            "en_transito",
-            "entregado",
-            "disputa",
-          ])
-          .limit(1);
-        if ((otras ?? []).length === 0) {
-          await admin
-            .from("anuncios_bultos")
-            .update({ estado: "activo" })
-            .eq("id", r.anuncio_bulto_id)
-            .eq("estado", "reservado");
-          if (r.oferta_precio_id) {
+      for (const v of viejas) {
+        if (v.anuncio_bulto_id) {
+          const { data: otras } = await admin
+            .from("reservas")
+            .select("id")
+            .eq("anuncio_bulto_id", v.anuncio_bulto_id)
+            .in("estado", [
+              "pendiente_pago",
+              "pendiente_aprobacion",
+              "confirmada",
+              "pagado_escrow",
+              "en_transito",
+              "entregado",
+              "disputa",
+            ])
+            .limit(1);
+          if ((otras ?? []).length === 0) {
             await admin
-              .from("ofertas_precio")
-              .update({ estado: "pendiente" })
-              .eq("id", r.oferta_precio_id)
-              .eq("estado", "aceptada");
+              .from("anuncios_bultos")
+              .update({ estado: "activo" })
+              .eq("id", v.anuncio_bulto_id)
+              .eq("estado", "reservado");
+            if (v.oferta_precio_id) {
+              await admin
+                .from("ofertas_precio")
+                .update({ estado: "pendiente" })
+                .eq("id", v.oferta_precio_id)
+                .eq("estado", "aceptada");
+            }
           }
         }
       }
@@ -156,7 +257,7 @@ async function caducarPendientesDePago(admin: AdminClient): Promise<number> {
         enlace: `/reservas/${r.id}`,
       });
 
-      caducadas += ids.length;
+      caducadas += idsViejas.length;
     } catch (err) {
       console.error("[cron] caducar pendiente_pago", r.id, err);
     }

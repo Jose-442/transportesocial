@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cobroDeEstasReservas,
+  cobroExactamenteDeEstasReservas,
   reembolsoDesdeCobroStripe,
 } from "@/lib/stripe/cobro-reserva";
 
@@ -44,5 +45,27 @@ describe("cobroDeEstasReservas", () => {
         [reserva]
       )
     ).toBe(false);
+  });
+
+  it("exacto: no confirma plaza+bulto con cobro solo de plaza", () => {
+    const bulto = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+    expect(
+      cobroExactamenteDeEstasReservas(
+        {
+          status: "succeeded",
+          metadata: { reserva_id: reserva, reserva_ids: reserva },
+        },
+        [reserva, bulto]
+      )
+    ).toBe(false);
+    expect(
+      cobroExactamenteDeEstasReservas(
+        {
+          status: "succeeded",
+          metadata: { reserva_ids: `${reserva},${bulto}` },
+        },
+        [reserva, bulto]
+      )
+    ).toBe(true);
   });
 });
