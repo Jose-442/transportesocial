@@ -6554,7 +6554,7 @@ describe("zonas de Burgos", () => {
     }
   });
 
-  it("el título del trayecto corto usa los barrios", () => {
+  it("el título del trayecto corto usa la población y los barrios", () => {
     expect(
       tituloTrayectoCiudad({
         origen: "Burgos (Burgos)",
@@ -6563,7 +6563,7 @@ describe("zonas de Burgos", () => {
         barrio_origen: "Gamonal Norte",
         barrio_destino: "Villalonquéjar I",
       })
-    ).toBe("Gamonal Norte → Villalonquéjar I");
+    ).toBe("En Burgos: Gamonal Norte → Villalonquéjar I");
     expect(
       tituloTrayectoCiudad({
         origen: "Burgos (Burgos)",

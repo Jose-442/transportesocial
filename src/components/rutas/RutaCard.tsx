@@ -72,15 +72,9 @@ export function RutaCard({
               </Badge>
             )}
           </div>
-          {tituloTrayectoCiudad(ruta) ? (
-            <p className="mt-1 text-sm text-zinc-600">
-              {formatCiudad(ruta.origen)} · {fecha} · {horaSalida}
-            </p>
-          ) : (
-            <p className="mt-1 text-sm text-zinc-600">
-              {fecha} · {horaSalida}
-            </p>
-          )}
+          <p className="mt-1 text-sm text-zinc-600">
+            {fecha} · {horaSalida}
+          </p>
           {item.busquedaEsTramo && (
             <div className="mt-1 space-y-0.5 text-sm font-medium text-amber-800">
               <p>Pasa por el tramo que solicitas</p>

@@ -464,7 +464,7 @@ export default async function RutaDetallePage({
         </h1>
         {tituloCiudad ? (
           <p className="mt-1 text-sm text-zinc-600">
-            {formatCiudad(ruta.origen)}. La calle se concreta en el chat.
+            Viaje dentro de la población. La calle se concreta en el chat.
           </p>
         ) : null}
         <p className="mt-1 hidden text-sm text-zinc-600 md:block">{dia}</p>

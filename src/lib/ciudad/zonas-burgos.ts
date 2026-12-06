@@ -15058,6 +15058,19 @@ export function tituloTrayectoCiudad(ruta: {
   barrio_destino?: string | null;
 }): string {
   if (ruta.en_ciudad && ruta.barrio_origen && ruta.barrio_destino) {
+    const raw = (ruta.origen || "").trim();
+    const sinProvincia = raw.replace(/\s*\([^)]*\)\s*$/, "").trim();
+    const poblacion = (() => {
+      const nombre = sinProvincia || raw;
+      if (!nombre) return "";
+      return (
+        nombre.charAt(0).toLocaleUpperCase("es") +
+        nombre.slice(1).toLocaleLowerCase("es")
+      );
+    })();
+    if (poblacion) {
+      return `En ${poblacion}: ${ruta.barrio_origen} → ${ruta.barrio_destino}`;
+    }
     return `${ruta.barrio_origen} → ${ruta.barrio_destino}`;
   }
   return "";
