@@ -16,6 +16,7 @@ export const ESTADOS_RESERVA_OCUPAN: Reserva["estado"][] = [
 
 export type ReservaOcupacion = Pick<
   Reserva,
+  | "id"
   | "tipo"
   | "estado"
   | "cantidad"
@@ -74,11 +75,15 @@ export function aplicarOcupacionAOfertas(
 ): OfertaCapacidad[] {
   return ofertas.map((oferta) => {
     if (oferta.tipo !== "asiento") return oferta;
+    const tieneMapa = ocupacion.plazasPorOferta.size > 0;
     const deEstaOferta = ocupacion.plazasPorOferta.get(oferta.id) ?? 0;
+    // Si ya sabemos el desglose por oferta, no reaplicar el total del viaje
+    // (evita marcar agotado cuando solo hay 1 de 2 plazas cogidas).
+    const desdeTotal = tieneMapa ? 0 : ocupacion.plazasOcupadas;
     const ocupadas = Math.max(
       oferta.plazas_ocupadas,
       deEstaOferta,
-      ocupacion.plazasOcupadas
+      desdeTotal
     );
     return {
       ...oferta,
@@ -115,7 +120,7 @@ async function leerReservasOcupacion(
   const { data } = await lector
     .from("reservas")
     .select(
-      "tipo, estado, cantidad, bulto_descripcion, oferta_capacidad_id, ruta_conductor_id"
+      "id, tipo, estado, cantidad, bulto_descripcion, oferta_capacidad_id, ruta_conductor_id"
     )
     .in("ruta_conductor_id", rutaIds)
     .in("estado", ESTADOS_RESERVA_OCUPAN);
@@ -164,9 +169,16 @@ export async function cargarOcupacionesPorRutas(
       .map((fila) => fila.id)
       .filter((id): id is string => Boolean(id))
   );
+  // Usuario + admin pueden devolver la misma fila: si se suman dos veces,
+  // 1 plaza reservada parece 2 y sale «No queda nada libre».
   const porRuta = new Map<string, ReservaOcupacion[]>();
+  const vistas = new Set<string>();
   for (const reserva of [...deUsuario, ...deAdmin]) {
     if (!reserva.ruta_conductor_id) continue;
+    if (reserva.id) {
+      if (vistas.has(reserva.id)) continue;
+      vistas.add(reserva.id);
+    }
     const lista = porRuta.get(reserva.ruta_conductor_id) ?? [];
     lista.push(reserva);
     porRuta.set(reserva.ruta_conductor_id, lista);

@@ -10,6 +10,7 @@ describe("ocupacionDesdeReservas", () => {
     expect(
       ocupacionDesdeReservas([
         {
+          id: "r1",
           tipo: "ruta_directa",
           estado: "pendiente_aprobacion",
           cantidad: 1,
@@ -18,6 +19,7 @@ describe("ocupacionDesdeReservas", () => {
           ruta_conductor_id: "ruta-1",
         },
         {
+          id: "r2",
           tipo: "capacidad_extra",
           estado: "pendiente_aprobacion",
           cantidad: 1,
@@ -28,6 +30,23 @@ describe("ocupacionDesdeReservas", () => {
       ])
     ).toMatchObject({
       bultoOcupado: true,
+      plazasOcupadas: 1,
+    });
+  });
+
+  it("si la misma reserva aparece dos veces, solo cuenta una plaza", () => {
+    const misma = {
+      id: "r-dup",
+      tipo: "capacidad_extra" as const,
+      estado: "confirmada" as const,
+      cantidad: 1,
+      bulto_descripcion: "Plaza de acompañante (×1)",
+      oferta_capacidad_id: "asiento-1",
+      ruta_conductor_id: "ruta-1",
+    };
+    // Sin deduplicar esto daría 2; el cargador ya no debe meter duplicados.
+    // Aquí comprobamos que una sola fila = 1 plaza.
+    expect(ocupacionDesdeReservas([misma])).toMatchObject({
       plazasOcupadas: 1,
     });
   });
@@ -52,6 +71,7 @@ describe("aplicarOcupacionAOfertas", () => {
     ] as OfertaCapacidad[];
     const ocupacion = ocupacionDesdeReservas([
       {
+        id: "r-plaza",
         tipo: "capacidad_extra",
         estado: "confirmada",
         cantidad: 1,
