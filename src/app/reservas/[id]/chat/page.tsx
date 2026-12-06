@@ -21,6 +21,7 @@ import {
 } from "@/lib/reservas/cancelacion";
 import { chatPermitido, resumenChatViaje } from "@/lib/reservas/labels";
 import { formatCiudad } from "@/lib/format-ciudad";
+import { tituloTrayectoCiudad } from "@/lib/ciudad/zonas-burgos";
 import { loadPerfilesPublicos } from "@/lib/profile";
 import type {
   ChatMensaje,
@@ -137,15 +138,28 @@ export default async function ReservaChatPage({
   if (reserva.ruta_conductor_id) {
     const { data: rutaData } = await supabase
       .from("rutas_conductores")
-      .select("origen, destino, fecha_salida")
+      .select(
+        "origen, destino, fecha_salida, en_ciudad, barrio_origen, barrio_destino"
+      )
       .eq("id", reserva.ruta_conductor_id)
       .maybeSingle();
     const ruta = rutaData as Pick<
       RutaConductor,
-      "origen" | "destino" | "fecha_salida"
+      | "origen"
+      | "destino"
+      | "fecha_salida"
+      | "en_ciudad"
+      | "barrio_origen"
+      | "barrio_destino"
     > | null;
-    origen = formatCiudad(ruta?.origen ?? "");
-    destino = formatCiudad(ruta?.destino ?? "");
+    const tituloCiudad = ruta ? tituloTrayectoCiudad(ruta) : "";
+    if (tituloCiudad) {
+      origen = tituloCiudad;
+      destino = "";
+    } else {
+      origen = formatCiudad(ruta?.origen ?? "");
+      destino = formatCiudad(ruta?.destino ?? "");
+    }
     if (ruta?.fecha_salida) fechaSalida = ruta.fecha_salida;
   } else if (reserva.anuncio_bulto_id) {
     const { data: bultoData } = await supabase

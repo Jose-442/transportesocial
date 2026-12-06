@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatCiudad } from "@/lib/format-ciudad";
+import { tituloTrayectoCiudad } from "@/lib/ciudad/zonas-burgos";
 import {
   centimosAEuros,
   eurosACentimos,
@@ -193,18 +194,32 @@ export async function loadPagosCuenta(
     ),
   ];
 
-  const rutasMap: Record<string, { origen: string; destino: string; fecha_salida: string }> =
-    {};
+  const rutasMap: Record<
+    string,
+    {
+      origen: string;
+      destino: string;
+      fecha_salida: string;
+      en_ciudad?: boolean | null;
+      barrio_origen?: string | null;
+      barrio_destino?: string | null;
+    }
+  > = {};
   if (rutaIds.length > 0) {
     const { data: rutas } = await supabase
       .from("rutas_conductores")
-      .select("id, origen, destino, fecha_salida")
+      .select(
+        "id, origen, destino, fecha_salida, en_ciudad, barrio_origen, barrio_destino"
+      )
       .in("id", rutaIds);
     for (const ruta of rutas ?? []) {
       rutasMap[ruta.id] = {
         origen: ruta.origen,
         destino: ruta.destino,
         fecha_salida: ruta.fecha_salida,
+        en_ciudad: ruta.en_ciudad,
+        barrio_origen: ruta.barrio_origen,
+        barrio_destino: ruta.barrio_destino,
       };
     }
   }
@@ -261,6 +276,14 @@ export async function loadPagosCuenta(
     const origen = ruta?.origen ?? bulto?.origen ?? "";
     const destino = ruta?.destino ?? bulto?.destino ?? "";
     const fechaSalida = ruta?.fecha_salida ?? principal.fecha_llegada_prevista;
+    const tituloRuta = ruta
+      ? tituloTrayectoCiudad(ruta) ||
+        (origen && destino
+          ? `${formatCiudad(origen)} → ${formatCiudad(destino)}`
+          : "")
+      : origen && destino
+        ? `${formatCiudad(origen)} → ${formatCiudad(destino)}`
+        : "";
 
     const filas: FilaPago[] = grupo.map((item) => ({
       id: item.id,
@@ -296,10 +319,7 @@ export async function loadPagosCuenta(
 
     pagos.push({
       id: principal.id,
-      titulo:
-        origen && destino
-          ? `${formatCiudad(origen)} → ${formatCiudad(destino)}`
-          : "Viaje",
+      titulo: tituloRuta || "Viaje",
       detalle: fraseQueIncluyeReservas(filas),
       pagadoEur,
       devueltoEur,

@@ -41,7 +41,9 @@ export async function sendViajePublicadoEmail({
   }
 
   const nombre = displayName.trim() || "usuario";
-  const ruta = `${origen} → ${destino}`;
+  const ruta = destino.trim()
+    ? `${origen} → ${destino}`
+    : origen.trim() || "viaje";
   const textoLineas = lineas
     .map((linea) => `${linea.etiqueta}: ${linea.valor}`)
     .join("\n");

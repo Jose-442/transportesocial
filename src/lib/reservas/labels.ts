@@ -189,6 +189,9 @@ export function resumenChatViaje(
   const que = partesEspacio(bultos, plazas).join(" ");
   const origen = (opts?.origen ?? "").trim();
   const destino = (opts?.destino ?? "").trim();
+  // Título de ciudad ya completo (p. ej. «En Burgos: A → B»): destino vacío.
+  if (origen && !destino && que) return `${origen}, ${que}`;
+  if (origen && !destino) return origen;
   if (origen && destino && que) return `${origen} → ${destino}, ${que}`;
   if (origen && destino) return `${origen} → ${destino}`;
   return que;

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { formatEur } from "@/lib/pricing";
 import { formatCiudad } from "@/lib/format-ciudad";
+import { tituloTrayectoCiudad } from "@/lib/ciudad/zonas-burgos";
 import { formatFechaHoraEs } from "@/lib/datetime-form";
 import { loadPerfilesPublicos } from "@/lib/profile";
 import { pdfJustificante } from "@/lib/justificante-pdf";
@@ -102,11 +103,19 @@ export async function GET(
   if (reserva.ruta_conductor_id) {
     const { data: ruta } = await supabase
       .from("rutas_conductores")
-      .select("origen, destino, fecha_salida")
+      .select(
+        "origen, destino, fecha_salida, en_ciudad, barrio_origen, barrio_destino"
+      )
       .eq("id", reserva.ruta_conductor_id)
       .maybeSingle();
-    origen = formatCiudad(ruta?.origen ?? "");
-    destino = formatCiudad(ruta?.destino ?? "");
+    const tituloCiudad = ruta ? tituloTrayectoCiudad(ruta) : "";
+    if (tituloCiudad) {
+      origen = tituloCiudad;
+      destino = "Viaje dentro de la población";
+    } else {
+      origen = formatCiudad(ruta?.origen ?? "");
+      destino = formatCiudad(ruta?.destino ?? "");
+    }
     if (ruta?.fecha_salida) fechaSalida = ruta.fecha_salida;
   } else if (reserva.anuncio_bulto_id) {
     const { data: bulto } = await supabase

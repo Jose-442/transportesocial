@@ -29,11 +29,12 @@ Lista acordada con José. Ir **uno a uno**, sin saltar.
 ### 4º — Paso 2 cargo Stripe al conductor — HECHO (código)
 - Al liberar el siguiente viaje se descuenta la deuda del saldo/transferencia.
 
-### 5º — Títulos ciudad en chat, justificante y correos
-- Misma frase `En Burgos: barrio → barrio` (o población que sea).
+### 5º — Títulos ciudad en chat, justificante y correos — HECHO (código)
+- Chat, justificante, Pagos y avisos/correo usan `En …: barrio → barrio`.
 
 ### 6º — Casos raros varias ofertas de asiento en un viaje
 - `sincronizar_ocupacion_ruta` no debe poner el total de la ruta en cada oferta.
+- Menos urgente si casi nadie añade 2 ofertas de asiento.
 
 ## Notas
 - No inventar prioridades nuevas sin José.

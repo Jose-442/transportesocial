@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatFechaDiaEs, formatHoraEs } from "@/lib/datetime-form";
 import { formatCiudad } from "@/lib/format-ciudad";
+import { tituloTrayectoCiudad } from "@/lib/ciudad/zonas-burgos";
 import {
   formatEspacioDisponibleListado,
   rutaOfreceBulto,
@@ -65,11 +66,14 @@ export async function avisarAlertasDeRuta(ruta: {
       .maybeSingle();
     if (ya) continue;
 
+    const tituloRuta =
+      lineas.find((l) => l.etiqueta === "Ruta")?.valor ||
+      `${formatCiudad(ruta.origen)} → ${formatCiudad(ruta.destino)}`;
     await crearNotificacion(admin, {
       user_id: alerta.user_id,
       tipo: "sistema",
       titulo: "Hay un viaje",
-      mensaje: `Un conductor ha publicado ${ruta.origen} → ${ruta.destino}${dia ? ` el ${dia}` : ""}. Te hemos enviado el viaje por correo.`,
+      mensaje: `Un conductor ha publicado ${tituloRuta}${dia ? ` el ${dia}` : ""}. Te hemos enviado el viaje por correo.`,
       enlace,
     });
 
@@ -79,8 +83,8 @@ export async function avisarAlertasDeRuta(ruta: {
       await sendViajePublicadoEmail({
         to: persona.email,
         displayName: persona.displayName,
-        origen: ruta.origen,
-        destino: ruta.destino,
+        origen: tituloRuta,
+        destino: "",
         lineas,
         viajeUrl,
       });
@@ -105,7 +109,7 @@ async function lineasDelViaje(
       admin
         .from("rutas_conductores")
         .select(
-          "origen, destino, fecha_salida, fecha_llegada_prevista, espacio_disponible, precio_publicado, acepta_mascotas, user_id"
+          "origen, destino, fecha_salida, fecha_llegada_prevista, espacio_disponible, precio_publicado, acepta_mascotas, user_id, en_ciudad, barrio_origen, barrio_destino"
         )
         .eq("id", ruta.id)
         .maybeSingle(),
@@ -129,6 +133,15 @@ async function lineasDelViaje(
 
   const origen = formatCiudad(fila?.origen || ruta.origen);
   const destino = formatCiudad(fila?.destino || ruta.destino);
+  const tituloCiudad = fila
+    ? tituloTrayectoCiudad({
+        origen: fila.origen || ruta.origen,
+        destino: fila.destino || ruta.destino,
+        en_ciudad: fila.en_ciudad,
+        barrio_origen: fila.barrio_origen,
+        barrio_destino: fila.barrio_destino,
+      })
+    : "";
   const dia = formatFechaDiaEs(
     String(fila?.fecha_salida || ruta.fecha_salida)
   );
@@ -136,6 +149,11 @@ async function lineasDelViaje(
     ? formatHoraEs(String(fila.fecha_llegada_prevista))
     : "";
   const lineas: LineaCorreoViaje[] = [];
+  const tituloRuta = tituloCiudad || `${origen} → ${destino}`;
+  lineas.push({
+    etiqueta: "Ruta",
+    valor: tituloRuta,
+  });
 
   const nombre = perfil?.display_name?.trim();
   if (nombre) lineas.push({ etiqueta: "Propuesto por", valor: nombre });
@@ -145,8 +163,25 @@ async function lineasDelViaje(
     }
   }
 
-  lineas.push({ etiqueta: "Salida", valor: origen });
-  lineas.push({ etiqueta: "Destino", valor: destino });
+  if (tituloCiudad) {
+    lineas.push({
+      etiqueta: "Dentro de",
+      valor: formatCiudad(
+        String(fila?.origen || ruta.origen).replace(/\s*\([^)]*\)\s*$/, "")
+      ),
+    });
+    lineas.push({
+      etiqueta: "Desde",
+      valor: String(fila?.barrio_origen ?? ""),
+    });
+    lineas.push({
+      etiqueta: "Hasta",
+      valor: String(fila?.barrio_destino ?? ""),
+    });
+  } else {
+    lineas.push({ etiqueta: "Salida", valor: origen });
+    lineas.push({ etiqueta: "Destino", valor: destino });
+  }
 
   const paradasTexto = (paradas ?? [])
     .map((parada) => {
