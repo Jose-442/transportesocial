@@ -32,9 +32,9 @@ Lista acordada con José. Ir **uno a uno**, sin saltar.
 ### 5º — Títulos ciudad en chat, justificante y correos — HECHO (código)
 - Chat, justificante, Pagos y avisos/correo usan `En …: barrio → barrio`.
 
-### 6º — Casos raros varias ofertas de asiento en un viaje
-- `sincronizar_ocupacion_ruta` no debe poner el total de la ruta en cada oferta.
-- Menos urgente si casi nadie añade 2 ofertas de asiento.
+### 6º — Casos raros varias ofertas de asiento — SQL `081` (José pega en Supabase)
+- Cada oferta de asiento cuenta solo sus propias reservas.
+- `ocupacion_de_rutas` solo suma ofertas tipo asiento (no texto «plaza» en bultos).
 
 ## Notas
 - No inventar prioridades nuevas sin José.
