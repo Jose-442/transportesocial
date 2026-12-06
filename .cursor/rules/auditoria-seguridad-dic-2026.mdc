@@ -1,41 +1,36 @@
 ---
-description: Auditoría seguridad/plazas Transporte Social (dic-2026) — lista a cerrar con José
+description: Auditoría Transporte Social (dic-2026) — lista viva con José
 alwaysApply: true
 ---
 
-# Auditoría Transporte Social — dic 2026 (NO OLVIDAR)
+# Auditoría Transporte Social — dic 2026
 
-Lista acordada con José. Ir **uno a uno**, sin saltar.
+## Cerrado (6-dic)
 
-## Hecho
+- Doble conteo plazas (listado + al reservar)
+- SQL 080 (parcial) + 081 ocupación por oferta
+- Caducar pendiente_pago 30 min (código)
+- Rechazo: dinero antes; cron retenido
+- Deuda Stripe en siguiente viaje
+- Títulos ciudad chat/justificante/correos/pagos
 
-1. ~~Doble conteo de plazas en listado/ficha (`ocupacion.ts`)~~
-2. ~~Doble conteo al reservar plazas (`reservas.ts`)~~
-3. ~~Título ciudad + verde en ficha de reserva~~
-4. ~~1º Seguridad BD: SQL `080` en Supabase (Success 6-dic-2026) + `payment.ts` solo service_role~~
+## Nueva pasada (6-dic noche) — orden
 
-## Orden de trabajo (pendiente)
+### A — CRÍTICO (en curso)
+1. Reutilizar un pago de otra reserva (`completeTripCheckout` con `!cubre && !esDelUsuario`).
+2. Trigger 080 no protege de verdad (`SECURITY DEFINER` + `current_user = postgres` siempre). Arreglar trigger + guardar Connect/rebaja/recogida con admin.
+3. Webhook 200 aunque falle el cobro + cron anula sin mirar Stripe.
 
-### 2º — Caducar `pendiente_pago` — HECHO (código)
-- 30 min sin pagar → anula reserva, libera plaza/bulto, checkout Stripe caduca.
-- Si paga tarde tras anular → reembolso automático.
-- Pendiente: desplegar y comprobar en un caso real.
+### B — ALTO
+4. Historial Mis viajes sin barrios (`COLUMNAS_RUTA`).
+5. Comisión Stripe duplicada al expirar plaza+bulto del mismo PI.
+6. Sobreventa: dos pagan la última plaza (`LEAST` tapa el exceso).
+7. Saldo Connect: si falla el transfer, el dinero queda en saldo y no se paga solo.
 
-### 3º — Reembolso al rechazar si falla Stripe — HECHO (código)
-- Primero devolver; si Stripe falla, la reserva sigue pendiente.
-- Cron reintenta cancelado + escrow retenido.
-- Reintento manual al pulsar rechazar otra vez solo si sigue retenido.
+### C — MEDIO
+8. Rebaja + cancelación primera hora (monto tx no actualizado).
+9. Reservar viaje ya pasado.
+10. Textos «30 min» vs caducidad real (Vercel 1/día; hay reloj 15 min + cron-job.org).
 
-### 4º — Paso 2 cargo Stripe al conductor — HECHO (código)
-- Al liberar el siguiente viaje se descuenta la deuda del saldo/transferencia.
-
-### 5º — Títulos ciudad en chat, justificante y correos — HECHO (código)
-- Chat, justificante, Pagos y avisos/correo usan `En …: barrio → barrio`.
-
-### 6º — Casos raros varias ofertas de asiento — SQL `081` (José pega en Supabase)
-- Cada oferta de asiento cuenta solo sus propias reservas.
-- `ocupacion_de_rutas` solo suma ofertas tipo asiento (no texto «plaza» en bultos).
-
-## Notas
-- No inventar prioridades nuevas sin José.
-- Al retomar: abrir esta regla y seguir por el primer pendiente.
+## Regla
+Uno a uno con José. SQL completo pegable en chat.

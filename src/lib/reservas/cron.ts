@@ -61,6 +61,49 @@ async function caducarPendientesDePago(admin: AdminClient): Promise<number> {
       const ids = hermanas.map((h) => h.id);
       for (const id of ids) vistas.add(id);
 
+      // Si Stripe ya cobró (webhook falló), confirmar en vez de anular.
+      try {
+        const { getStripeServer, isStripeConfigured } = await import(
+          "@/lib/stripe/server"
+        );
+        if (isStripeConfigured()) {
+          const stripe = getStripeServer();
+          const desde = Math.floor(
+            (Date.now() - 2 * 24 * 60 * 60 * 1000) / 1000
+          );
+          const lista = await stripe.paymentIntents.list({
+            limit: 40,
+            created: { gte: desde },
+          });
+          const cubre = (meta: Record<string, string> | null) => {
+            const listed = (meta?.reserva_ids || meta?.reserva_id || "")
+              .split(",")
+              .map((id) => id.trim())
+              .filter(Boolean);
+            return ids.some(
+              (id) => listed.includes(id) || meta?.reserva_id === id
+            );
+          };
+          const cobrado = lista.data.find(
+            (pi) =>
+              pi.status === "succeeded" &&
+              pi.currency === "eur" &&
+              cubre(pi.metadata)
+          );
+          if (cobrado) {
+            const { confirmarPagoReservas } = await import(
+              "@/lib/reservas/payment"
+            );
+            const conf = await confirmarPagoReservas(admin, cobrado.id, ids, {
+              omitirImporte: true,
+            });
+            if (!conf.error) continue;
+          }
+        }
+      } catch (err) {
+        console.error("[cron] recuperar pago antes de caducar", r.id, err);
+      }
+
       await admin
         .from("reservas")
         .update({
@@ -182,6 +225,13 @@ export async function procesarCronsReservas(admin: AdminClient) {
 
   for (const r of expiradas ?? []) {
     try {
+      const { data: sigue } = await admin
+        .from("reservas")
+        .select("estado")
+        .eq("id", r.id)
+        .maybeSingle();
+      if (sigue?.estado !== "pendiente_aprobacion") continue;
+
       await reembolsarReserva(
         admin,
         r.id,

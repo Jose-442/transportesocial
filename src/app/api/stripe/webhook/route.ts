@@ -70,9 +70,20 @@ export async function POST(request: Request) {
             .split(",")
             .map((id) => id.trim())
             .filter(Boolean);
-          await confirmarPagoReservas(admin, paymentIntentId, ids, {
-            omitirImporte: true,
-          });
+          const resultado = await confirmarPagoReservas(
+            admin,
+            paymentIntentId,
+            ids,
+            { omitirImporte: true }
+          );
+          // Si falla, Stripe reintenta (no devolver 200 con el cobro sin guardar).
+          if (resultado.error) {
+            console.error("[webhook] confirmar pago", resultado.error, ids);
+            return NextResponse.json(
+              { error: resultado.error },
+              { status: 500 }
+            );
+          }
         }
       }
       break;

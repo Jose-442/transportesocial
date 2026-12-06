@@ -223,7 +223,8 @@ export async function completeTripCheckout(
 
     const cubre = checkoutCubreReserva(session, reservaId);
     const esDelUsuario = session.metadata?.user_id === user.id;
-    if (!cubre && !esDelUsuario) {
+    // Tiene que ser ESTE pago de ESTA reserva (no otro cobro del mismo usuario).
+    if (!cubre || !esDelUsuario) {
       return { error: "Reserva no válida." };
     }
 
@@ -239,10 +240,11 @@ export async function completeTripCheckout(
     const { confirmarPagoViajeDesdeIntent } = await import(
       "@/lib/reservas/payment"
     );
+    // Comprobar importe: evita confirmar un viaje caro con un pago barato.
     const result = await confirmarPagoViajeDesdeIntent(
       paymentIntentId,
       reservaId,
-      { saltarImporte: true }
+      { saltarImporte: false }
     );
     if (result.error) {
       console.error("[completeTripCheckout]", result.error, {
@@ -354,13 +356,12 @@ export async function recuperarPagoPendiente(
     const cobrados = intents.data.filter(
       (item) => item.status === "succeeded" && item.currency === "eur"
     );
+    // Solo un cobro que cubra ESTA reserva (no otro pago del mismo usuario).
     const intent =
       (importeCents !== null
         ? cobrados.find(
             (item) =>
-              item.amount === importeCents &&
-              (cubreIntent(item.metadata) ||
-                item.metadata?.user_id === user?.id)
+              item.amount === importeCents && cubreIntent(item.metadata)
           )
         : undefined) ?? cobrados.find((item) => cubreIntent(item.metadata));
     if (!intent) {
@@ -370,7 +371,7 @@ export async function recuperarPagoPendiente(
       "@/lib/reservas/payment"
     );
     const result = await confirmarPagoViajeDesdeIntent(intent.id, reservaId, {
-      saltarImporte: true,
+      saltarImporte: false,
     });
     if (result.error) return { recovered: false, error: result.error };
     return { recovered: true };

@@ -53,6 +53,25 @@ export async function cargarComisionStripeAlConductor(
     return { cobradoEur: ya };
   }
 
+  // Mismo PaymentIntent (plaza+bulto): la comisión del banco solo una vez.
+  const { data: hermanasTx } = await admin
+    .from("transacciones")
+    .select("id, metadata")
+    .eq("stripe_payment_intent_id", tx.stripe_payment_intent_id)
+    .eq("tipo", "cobro_viaje");
+  for (const hermana of hermanasTx ?? []) {
+    const m =
+      hermana.metadata &&
+      typeof hermana.metadata === "object" &&
+      !Array.isArray(hermana.metadata)
+        ? (hermana.metadata as Record<string, unknown>)
+        : {};
+    const cobrado = Number(m.cargo_comision_stripe_conductor_eur);
+    if (Number.isFinite(cobrado) && cobrado > 0) {
+      return { cobradoEur: cobrado };
+    }
+  }
+
   let feeCents = 0;
   try {
     feeCents = await comisionStripeDelIntent(tx.stripe_payment_intent_id);

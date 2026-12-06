@@ -178,7 +178,9 @@ export async function deshacerConfirmacionRecogida(
   const ids = filas.map((fila) => fila.id);
   if (ids.length === 0) return { ok: true, revertida: false };
 
-  const { data: cambiadas, error } = await supabase
+  const admin = createAdminClient();
+  if (!admin) return { error: "Servidor no configurado." };
+  const { data: cambiadas, error } = await admin
     .from("reservas")
     .update({
       estado: "confirmada",

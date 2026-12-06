@@ -87,12 +87,16 @@ export async function sincronizarStripeConnectUsuario(
 
     const ok = await marcarPayoutsConnectEnPerfil({ userId, listo });
     if (!ok) {
-      const { error } = await supabase
-        .from("profiles")
-        .update({ stripe_connect_payouts_enabled: listo })
-        .eq("id", userId);
-      if (error) {
-        console.error("[sincronizarStripeConnectUsuario] user update", error);
+      const { createAdminClient } = await import("@/lib/supabase/admin");
+      const admin = createAdminClient();
+      if (admin) {
+        const { error } = await admin
+          .from("profiles")
+          .update({ stripe_connect_payouts_enabled: listo })
+          .eq("id", userId);
+        if (error) {
+          console.error("[sincronizarStripeConnectUsuario] admin update", error);
+        }
       }
     }
     return listo;
@@ -163,8 +167,12 @@ async function guardarCuentaConnectPerfil(
   userId: string,
   accountId: string
 ): Promise<string | null> {
-  const supabase = await createClient();
-  const { error } = await supabase
+  const { createAdminClient } = await import("@/lib/supabase/admin");
+  const admin = createAdminClient();
+  if (!admin) {
+    return "Servidor no configurado para guardar la cuenta bancaria.";
+  }
+  const { error } = await admin
     .from("profiles")
     .update({
       stripe_connect_account_id: accountId,

@@ -453,7 +453,7 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
 }
 
 const COLUMNAS_RUTA =
-  "id, origen, destino, created_at, fecha_salida, fecha_llegada_prevista, estado, espacio_disponible, precio_publicado, en_ciudad";
+  "id, origen, destino, created_at, fecha_salida, fecha_llegada_prevista, estado, espacio_disponible, precio_publicado, en_ciudad, barrio_origen, barrio_destino";
 const COLUMNAS_BULTO =
   "id, origen, destino, created_at, fecha_limite, estado";
 const COLUMNAS_RESERVA =
@@ -542,6 +542,8 @@ export async function cargarHistorialPagina(
     | "espacio_disponible"
     | "precio_publicado"
     | "en_ciudad"
+    | "barrio_origen"
+    | "barrio_destino"
   >[];
   const idsPasadas = rutasPasadasLista.map((ruta) => ruta.id);
   const ofertasPorRuta = new Map<string, OfertaCapacidad[]>();
@@ -591,7 +593,13 @@ export async function cargarHistorialPagina(
 
   for (const ruta of (rutasCanceladas.data ?? []) as Pick<
     RutaConductor,
-    "id" | "origen" | "destino" | "created_at" | "en_ciudad"
+    | "id"
+    | "origen"
+    | "destino"
+    | "created_at"
+    | "en_ciudad"
+    | "barrio_origen"
+    | "barrio_destino"
   >[]) {
     items.push({
       kind: "publicacion",

@@ -285,7 +285,7 @@ export async function guardarRebajaReserva(formData: FormData) {
 
     if (errorGuardar) {
       for (const prev of previos) {
-        await supabase
+        await admin
           .from("reservas")
           .update({
             precio_neto: prev.precio_neto,
@@ -358,7 +358,7 @@ export async function guardarRebajaReserva(formData: FormData) {
   } catch (error) {
     console.error("[rebaja] reembolso", error);
     for (const prev of previos) {
-      await supabase
+      await admin
         .from("reservas")
         .update({
           precio_neto: prev.precio_neto,
