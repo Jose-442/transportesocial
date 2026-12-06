@@ -35,6 +35,61 @@ function sumaEurosToCents(values: number[]): number {
   return values.reduce((sum, value) => sum + eurosToCents(value), 0);
 }
 
+/**
+ * Si este PaymentIntent no es el cobro ya guardado de esas reservas,
+ * es un segundo pago (otra pestaña) → devolverlo entero.
+ */
+async function reembolsarSiCobroDuplicado(
+  admin: AdminClient | null,
+  paymentIntentId: string,
+  reservaIds: string[]
+): Promise<boolean> {
+  const ids = [...new Set(reservaIds.filter(Boolean))];
+  if (!paymentIntentId || ids.length === 0) return false;
+
+  if (!admin) return false;
+
+  const { data: txs } = await admin
+    .from("transacciones")
+    .select("stripe_payment_intent_id")
+    .in("reserva_id", ids)
+    .eq("tipo", "cobro_viaje");
+  let intentGuardado: string | null = null;
+  for (const tx of txs ?? []) {
+    const pi = String(tx.stripe_payment_intent_id ?? "").trim();
+    if (pi) {
+      intentGuardado = pi;
+      break;
+    }
+  }
+
+  // Sin cobro guardado aún, o es el mismo: no tocar (evita devolver el bueno en carrera).
+  if (!intentGuardado || intentGuardado === paymentIntentId) {
+    return false;
+  }
+
+  try {
+    const stripe = getStripeServer();
+    const intent = await stripe.paymentIntents.retrieve(paymentIntentId);
+    if (intent.status !== "succeeded") return false;
+    const { reembolsarPaymentIntent, reembolsoYaHecho } = await import(
+      "@/lib/stripe/refund"
+    );
+    try {
+      await reembolsarPaymentIntent(paymentIntentId, {
+        idempotencyKey: `cobro-duplicado-${paymentIntentId}`,
+      });
+    } catch (err) {
+      if (!reembolsoYaHecho(err)) throw err;
+    }
+    console.info("[pago] reembolso cobro duplicado", paymentIntentId, ids);
+    return true;
+  } catch (err) {
+    console.error("[pago] reembolso cobro duplicado falló", paymentIntentId, err);
+    return false;
+  }
+}
+
 /** Único camino BD tras cobrar: función SECURITY DEFINER confirmar_pago_viaje. */
 async function aplicarConfirmarPagoViaje(
   db: SupabaseClient,
@@ -89,23 +144,31 @@ export async function confirmarPagoReservas(
 
   const pendientes = reservas.filter((item) => item.estado === "pendiente_pago");
   if (pendientes.length === 0) {
-    // Pagó tarde: la reserva ya se anuló por no pagar a tiempo → devolver el cobro.
+    // Pagó tarde (todo cancelado) o segundo cobro (ya confirmada otra pestaña).
     const todasCanceladas =
       reservas.length > 0 &&
       reservas.every((item) => item.estado === "cancelado");
     if (todasCanceladas) {
       try {
+        const { reembolsarPaymentIntent, reembolsoYaHecho } = await import(
+          "@/lib/stripe/refund"
+        );
         const stripe = getStripeServer();
         const intent = await stripe.paymentIntents.retrieve(paymentIntentId);
         if (intent.status === "succeeded") {
-          await stripe.refunds.create(
-            { payment_intent: paymentIntentId },
-            { idempotencyKey: `pago-tarde-cancelado-${paymentIntentId}` }
-          );
+          try {
+            await reembolsarPaymentIntent(paymentIntentId, {
+              idempotencyKey: `pago-tarde-cancelado-${paymentIntentId}`,
+            });
+          } catch (err) {
+            if (!reembolsoYaHecho(err)) throw err;
+          }
         }
       } catch (err) {
         console.error("[pago] reembolso tras cancelado", paymentIntentId, err);
       }
+    } else {
+      await reembolsarSiCobroDuplicado(admin, paymentIntentId, ids);
     }
     return {};
   }
@@ -212,7 +275,10 @@ export async function confirmarPagoViajeDesdeIntent(
   }
 
   if (principal.estado !== "pendiente_pago") {
-    // Ya aplicada (webhook u otra pestaña): solo revalidar.
+    // Ya aplicada (webhook u otra pestaña): si este cobro es otro, devolverlo.
+    if (admin) {
+      await reembolsarSiCobroDuplicado(admin, paymentIntentId, idsGrupo);
+    }
     revalidatePath(`/reservas/${reservaId}`);
     revalidatePath(`/reservas/${reservaId}/chat`);
     revalidatePath("/cuenta/viajes");

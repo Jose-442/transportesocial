@@ -27,7 +27,7 @@ alwaysApply: true
 5. Spam avisos `crear_notificacion` — solo service_role.
 
 ### A — CRÍTICO / ALTO dinero (tras 084)
-6. Segundo cobro (dos pestañas): si la reserva ya no está pendiente_pago, el PI nuevo **no se reembolsa** (`confirmarPagoReservas`).
+6. Segundo cobro (dos pestañas): cerrado — si ya hay otro PI guardado, se reembolsa el duplicado.
 7. `reembolsarReserva` sin importe → vacía todo el PI plaza+bulto; la hermana puede seguir «activa».
 8. Cron / «Comprobar pago»: pueden confirmar hermanas con un cobro parcial (`omitirImporte` / metadata laxa).
 8b. Cron caducar `pendiente_pago`: si no encuentra el PI (lista 40) o falla confirmar → **cancela sin reembolso** (cobro real pillado).
