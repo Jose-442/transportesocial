@@ -542,7 +542,7 @@ export default async function HomePage() {
               <span className="portada-icon" aria-hidden>
                 🔍
               </span>
-              Buscar viaje de una localidad a otra
+              Buscar viajes por carretera
             </ButtonLink>
             <ButtonLink
               href="/ciudad"
