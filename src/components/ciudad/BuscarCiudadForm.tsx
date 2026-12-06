@@ -1,7 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { DatePickerInput } from "@/components/ui/PickerInput";
 import { DesplegableCiudad } from "@/components/ciudad/DesplegableCiudad";
@@ -25,23 +25,45 @@ export function BuscarCiudadForm({ inicial }: { inicial: FiltrosCiudad }) {
   const opcionesZona = actual ? zonasParaDesplegable(actual) : [];
   const opcionesCiudad = ciudadesParaDesplegable();
 
-  function buscar() {
-    if (!actual) {
-      setError("Elige el municipio.");
-      return;
-    }
-    if (!desde || !hasta) {
-      setError("Elige desde dónde sales y hasta dónde.");
-      return;
-    }
-    setError("");
+  function armarQuery(): string | null {
+    if (!actual || !desde || !hasta) return null;
     const params = new URLSearchParams();
     params.set("ciudad", actual.id);
     params.set("desde", desde);
     params.set("hasta", hasta);
     if (fecha) params.set("fecha", fecha);
-    router.push(`/ciudad?${params.toString()}`);
+    return params.toString();
   }
+
+  function buscar({ mostrarErrores = false } = {}) {
+    if (!actual) {
+      if (mostrarErrores) setError("Elige el municipio.");
+      return;
+    }
+    if (!desde || !hasta) {
+      if (mostrarErrores) setError("Elige desde dónde sales y hasta dónde.");
+      return;
+    }
+    const qs = armarQuery();
+    if (!qs) return;
+    setError("");
+    const actualQs =
+      typeof window !== "undefined"
+        ? window.location.search.replace(/^\?/, "")
+        : "";
+    if (actualQs === qs) return;
+    router.push(`/ciudad?${qs}`);
+  }
+
+  // Como en buscar entre ciudades: con municipio, desde y hasta, busca sola.
+  useEffect(() => {
+    if (!actual || !desde || !hasta) return;
+    const espera = window.setTimeout(() => {
+      buscar();
+    }, 350);
+    return () => window.clearTimeout(espera);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- busca con el estado actual
+  }, [actual?.id, desde, hasta, fecha]);
 
   return (
     <div className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-4">
@@ -78,8 +100,11 @@ export function BuscarCiudadForm({ inicial }: { inicial: FiltrosCiudad }) {
         value={fecha}
         onChange={setFecha}
       />
+      <p className="text-base leading-snug text-zinc-600">
+        La búsqueda se hace sola al elegir municipio, desde y hasta.
+      </p>
       {error && <p className="text-sm text-red-700">{error}</p>}
-      <Button type="button" fullWidth onClick={buscar}>
+      <Button type="button" fullWidth onClick={() => buscar({ mostrarErrores: true })}>
         Buscar
       </Button>
     </div>
