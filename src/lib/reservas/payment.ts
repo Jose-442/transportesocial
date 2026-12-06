@@ -214,8 +214,12 @@ export async function confirmarPagoViajeDesdeIntent(
     }
   }
 
+  // Solo el servidor puede llamar confirmar_pago_viaje (SQL 080).
+  if (!admin) {
+    return { error: "Servidor no configurado." };
+  }
   const aplicado = await aplicarConfirmarPagoViaje(
-    supabase,
+    admin,
     idsGrupo,
     paymentIntentId,
     horasAprobacionConductor(principal.fecha_llegada_prevista)
