@@ -1233,9 +1233,9 @@ export function NuevaRutaForm({
             Por normativa legal necesitamos pedirte tu DNI/NIE y tu teléfono
           </p>
           <p className="text-sm text-zinc-600">
-            Tus datos son 100% privados y nunca serán visibles. Verificamos tu
-            DNI/NIE y teléfono para garantizar la seguridad y confianza de toda
-            la comunidad.
+            Tus datos son 100% privados, nunca serán visibles. Verificamos tu
+            DNI y teléf. para garantizar la seguridad y confianza de toda la
+            comunidad.
           </p>
           <Input
             label="Teléfono móvil"
