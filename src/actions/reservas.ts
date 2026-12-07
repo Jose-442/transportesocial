@@ -775,28 +775,40 @@ export async function prepararReservaBulto(ofertaId: string) {
       : desglose.precio_neto_bulto != null &&
         Number(desglose.precio_neto_bulto) > 0;
   const llegada = fechaLlegadaDesdeBulto(bulto as AnuncioBulto);
+  const desc = conBulto ? separarHoraOculta(bulto.descripcion).texto : null;
+  const medidas = conBulto ? separarHoraOculta(bulto.medidas).texto : null;
 
-  const { data: reserva, error } = await supabase
+  // Precios y cupo los fija la BD (SQL 087). Nadie inventa el importe desde el navegador.
+  const { data: reservaIdRaw, error } = await supabase.rpc(
+    "reservar_bulto_oferta_atomica",
+    {
+      p_oferta_id: ofertaId,
+      p_fecha_llegada: llegada,
+      p_bulto_descripcion: desc,
+      p_bulto_medidas: medidas,
+      p_cantidad: plazasOfrecidas,
+    }
+  );
+
+  if (error || !reservaIdRaw) {
+    const msg = error?.message ?? "";
+    if (/ya no está disponible|No autorizado|Precio de propuesta/i.test(msg)) {
+      return { error: msg.replace(/^.*?:\s*/, "") || msg };
+    }
+    if (/Could not find the function|reservar_bulto_oferta_atomica/i.test(msg)) {
+      return {
+        error:
+          "Falta aplicar el SQL 087 en Supabase (reservas baratas). Sin eso no se puede aceptar la propuesta con seguridad.",
+      };
+    }
+    return { error: supabaseErrorMessage(error) };
+  }
+
+  const reserva = { id: String(reservaIdRaw) };
+
+  await supabase
     .from("reservas")
-    .insert({
-      tipo: "bulto_oferta",
-      anuncio_bulto_id: oferta.anuncio_bulto_id,
-      oferta_precio_id: ofertaId,
-      transportista_id: oferta.conductor_id,
-      cliente_id: user.id,
-      precio_neto: oferta.precio_neto,
-      precio_total: oferta.precio_total,
-      comision_plataforma:
-        Number(oferta.precio_total) - Number(oferta.precio_neto),
-      estado: "pendiente_pago",
-      fecha_llegada_prevista: llegada,
-      cantidad: plazasOfrecidas,
-      bulto_descripcion: conBulto
-        ? separarHoraOculta(bulto.descripcion).texto
-        : null,
-      bulto_medidas: conBulto
-        ? separarHoraOculta(bulto.medidas).texto
-        : null,
+    .update({
       ...datosCaeAlCrearReserva({
         origen: bulto.origen,
         destino: bulto.destino,
@@ -804,25 +816,9 @@ export async function prepararReservaBulto(ofertaId: string) {
         numPasajeros: plazasOfrecidas,
       }),
     })
-    .select("id")
-    .single();
-
-  if (error || !reserva) {
-    return { error: supabaseErrorMessage(error) };
-  }
-
-  await supabase
-    .from("ofertas_precio")
-    .update({ estado: "aceptada" })
-    .eq("id", ofertaId);
-
-  await supabase
-    .from("ofertas_precio")
-    .update({ estado: "rechazada" })
-    .eq("anuncio_bulto_id", oferta.anuncio_bulto_id)
-    .neq("id", ofertaId)
-    .eq("estado", "pendiente");
-
+    .eq("id", reserva.id)
+    .eq("cliente_id", user.id)
+    .eq("estado", "pendiente_pago");
   // Si Jose lleva bulto + 1 de 2, el anuncio sigue en búsqueda como «1 plaza».
   // Solo se oculta (reservado) cuando ya no queda necesidad.
   const tipoActual = isTipoSolicitud(bulto.tipo_solicitud)

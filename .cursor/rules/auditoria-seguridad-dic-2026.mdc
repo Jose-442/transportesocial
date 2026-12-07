@@ -16,10 +16,48 @@ alwaysApply: true
 - Cancelar solo el mismo lote de pago; no «Modificar» en pendiente_pago
 - Mis pagos no finge 100 % en primera hora sin cifra; textos «unos 30 min»
 
-## Pendiente comprobar con José
+## Nueva pasada (7-dic mañana) — priorizado
 
-1. Pago real + rechazo.
-2. Push móvil (histórico).
+### A — CRÍTICO
+1. INSERT libre / precios inventados → **SQL 087 listo** (pendiente Run). Código `prepararReservaBulto` ya usa RPC.
+2. UPDATE `cantidad`/ruta/oferta → va en el mismo **087**.
+3. Reintentar plaza tras fallo de pago: crea otra `pendiente_pago`; el checkout suma hermanas y cobra de más.
+4. Carrera de doble cobro (2 pestañas): el 2.º PI puede quedar cobrado sin `reembolsarSiCobroDuplicado`.
+5. Cron de reembolso «pillado»: usa una sola fila + tipo total → puede devolver de más o cerrar plaza+bulto mal.
+
+### B — ALTO
+6. SQL **086** (avisos): **hecho** (Success 7-dic).
+7. Dueño del bulto baja `precio_*` oferta ajena → va en el mismo **087**.
+8. Perfil: se puede falsear `rating_promedio` / `rating_cantidad`.
+9. Crédito publicación: `metadata.consumed` editable → republicar sin pagar (si la tasa vuelve).
+10. Columnas `fuera_web_*` sin protección → bloquear cancelación o saltarse revisión.
+11. `marcar_reserva_en_disputa` desde cliente congela escrow sin abrir disputa real.
+12. Tras reutilizar bulto (085), si falla la plaza el código **cancela el bulto reutilizado**.
+13. Ampliar bulto del anuncio con viaje ya «reservada» / no `activa` → falla («Modificar mi reserva»).
+14. `prepararReservaBulto` sin bloqueo atómico → doble clic / paralelo = dos pendiente_pago.
+15. Checkout agrupa todas las pendiente_pago del viaje (hold viejo + nuevo).
+16. Cancelación: Stripe reembolsa antes de marcar cancelado en BD.
+17. Webhook confirma con `omitirImporte: true` (peligro junto al 1 y 4).
+18. Mitad Connect: timeout puede sumar saldo + clave inestable → riesgo de pagar dos veces.
+19. Rebaja: baja `monto` en BD y si falla Stripe no lo restaura.
+20. Reseñas: INSERT puede ir con `is_visible = true` y saltarse el ciego.
+
+### C — MEDIO
+15. Rebaja puede coger PI retenido equivocado si no hay tx de esa fila.
+16. saldo_acumulado / cargo comisión Stripe sin bloqueo atómico.
+17. Holds: reloj ~15 min con tráfico; si la web está quieta, hasta el cron diario.
+18. Importe «no válido» deja dinero+plaza pillados (cron no caduca sospechosos).
+19. Sobreventa bien resuelta → webhook 500 (Stripe reintenta).
+20. Escrow se cierra por PI entero, no solo por filas del lote.
+21. Correo «pago hecho» dice que ya hay chat; aún hace falta que acepte el conductor.
+22. Filtro del chat: deja pasar `@usuario` y `discord.gg`.
+23. Panel admin: alertas duplicadas (2 correos admin × mismo título).
+24. Campanita: texto viejo de «propuesta u oferta».
+25. «Editar reserva» sin sync de ocupación → listado puede ocultar huecos.
+26. Reutilizar bulto pendiente no actualiza descripción/tramo/rebaja.
+
+### Comprobar con José
+- Pago real + rechazo; push móvil.
 
 ## Regla
 Uno a uno con José. SQL completo pegable en chat. No tocamos el cron de Vercel salvo que José lo pida.
