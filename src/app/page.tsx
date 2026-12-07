@@ -14,8 +14,8 @@ function IconoCarretera({ id }: { id: string }) {
   const maskId = `ts-road-mask-${id}`;
   return (
     <svg
-      width="22"
-      height="22"
+      width="34"
+      height="34"
       viewBox="0 0 64 64"
       fill="none"
       aria-hidden
@@ -323,7 +323,24 @@ export default async function HomePage() {
             }
             .portada-btn-aviso:hover { background: #6ee7b7 !important; }
             .portada-icon { font-size: 22px; line-height: 1; display: inline-flex; align-items: center; }
-            .portada-carretera-svg { display: block; flex-shrink: 0; width: 22px; height: 22px; }
+            /* Hueco normal del icono; el dibujo puede ser más grande sin subir el botón */
+            .portada-icon-carretera {
+              position: relative;
+              width: 1.15em;
+              height: 1em;
+              overflow: visible;
+              flex-shrink: 0;
+            }
+            .portada-carretera-svg {
+              position: absolute;
+              left: 50%;
+              top: 50%;
+              width: 34px;
+              height: 34px;
+              transform: translate(-50%, -50%);
+              display: block;
+              pointer-events: none;
+            }
 
             /* Foto + texto: abajo de la 1ª pantalla; el texto SIEMPRE visible encima de la barra */
             .portada-visual {
@@ -536,7 +553,7 @@ export default async function HomePage() {
                   fullWidth
                   className="portada-btn-viaje"
                 >
-                  <span className="portada-icon" aria-hidden>
+                  <span className="portada-icon portada-icon-carretera" aria-hidden>
                     <IconoCarretera id="pub" />
                   </span>
                   PUBLICAR viaje por carretera
@@ -610,7 +627,7 @@ export default async function HomePage() {
               fullWidth
               className="portada-buscar-blanco"
             >
-              <span className="portada-icon" aria-hidden>
+              <span className="portada-icon portada-icon-carretera" aria-hidden>
                 <IconoCarretera id="buscar" />
               </span>
               Buscar viajes por carretera
