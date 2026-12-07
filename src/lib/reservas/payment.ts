@@ -173,15 +173,59 @@ export async function confirmarPagoReservas(
     return {};
   }
 
-  if (!opts?.omitirImporte) {
+  {
     const stripe = getStripeServer();
     const intent = await stripe.paymentIntents.retrieve(paymentIntentId);
     if (intent.status !== "succeeded") {
       return { error: "El pago no se ha completado." };
     }
-    const esperado = sumaEurosToCents(pendientes.map((item) => item.precio_total));
-    if (intent.amount !== esperado || intent.currency !== "eur") {
+    if (intent.currency !== "eur") {
       return { error: "Importe de pago no válido." };
+    }
+    const esperado = sumaEurosToCents(pendientes.map((item) => item.precio_total));
+    // Siempre mirar el importe (también desde el webhook).
+    if (Math.abs(intent.amount - esperado) > 2) {
+      console.error(
+        "[pago] importe no cuadra",
+        paymentIntentId,
+        intent.amount,
+        esperado,
+        pendientes.map((p) => p.id)
+      );
+      try {
+        const { reembolsarPaymentIntent, reembolsoYaHecho } = await import(
+          "@/lib/stripe/refund"
+        );
+        try {
+          await reembolsarPaymentIntent(paymentIntentId, {
+            idempotencyKey: `importe-no-valido-${paymentIntentId}`,
+          });
+        } catch (err) {
+          if (!reembolsoYaHecho(err)) throw err;
+        }
+        await admin
+          .from("reservas")
+          .update({
+            estado: "cancelado",
+            motivo_cancelacion:
+              "El cobro no coincidía con el precio. Se ha devuelto el dinero.",
+          })
+          .in(
+            "id",
+            pendientes.map((item) => item.id)
+          )
+          .eq("estado", "pendiente_pago");
+        for (const item of pendientes) {
+          if (item.ruta_conductor_id) {
+            await sincronizarOcupacionRuta(admin, item.ruta_conductor_id);
+          }
+        }
+      } catch (err) {
+        console.error("[pago] reembolso importe no válido", paymentIntentId, err);
+        return { error: "Importe de pago no válido." };
+      }
+      // Cobro raro ya devuelto: el webhook no debe reintentar en bucle.
+      return {};
     }
   }
 
@@ -512,7 +556,8 @@ async function avisarReservaCapacidad(
       if (r.ruta_conductor_id) {
         await sincronizarOcupacionRuta(admin, r.ruta_conductor_id);
       }
-      return { error: ocupacion.error };
+      // Ya reembolsado: no devolver error (el webhook de Stripe haría 500 y reintentaría).
+      return {};
     }
   }
 
@@ -592,7 +637,8 @@ async function avisarReservaRuta(
         enlace: `/reservas/${r.id}`,
       });
       await sincronizarOcupacionRuta(admin, r.ruta_conductor_id);
-      return { error: "Ese bulto ya no estaba libre." };
+      // Ya reembolsado: no fallar el webhook.
+      return {};
     }
   }
 

@@ -584,6 +584,10 @@ export async function editarReservaPendiente(reservaId: string): Promise<void> {
       filas.map((fila) => fila.id)
     );
 
+  if (rutaId) {
+    await sincronizarOcupacionRuta(supabase, rutaId);
+  }
+
   if (!rutaId) {
     revalidatePath("/cuenta/viajes");
     redirect("/cuenta/viajes");

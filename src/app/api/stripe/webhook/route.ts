@@ -70,11 +70,11 @@ export async function POST(request: Request) {
             .split(",")
             .map((id) => id.trim())
             .filter(Boolean);
+          // Siempre comprueba el importe (omitirImporte ya no se usa).
           const resultado = await confirmarPagoReservas(
             admin,
             paymentIntentId,
-            ids,
-            { omitirImporte: true }
+            ids
           );
           // Si falla, Stripe reintenta (no devolver 200 con el cobro sin guardar).
           if (resultado.error) {

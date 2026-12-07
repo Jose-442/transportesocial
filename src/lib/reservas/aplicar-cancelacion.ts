@@ -230,6 +230,21 @@ export async function aplicarCancelacionPagada(
     throw new Error("No se ha encontrado el cobro para devolver el dinero.");
   }
 
+  // Primero cancelar en BD: si Stripe falla después, el cron de «pillados» reintenta.
+  const ahoraPrevio = new Date().toISOString();
+  const { error: errorCancelarAntes } = await admin
+    .from("reservas")
+    .update({
+      estado: "cancelado" as const,
+      cancelada_en: ahoraPrevio,
+      motivo_cancelacion: opts.motivo,
+    })
+    .in("id", ids);
+  if (errorCancelarAntes) {
+    console.error("[cancelar] marcar antes de Stripe", errorCancelarAntes.message);
+    throw new Error("No se ha podido cancelar la reserva. Prueba otra vez.");
+  }
+
   const { reembolsarPaymentIntent, reembolsoYaHecho } = await import(
     "@/lib/stripe/refund"
   );
@@ -341,12 +356,14 @@ export async function aplicarCancelacionPagada(
       .update({ estado_escrow: escrow })
       .in("id", txIds);
   }
+  // Solo las transacciones de ESTE lote (no todo el PI si hubiera otra reserva).
   const intentIds = [...porIntent.keys()];
-  if (intentIds.length > 0) {
+  if (intentIds.length > 0 && ids.length > 0) {
     await admin
       .from("transacciones")
       .update({ estado_escrow: escrow })
-      .in("stripe_payment_intent_id", intentIds);
+      .in("stripe_payment_intent_id", intentIds)
+      .in("reserva_id", ids);
   }
 
   const reembolsoEurGuardar = centimosAEuros(
@@ -354,19 +371,12 @@ export async function aplicarCancelacionPagada(
       ? reembolsoHechoCents
       : reparto.reembolsoCents
   );
-  const ahora = new Date().toISOString();
+  const ahora = ahoraPrevio;
   const cambios = {
     estado: "cancelado" as const,
     cancelada_en: ahora,
     motivo_cancelacion: opts.motivo,
   };
-  const { error: errorAdmin } = await admin
-    .from("reservas")
-    .update(cambios)
-    .in("id", ids);
-  if (errorAdmin) {
-    console.error("[cancelar] guardar", errorAdmin.message);
-  }
   // Una sola cifra en la reserva principal (si no, Pagos sumaría dos veces).
   // Se guarda también en hermanas del lote para que la ficha muestre la cifra real.
   const idReembolso = ids[0];
