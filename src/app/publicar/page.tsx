@@ -34,7 +34,7 @@ export default async function PublicarElegirPage({
           Publicar viaje de una localidad a otra
         </ButtonLink>
         <ButtonLink href={`/ciudad/nueva${q}`} variant="secondary" fullWidth>
-          Publicar ruta dentro de mi municipio
+          Publicar ruta dentro de mi ciudad
         </ButtonLink>
         <ButtonLink href="/cuenta" variant="ghost" fullWidth>
           Seguir con el registro

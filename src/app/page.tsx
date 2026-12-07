@@ -471,7 +471,7 @@ export default async function HomePage() {
                   <span className="portada-icon" aria-hidden>
                     🏘️
                   </span>
-                  PUBLICAR ruta dentro de mi municipio
+                  PUBLICAR ruta dentro de mi ciudad
                 </ButtonLink>
                 <ButtonLink
                   href="/bultos/nuevo?entrada=portada"
@@ -553,7 +553,7 @@ export default async function HomePage() {
               <span className="portada-icon" aria-hidden>
                 🏘️
               </span>
-              Buscar ruta dentro de mi municipio
+              Buscar rutas dentro de mi ciudad
             </ButtonLink>
           </div>
         </section>
