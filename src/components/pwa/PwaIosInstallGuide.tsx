@@ -1,6 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 
 type GuideStep = {
   key: string;
@@ -75,12 +80,47 @@ const ANDROID_STEPS: GuideStep[] = [
   },
 ];
 
+function useCardTop(open: boolean): number | null {
+  const [top, setTop] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setTop(null);
+      return;
+    }
+
+    function measure() {
+      const logo =
+        document.querySelector<HTMLElement>(".portada-logo") ||
+        document.querySelector<HTMLElement>('img[alt="Transporte Social"]');
+      if (!logo) {
+        setTop(Math.round(window.innerHeight * 0.42));
+        return;
+      }
+      const bottom = logo.getBoundingClientRect().bottom;
+      setTop(Math.max(0, Math.round(bottom)));
+    }
+
+    measure();
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure);
+    };
+  }, [open]);
+
+  return top;
+}
+
 type PwaIosInstallGuideProps = {
   open: boolean;
   onClose: () => void;
 };
 
 export function PwaIosInstallGuide({ open, onClose }: PwaIosInstallGuideProps) {
+  const cardTop = useCardTop(open);
+
   if (!open) return null;
 
   return (
@@ -96,6 +136,11 @@ export function PwaIosInstallGuide({ open, onClose }: PwaIosInstallGuideProps) {
         role="dialog"
         aria-modal="true"
         aria-label="Instrucciones para instalar en iPhone"
+        style={
+          cardTop == null
+            ? undefined
+            : ({ ["--ts-pwa-card-top"]: `${cardTop}px` } as CSSProperties)
+        }
       >
         <p className="ts-pwa-ios-title">PON EL ICONO DE ESTA APP EN TU IPHONE</p>
         <ol className="ts-pwa-ios-steps">
@@ -120,6 +165,8 @@ export function PwaGenericInstallGuide({
   open,
   onClose,
 }: PwaGenericInstallGuideProps) {
+  const cardTop = useCardTop(open);
+
   if (!open) return null;
 
   return (
@@ -135,6 +182,11 @@ export function PwaGenericInstallGuide({
         role="dialog"
         aria-modal="true"
         aria-label="Instrucciones para instalar la aplicación"
+        style={
+          cardTop == null
+            ? undefined
+            : ({ ["--ts-pwa-card-top"]: `${cardTop}px` } as CSSProperties)
+        }
       >
         <p className="ts-pwa-ios-title">Cómo poner el icono en el móvil</p>
         <ol className="ts-pwa-ios-steps">
