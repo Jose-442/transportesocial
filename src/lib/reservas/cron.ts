@@ -207,7 +207,7 @@ async function caducarPendientesDePago(admin: AdminClient): Promise<number> {
         .from("reservas")
         .update({
           estado: "cancelado",
-          motivo_cancelacion: `No se completó el pago en ${PENDIENTE_PAGO_MINUTOS} minutos. La plaza o el bulto vuelven a estar libres.`,
+          motivo_cancelacion: `No se completó el pago a tiempo (unos ${PENDIENTE_PAGO_MINUTOS} minutos). La plaza o el bulto vuelven a estar libres.`,
         })
         .in("id", idsViejas)
         .eq("estado", "pendiente_pago");
@@ -253,7 +253,7 @@ async function caducarPendientesDePago(admin: AdminClient): Promise<number> {
         user_id: r.cliente_id,
         tipo: "reserva_expirada",
         titulo: "Pago no completado",
-        mensaje: `No se cobró nada. Pasaron ${PENDIENTE_PAGO_MINUTOS} minutos sin pagar y la reserva se anuló. Puedes volver a reservar si sigue libre.`,
+        mensaje: `No se cobró nada. Pasó el tiempo de pago (unos ${PENDIENTE_PAGO_MINUTOS} minutos) y la reserva se anuló. Puedes volver a reservar si sigue libre.`,
         enlace: `/reservas/${r.id}`,
       });
 

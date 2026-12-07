@@ -91,9 +91,9 @@ export function importeDevuelto(
       principal.pagada_en
     );
     if (!politica.tipo) return null;
-    // viaje_menos_banco: sin cifra guardada no inventamos la tarifa Stripe.
+    // viaje_menos_banco: sin cifra guardada no fingimos el 100 % (falta la tarifa del banco).
     if (politica.tipo === "viaje_menos_banco") {
-      return centimosAEuros(pagadoCents);
+      return null;
     }
     return centimosAEuros(repartoCancelacion(filas, politica.tipo).reembolsoCents);
   }

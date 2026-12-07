@@ -19,6 +19,7 @@ import {
   repartoCancelacion,
   textoBotonCancelacion,
 } from "@/lib/reservas/cancelacion";
+import { filtrarMismoLoteDePago } from "@/lib/reservas/mismo-lote-pago";
 import { chatPermitido, resumenChatViaje } from "@/lib/reservas/labels";
 import { formatCiudad } from "@/lib/format-ciudad";
 import { tituloTrayectoCiudad } from "@/lib/ciudad/zonas-burgos";
@@ -187,9 +188,10 @@ export default async function ReservaChatPage({
         }
       )
     : null;
+  const filasCancelar = filtrarMismoLoteDePago(reserva, relacionadas);
   const reparto =
     politica?.puede && politica.tipo
-      ? repartoCancelacion(relacionadas, politica.tipo)
+      ? repartoCancelacion(filasCancelar, politica.tipo)
       : null;
   const textoAyudaCancelar =
     politica?.tipo && reparto

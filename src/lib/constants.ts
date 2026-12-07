@@ -8,11 +8,12 @@ export const FREE_PUBLICATIONS = 3;
 /** Plazo del conductor para aceptar o rechazar tras el pago. */
 export const CONDUCTOR_APPROVAL_HOURS = 24;
 /**
- * Si no paga en este tiempo, se anula la reserva y se libera plaza/bulto.
+ * Tras este tiempo sin pagar, la reserva se puede anular y liberar plaza/bulto.
  * El checkout de Stripe caduca a la vez (mínimo Stripe: 30 min).
+ * En la práctica la anulación corre con el reloj de la web (visitas) o el cron diario.
  */
 export const PENDIENTE_PAGO_MINUTOS = 30;
-/** Primera hora desde el pago: si cancela quien reservó, se devuelve todo. */
+/** Primera hora desde el pago: se devuelve el viaje menos la tarifa del banco. */
 export const CANCELACION_ERROR_HORAS = 1;
 /** Pasada esa hora, quien reservó recupera el viaje si faltan más de estas horas; si faltan menos, la mitad. El 18 % no vuelve. */
 export const CANCELACION_ANTICIPADA_HORAS = 24;

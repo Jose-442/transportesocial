@@ -14,6 +14,7 @@ import {
   MENSAJE_CANCELACION_BLOQUEADA,
 } from "@/lib/reservas/fuera-web-revision";
 import { crearNotificacion } from "@/lib/reservas/notify";
+import { filtrarMismoLoteDePago } from "@/lib/reservas/mismo-lote-pago";
 import type { Reserva } from "@/types/database";
 
 async function filasDelMismoViaje(
@@ -29,7 +30,8 @@ async function filasDelMismoViaje(
     .eq("transportista_id", reserva.transportista_id)
     .eq("estado", reserva.estado);
   const filas = (data as Reserva[] | null) ?? [];
-  return filas.length > 0 ? filas : [reserva];
+  // Solo el mismo cobro (plaza+bulto juntos). Una ampliación posterior es otro lote.
+  return filtrarMismoLoteDePago(reserva, filas.length > 0 ? filas : [reserva]);
 }
 
 async function fechaSalidaDeReserva(

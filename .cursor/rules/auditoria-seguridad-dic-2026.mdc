@@ -5,28 +5,21 @@ alwaysApply: true
 
 # Auditoría Transporte Social — dic 2026
 
-## Hoy (7-dic) — cerrado
+## Cerrado (6–7 dic)
 
-1. **Bulto `ruta_directa` atómico** — SQL 085 + código (+ reembolso al pagar si aún se duplica).
-2. **Bulto huérfano** — si falla la plaza, se anula el bulto.
-3. **Viaje ya pasado** — no se puede reservar (código + SQL 085).
-
-## Sigue pendiente
-
-4. **Rebaja + cancelación primera hora** — cerrado (`monto` + saldo real en Stripe).
-5. **Mitad conductor &lt;24 h** — cerrado (Connect si puede; si no, saldo).
-6. **Cancelar hermanas** / textos UI / «Modificar» en `pendiente_pago`.
-7. **Medio:** textos «30 min» vs caducidad real.
-8. **Comprobar con José:** pago real + rechazo; push móvil.
-
-## Cerrado (6-dic noche)
-
-- Doble conteo plazas; SQL 081/082/083/084
+- Doble conteo plazas; SQL 081/082/083/084/085
 - Caducar pendiente_pago; rechazo dinero antes; deuda Stripe siguiente viaje
 - Títulos ciudad; no reutilizar pagos; webhook 500; cron mira Stripe
-- Sobreventa plazas; segundo cobro se reembolsa; reembolso parcial plaza≠bulto
-- Cron/comprobar exactos; no anular con cobro dudoso; no tumbar ampliación fresca
-- Transfer Connect falla → retenido + reintento; avisos/transacciones solo servidor
+- Sobreventa plazas y bulto ruta; segundo cobro; reembolso parcial plaza≠bulto
+- Cron/comprobar exactos; Connect reintento; avisos/transacciones solo servidor
+- Bulto huérfano; viaje pasado; rebaja+monto; mitad conductor a banco
+- Cancelar solo el mismo lote de pago; no «Modificar» en pendiente_pago
+- Mis pagos no finge 100 % en primera hora sin cifra; textos «unos 30 min»
+
+## Pendiente comprobar con José
+
+1. Pago real + rechazo.
+2. Push móvil (histórico).
 
 ## Regla
 Uno a uno con José. SQL completo pegable en chat. No tocamos el cron de Vercel salvo que José lo pida.

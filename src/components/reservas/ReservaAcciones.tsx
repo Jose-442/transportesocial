@@ -34,6 +34,7 @@ import {
   repartoCancelacion,
   textoBotonCancelacion,
 } from "@/lib/reservas/cancelacion";
+import { filtrarMismoLoteDePago } from "@/lib/reservas/mismo-lote-pago";
 import { formatEur } from "@/lib/pricing";
 import { DisputaForm } from "@/components/reservas/DisputaForm";
 import type { Disputa, Reserva } from "@/types/database";
@@ -62,7 +63,10 @@ function fraseReembolsoEnViaje(
   if (!tipo) {
     return "El reembolso ya está hecho. Lo que tarde tu banco.";
   }
-  const grupo = filas.length > 0 ? filas : [reserva];
+  const grupo = filtrarMismoLoteDePago(
+    reserva,
+    filas.length > 0 ? filas : [reserva]
+  );
   const reparto = repartoCancelacion(grupo, tipo);
   if (reparto.reembolsoCents < 1) {
     return "El reembolso ya está hecho. Lo que tarde tu banco.";
@@ -129,7 +133,10 @@ export function ReservaAcciones({
         : estado === "pendiente_aprobacion" && esConductor
           ? "Me toca aceptar o rechazar"
           : ESTADO_RESERVA_LABELS[estado];
-  const filasPrecio = relacionadas.length > 0 ? relacionadas : [reserva];
+  const filasPrecio = filtrarMismoLoteDePago(
+    reserva,
+    relacionadas.length > 0 ? relacionadas : [reserva]
+  );
   const politica = esCliente
     ? politicaCancelacionCliente(
         estado,

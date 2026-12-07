@@ -6,11 +6,8 @@ import {
 } from "@/lib/reservas/ampliar-reserva";
 import type { OfertaCapacidad, Reserva } from "@/types/database";
 
-const ESTADOS_OK = new Set([
-  "pendiente_aprobacion",
-  "confirmada",
-  "pendiente_pago",
-]);
+// Solo con pago hecho: ampliar en pendiente_pago crea más holds y líos.
+const ESTADOS_OK = new Set(["pendiente_aprobacion", "confirmada"]);
 
 export function ModificarMiReserva({
   rutaId,
