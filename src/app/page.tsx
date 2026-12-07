@@ -540,7 +540,29 @@ export default async function HomePage() {
               className="portada-buscar-blanco"
             >
               <span className="portada-icon" aria-hidden>
-                🔍
+                <svg
+                  width="1.2em"
+                  height="1.2em"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden
+                >
+                  <path
+                    d="M9 2c3.5 2.8 3.5 5.2 0 8s-3.5 5.2 0 8 3.5 5.2 0 8"
+                    stroke="currentColor"
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M9 3.2c3.2 2.5 3.2 4.7 0 7.2s-3.2 4.7 0 7.2 3.2 4.7 0 7.2"
+                    stroke="#fff"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeDasharray="1.6 2.2"
+                  />
+                </svg>
               </span>
               Buscar viajes por carretera
             </ButtonLink>
