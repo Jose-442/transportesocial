@@ -97,10 +97,6 @@ export function PwaIosInstallGuide({ open, onClose }: PwaIosInstallGuideProps) {
         aria-modal="true"
         aria-label="Instrucciones para instalar en iPhone"
       >
-        <p className="ts-pwa-ios-note">
-          Si estás en Chrome, Edge u otro: cierra y abre Safari. Solo funciona
-          desde Safari.
-        </p>
         <p className="ts-pwa-ios-title">Cómo poner el icono en el iPhone</p>
         <ol className="ts-pwa-ios-steps">
           {IOS_STEPS.map((step) => (
