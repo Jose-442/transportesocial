@@ -165,43 +165,66 @@ input[type="number"]::-webkit-outer-spin-button {
   color: #fff;
   border: 0;
   border-radius: 0;
-  padding: calc(28px + env(safe-area-inset-top, 0px))
-    calc(22px + env(safe-area-inset-right, 0px))
-    calc(28px + env(safe-area-inset-bottom, 0px))
-    calc(22px + env(safe-area-inset-left, 0px));
+  padding: calc(24px + env(safe-area-inset-top, 0px))
+    calc(20px + env(safe-area-inset-right, 0px))
+    calc(24px + env(safe-area-inset-bottom, 0px))
+    calc(20px + env(safe-area-inset-left, 0px));
   max-width: none;
   width: 100%;
   min-height: 100%;
-  text-align: center;
+  max-height: 100%;
+  overflow-y: auto;
+  text-align: left;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   box-sizing: border-box;
+  -webkit-overflow-scrolling: touch;
 }
 
 .ts-pwa-ios-guide .ts-pwa-share-ico {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 28px;
+  margin: 8px auto 20px;
   color: #34d399;
-  transform: scale(1.6);
+  transform: scale(1.5);
+  flex-shrink: 0;
 }
 
-.ts-pwa-ios-guide .ts-pwa-ios-txt {
-  margin: 0 0 32px;
+.ts-pwa-ios-guide .ts-pwa-ios-title {
+  margin: 0 0 20px;
+  font-size: 26px;
+  line-height: 1.25;
+  font-weight: 800;
+  text-align: center;
+  color: #fff;
+}
+
+.ts-pwa-ios-guide .ts-pwa-ios-steps {
+  margin: 0 0 28px;
+  padding: 0 0 0 1.35em;
+  list-style: decimal;
   font-size: 22px;
-  line-height: 1.45;
-  text-align: left;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+  line-height: 1.4;
   font-weight: 600;
+  color: #f3f4f6;
 }
 
-.ts-pwa-ios-guide .ts-pwa-generic-txt {
-  text-transform: none;
-  letter-spacing: normal;
-  font-size: 22px;
+.ts-pwa-ios-guide .ts-pwa-ios-steps li {
+  margin: 0 0 16px;
+  padding-left: 0.15em;
+}
+
+.ts-pwa-ios-guide .ts-pwa-ios-steps li:last-child {
+  margin-bottom: 0;
+}
+
+.ts-pwa-ios-guide .ts-pwa-step-share {
+  display: inline-block;
+  vertical-align: -0.15em;
+  color: #34d399;
+  margin-left: 0.15em;
 }
 
 .ts-pwa-ios-guide .ts-pwa-ios-ok {
@@ -215,4 +238,5 @@ input[type="number"]::-webkit-outer-spin-button {
   color: #1a1a1a;
   cursor: pointer;
   margin-top: auto;
+  flex-shrink: 0;
 }

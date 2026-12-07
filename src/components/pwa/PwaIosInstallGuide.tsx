@@ -1,14 +1,34 @@
 "use client";
 
-const IOS_GUIDE_TEXT =
-  'SI TU MÓVIL ES UN IPHONE PULSA EL BOTON DE COMPARTIR. SI NO APARECE, PULSA EN LAS 3 RAYITAS HORIZONTALES Y VIAJA POR EL DESPLEGABLE HASTA ESE BOTÓN "COMPARTIR". EN EL DESPLEGABLE QUE SALE BUSCA "AÑADIR A PANTALLA DE INICIO" (EL ICONO DEL + DENTRO DE UN CUADRO) Y PULSA "AÑADIR"';
+import type { ReactNode } from "react";
 
-type PwaIosInstallGuideProps = {
-  open: boolean;
-  onClose: () => void;
+type GuideStep = {
+  key: string;
+  content: ReactNode;
 };
 
-function ShareIcon() {
+function ShareIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      width="1.15em"
+      height="1.15em"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M12 4v8" />
+      <path d="M8.5 8.5 12 4.5 15.5 8.5" />
+      <path d="M6 12v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6" />
+    </svg>
+  );
+}
+
+function ShareIconLarge() {
   return (
     <svg
       width="56"
@@ -28,6 +48,59 @@ function ShareIcon() {
   );
 }
 
+const IOS_STEPS: GuideStep[] = [
+  {
+    key: "safari",
+    content:
+      "Da igual si estás en Chrome, Edge u otro: cierra y abre Safari (la brújula azul). Solo funciona desde Safari.",
+  },
+  {
+    key: "url",
+    content: "Entra en transportesocial.es",
+  },
+  {
+    key: "share",
+    content: (
+      <>
+        Pulsa Compartir <ShareIcon className="ts-pwa-step-share" />
+      </>
+    ),
+  },
+  {
+    key: "add",
+    content: "Busca «Añadir a pantalla de inicio» y pulsa Añadir.",
+  },
+  {
+    key: "edit",
+    content:
+      "Si no sale esa opción: baja al final → «Editar acciones» → en Otras acciones pulsa el + de «Añadir a pantalla de inicio» → OK → vuelve a Compartir.",
+  },
+];
+
+const ANDROID_STEPS: GuideStep[] = [
+  {
+    key: "chrome",
+    content: "Abre la web en Chrome (o el navegador del móvil).",
+  },
+  {
+    key: "menu",
+    content: "Pulsa el menú ⋮ (tres puntitos).",
+  },
+  {
+    key: "install",
+    content: "Elige «Instalar aplicación» o «Añadir a pantalla de inicio».",
+  },
+  {
+    key: "done",
+    content: "Confirma y listo: te queda el icono en el móvil.",
+  },
+];
+
+type PwaIosInstallGuideProps = {
+  open: boolean;
+  onClose: () => void;
+};
+
 export function PwaIosInstallGuide({ open, onClose }: PwaIosInstallGuideProps) {
   if (!open) return null;
 
@@ -46,9 +119,14 @@ export function PwaIosInstallGuide({ open, onClose }: PwaIosInstallGuideProps) {
         aria-label="Instrucciones para instalar en iPhone"
       >
         <div className="ts-pwa-share-ico">
-          <ShareIcon />
+          <ShareIconLarge />
         </div>
-        <p className="ts-pwa-ios-txt">{IOS_GUIDE_TEXT}</p>
+        <p className="ts-pwa-ios-title">Cómo poner el icono en el iPhone</p>
+        <ol className="ts-pwa-ios-steps">
+          {IOS_STEPS.map((step) => (
+            <li key={step.key}>{step.content}</li>
+          ))}
+        </ol>
         <button type="button" className="ts-pwa-ios-ok" onClick={onClose}>
           Entendido
         </button>
@@ -56,9 +134,6 @@ export function PwaIosInstallGuide({ open, onClose }: PwaIosInstallGuideProps) {
     </div>
   );
 }
-
-const GENERIC_GUIDE_TEXT =
-  "Usa el menú del navegador (⋮ o …) y elige «Añadir a pantalla de inicio» o «Instalar aplicación» para tener el icono de la app en tu móvil.";
 
 type PwaGenericInstallGuideProps = {
   open: boolean;
@@ -85,7 +160,12 @@ export function PwaGenericInstallGuide({
         aria-modal="true"
         aria-label="Instrucciones para instalar la aplicación"
       >
-        <p className="ts-pwa-ios-txt ts-pwa-generic-txt">{GENERIC_GUIDE_TEXT}</p>
+        <p className="ts-pwa-ios-title">Cómo poner el icono en el móvil</p>
+        <ol className="ts-pwa-ios-steps">
+          {ANDROID_STEPS.map((step) => (
+            <li key={step.key}>{step.content}</li>
+          ))}
+        </ol>
         <button type="button" className="ts-pwa-ios-ok" onClick={onClose}>
           Entendido
         </button>
