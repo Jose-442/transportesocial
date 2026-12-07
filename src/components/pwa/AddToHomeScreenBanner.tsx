@@ -243,14 +243,8 @@ export function AddToHomeScreenBanner() {
           &times;
         </button>
       </aside>
-      <PwaIosInstallGuide
-        open={iosGuideOpen}
-        onClose={() => setIosGuideOpen(false)}
-      />
-      <PwaGenericInstallGuide
-        open={genericGuideOpen}
-        onClose={() => setGenericGuideOpen(false)}
-      />
+      <PwaIosInstallGuide open={iosGuideOpen} onClose={dismiss} />
+      <PwaGenericInstallGuide open={genericGuideOpen} onClose={dismiss} />
     </>
   );
 }

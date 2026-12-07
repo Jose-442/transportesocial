@@ -174,7 +174,7 @@ export function PwaIosInstallGuide({ open, onClose }: PwaIosInstallGuideProps) {
           ))}
         </ol>
         <button type="button" className="ts-pwa-ios-ok" onClick={onClose}>
-          Entendido
+          AHORA NO
         </button>
       </div>
     </div>
@@ -220,7 +220,7 @@ export function PwaGenericInstallGuide({
           ))}
         </ol>
         <button type="button" className="ts-pwa-ios-ok" onClick={onClose}>
-          Entendido
+          AHORA NO
         </button>
       </div>
     </div>
