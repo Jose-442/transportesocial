@@ -253,7 +253,7 @@ export default async function HomePage() {
             }
             .portada-btn-aviso:hover { background: #6ee7b7 !important; }
             .portada-icon { font-size: 22px; line-height: 1; display: inline-flex; align-items: center; }
-            .portada-icon-carretera { font-size: 30px; }
+            .portada-icon-carretera { font-size: 34px; }
 
             /* Foto + texto: abajo de la 1ª pantalla; el texto SIEMPRE visible encima de la barra */
             .portada-visual {
@@ -542,28 +542,44 @@ export default async function HomePage() {
             >
               <span className="portada-icon portada-icon-carretera" aria-hidden>
                 <svg
-                  width="1.55em"
-                  height="1.55em"
-                  viewBox="0 0 32 32"
+                  width="1.85em"
+                  height="1.85em"
+                  viewBox="0 0 48 48"
                   fill="none"
                   aria-hidden
                 >
-                  {/* Calzada ancha en S */}
+                  {/* Asfalto ancho */}
                   <path
-                    d="M10 2c5 3.2 5 6.8 0 10s-5 6.8 0 10 5 6.8 0 10"
+                    d="M24 3c9 5 9 10 0 15s-9 10 0 15 9 10 0 15"
                     stroke="currentColor"
-                    strokeWidth="10"
+                    strokeWidth="16"
+                    strokeLinecap="butt"
+                    strokeLinejoin="round"
+                  />
+                  {/* Borde izquierdo */}
+                  <path
+                    d="M16 3c9 5 9 10 0 15s-9 10 0 15 9 10 0 15"
+                    stroke="#ecfdf5"
+                    strokeWidth="2.4"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
-                  {/* Línea discontinua del centro */}
+                  {/* Borde derecho */}
                   <path
-                    d="M10 3.5c4.2 2.7 4.2 5.7 0 8.4s-4.2 5.7 0 8.4 4.2 5.7 0 8.4"
-                    stroke="#fff"
-                    strokeWidth="2.2"
+                    d="M32 3c9 5 9 10 0 15s-9 10 0 15 9 10 0 15"
+                    stroke="#ecfdf5"
+                    strokeWidth="2.4"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeDasharray="2.4 3.2"
+                  />
+                  {/* Discontinua del centro, bien visible */}
+                  <path
+                    d="M24 4.5c8 4.4 8 9 0 13.5s-8 9 0 13.5 8 9 0 13.5"
+                    stroke="#fff"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeDasharray="4.5 3.5"
                   />
                 </svg>
               </span>
