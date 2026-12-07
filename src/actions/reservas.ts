@@ -342,6 +342,16 @@ export async function solicitarReservaViaje(formData: FormData) {
     const porte = await leerDeclaracionPorteReserva(supabase, user.id, formData);
     if ("error" in porte) return { error: porte.error };
 
+    // Si ya había bulto pendiente (SQL 085 reutiliza), no anularlo si falla la plaza.
+    const { data: bultoPendienteAntes } = await supabase
+      .from("reservas")
+      .select("id")
+      .eq("ruta_conductor_id", rutaId)
+      .eq("cliente_id", user.id)
+      .eq("tipo", "ruta_directa")
+      .eq("estado", "pendiente_pago")
+      .maybeSingle();
+
     const { data: reservaIdRaw, error } = await supabase.rpc(
       "reservar_bulto_ruta_atomica",
       {
@@ -377,7 +387,7 @@ export async function solicitarReservaViaje(formData: FormData) {
     }
 
     reservaPrincipalId = String(reservaIdRaw);
-    bultoCreadoEnEstaPeticion = true;
+    bultoCreadoEnEstaPeticion = !bultoPendienteAntes?.id;
     await supabase
       .from("reservas")
       .update({

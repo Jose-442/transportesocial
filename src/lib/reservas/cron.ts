@@ -281,37 +281,80 @@ export async function procesarCronsReservas(admin: AdminClient) {
     console.error("[cron] pendientes_pago", err);
   }
 
-  // Reembolso pillado: reserva ya cancelada pero el cobro sigue «retenido».
+  // Reembolso pillado: reserva(s) cancelada(s) pero el cobro sigue «retenido».
+  // Solo si TODAS las reservas de ese PaymentIntent están canceladas; si no, no tocar.
   try {
     const { data: txsPilladas } = await admin
       .from("transacciones")
       .select("reserva_id, stripe_payment_intent_id")
       .eq("tipo", "cobro_viaje")
       .eq("estado_escrow", "retenido")
-      .not("reserva_id", "is", null)
+      .not("stripe_payment_intent_id", "is", null)
       .limit(40);
+    const vistos = new Set<string>();
     for (const tx of txsPilladas ?? []) {
-      const reservaId = String(tx.reserva_id ?? "");
-      if (!reservaId) continue;
+      const pi = String(tx.stripe_payment_intent_id ?? "").trim();
+      if (!pi || vistos.has(pi)) continue;
+      vistos.add(pi);
       try {
-        const { data: reserva } = await admin
+        const { data: txsMismo } = await admin
+          .from("transacciones")
+          .select("reserva_id")
+          .eq("tipo", "cobro_viaje")
+          .eq("stripe_payment_intent_id", pi);
+        const ids = [
+          ...new Set(
+            (txsMismo ?? [])
+              .map((t) => String(t.reserva_id ?? "").trim())
+              .filter(Boolean)
+          ),
+        ];
+        if (ids.length === 0) continue;
+
+        const { data: filas } = await admin
           .from("reservas")
           .select("*")
-          .eq("id", reservaId)
-          .maybeSingle();
-        if (!reserva || (reserva as Reserva).estado !== "cancelado") continue;
+          .in("id", ids);
+        const reservas = (filas ?? []) as Reserva[];
+        if (reservas.length === 0) continue;
+        if (reservas.some((r) => r.estado !== "cancelado")) continue;
+
+        const { getStripeServer } = await import("@/lib/stripe/server");
+        const stripe = getStripeServer();
+        const intent = await stripe.paymentIntents.retrieve(pi);
+        const bruto =
+          intent.amount_received > 0 ? intent.amount_received : intent.amount;
+        const refunds = await stripe.refunds.list({
+          payment_intent: pi,
+          limit: 100,
+        });
+        const yaDevuelto = refunds.data
+          .filter((r) => r.status !== "canceled" && r.status !== "failed")
+          .reduce((sum, r) => sum + r.amount, 0);
+        const queda = Math.max(0, bruto - yaDevuelto);
+
+        if (queda < 1) {
+          await admin
+            .from("transacciones")
+            .update({ estado_escrow: "reembolsado" })
+            .eq("stripe_payment_intent_id", pi)
+            .eq("tipo", "cobro_viaje")
+            .eq("estado_escrow", "retenido");
+          continue;
+        }
+
         const { aplicarCancelacionPagada } = await import(
           "@/lib/reservas/aplicar-cancelacion"
         );
-        await aplicarCancelacionPagada(admin, [reserva as Reserva], {
+        await aplicarCancelacionPagada(admin, reservas, {
           motivo:
-            (reserva as Reserva).motivo_cancelacion ||
+            reservas[0]?.motivo_cancelacion ||
             "Reembolso pendiente reintentado.",
           tipo: "total",
           pagarAlConductor: false,
         });
       } catch (err) {
-        console.error("[cron] reembolso pillado", reservaId, err);
+        console.error("[cron] reembolso pillado", pi, err);
       }
     }
   } catch (err) {

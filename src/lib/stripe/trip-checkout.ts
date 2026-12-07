@@ -46,7 +46,7 @@ export async function createTripCheckoutSession(
   const { data: reserva, error } = await supabase
     .from("reservas")
     .select(
-      "id, cliente_id, precio_neto, precio_total, tipo, cantidad, bulto_descripcion, oferta_precio_id, estado, ruta_conductor_id"
+      "id, cliente_id, precio_neto, precio_total, tipo, cantidad, bulto_descripcion, oferta_precio_id, estado, ruta_conductor_id, created_at"
     )
     .eq("id", reservaId)
     .single();
@@ -82,21 +82,39 @@ export async function createTripCheckoutSession(
     const { data: hermanas } = await supabase
       .from("reservas")
       .select(
-        "id, precio_neto, precio_total, tipo, cantidad, bulto_descripcion, oferta_precio_id"
+        "id, precio_neto, precio_total, tipo, cantidad, bulto_descripcion, oferta_precio_id, created_at"
       )
       .eq("cliente_id", user.id)
       .eq("ruta_conductor_id", reserva.ruta_conductor_id)
       .eq("estado", "pendiente_pago");
     if (hermanas && hermanas.length > 0) {
-      cobros = hermanas.map((r) => ({
-        id: r.id,
-        tipo: r.tipo,
-        precio_neto: Number(r.precio_neto),
-        precio_total: Number(r.precio_total),
-        cantidad: Number(r.cantidad) || 1,
-        bulto_descripcion: r.bulto_descripcion,
-        oferta_precio_id: r.oferta_precio_id,
-      }));
+      const { filtrarMismoLotePendientePago } = await import(
+        "@/lib/reservas/mismo-lote-pago"
+      );
+      const delLote = filtrarMismoLotePendientePago(
+        {
+          id: reserva.id,
+          created_at: reserva.created_at,
+          tipo: reserva.tipo,
+        },
+        hermanas.map((r) => ({
+          id: r.id,
+          created_at: r.created_at,
+          tipo: r.tipo,
+        }))
+      );
+      const idsLote = new Set(delLote.map((r) => r.id));
+      cobros = hermanas
+        .filter((r) => idsLote.has(r.id))
+        .map((r) => ({
+          id: r.id,
+          tipo: r.tipo,
+          precio_neto: Number(r.precio_neto),
+          precio_total: Number(r.precio_total),
+          cantidad: Number(r.cantidad) || 1,
+          bulto_descripcion: r.bulto_descripcion,
+          oferta_precio_id: r.oferta_precio_id,
+        }));
     }
   }
 

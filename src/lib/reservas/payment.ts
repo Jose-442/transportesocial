@@ -196,7 +196,26 @@ export async function confirmarPagoReservas(
     paymentIntentId,
     horasAprobacion
   );
-  if (aplicado.error) return { error: aplicado.error };
+  if (aplicado.error) {
+    // Carrera: otra pestaña pudo confirmar ya; si este PI sobra, devolverlo.
+    await reembolsarSiCobroDuplicado(
+      admin,
+      paymentIntentId,
+      pendientes.map((item) => item.id)
+    );
+    return { error: aplicado.error };
+  }
+
+  // Si este cobro no es el guardado (2.ª pestaña), devolverlo y no avisar otra vez.
+  if (
+    await reembolsarSiCobroDuplicado(
+      admin,
+      paymentIntentId,
+      pendientes.map((item) => item.id)
+    )
+  ) {
+    return {};
+  }
 
   const { data: trasPago } = await admin
     .from("reservas")
@@ -267,11 +286,15 @@ export async function confirmarPagoViajeDesdeIntent(
   if (principal.ruta_conductor_id && principal.estado === "pendiente_pago") {
     const { data: hermanas } = await supabase
       .from("reservas")
-      .select("id")
+      .select("id, tipo, created_at")
       .eq("cliente_id", user.id)
       .eq("ruta_conductor_id", principal.ruta_conductor_id)
       .eq("estado", "pendiente_pago");
-    for (const h of hermanas ?? []) idsGrupo.push(h.id);
+    const { filtrarMismoLotePendientePago } = await import(
+      "@/lib/reservas/mismo-lote-pago"
+    );
+    const delLote = filtrarMismoLotePendientePago(principal, hermanas ?? []);
+    for (const h of delLote) idsGrupo.push(h.id);
   }
 
   if (principal.estado !== "pendiente_pago") {

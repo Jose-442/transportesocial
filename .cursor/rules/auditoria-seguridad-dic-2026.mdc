@@ -19,11 +19,11 @@ alwaysApply: true
 ## Nueva pasada (7-dic mañana) — priorizado
 
 ### A — CRÍTICO
-1. INSERT libre / precios inventados → **SQL 087 listo** (pendiente Run). Código `prepararReservaBulto` ya usa RPC.
-2. UPDATE `cantidad`/ruta/oferta → va en el mismo **087**.
-3. Reintentar plaza tras fallo de pago: crea otra `pendiente_pago`; el checkout suma hermanas y cobra de más.
-4. Carrera de doble cobro (2 pestañas): el 2.º PI puede quedar cobrado sin `reembolsarSiCobroDuplicado`.
-5. Cron de reembolso «pillado»: usa una sola fila + tipo total → puede devolver de más o cerrar plaza+bulto mal.
+1. INSERT libre / precios inventados → **SQL 087 + código subido** (Success 7-dic, commit 3982d15).
+2. UPDATE `cantidad`/ruta/oferta → **cerrado en 087**.
+3. Reintentar plaza / checkout hermanas → **código + SQL 088** (pendiente Run).
+4. Carrera doble cobro 2 pestañas → **código: reembolso tras confirmar**.
+5. Cron reembolso «pillado» → **código: solo si todas canceladas + PI completo**.
 
 ### B — ALTO
 6. SQL **086** (avisos): **hecho** (Success 7-dic).
