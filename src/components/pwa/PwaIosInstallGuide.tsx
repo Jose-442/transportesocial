@@ -97,7 +97,7 @@ export function PwaIosInstallGuide({ open, onClose }: PwaIosInstallGuideProps) {
         aria-modal="true"
         aria-label="Instrucciones para instalar en iPhone"
       >
-        <p className="ts-pwa-ios-title">Cómo poner el icono en el iPhone</p>
+        <p className="ts-pwa-ios-title">PON EL ICONO DE ESTA APP EN TU IPHONE</p>
         <ol className="ts-pwa-ios-steps">
           {IOS_STEPS.map((step) => (
             <li key={step.key}>{step.content}</li>
