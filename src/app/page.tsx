@@ -14,8 +14,8 @@ function IconoCarretera({ id }: { id: string }) {
   const maskId = `ts-road-mask-${id}`;
   return (
     <svg
-      width="44"
-      height="44"
+      width="52"
+      height="52"
       viewBox="0 0 64 64"
       fill="none"
       aria-hidden
@@ -37,40 +37,41 @@ function IconoCarretera({ id }: { id: string }) {
           <use
             href={`#${pathId}`}
             stroke="#fff"
-            strokeWidth="22"
+            strokeWidth="24"
             strokeLinecap="butt"
             fill="none"
           />
         </mask>
       </defs>
+      {/* Asfalto oscuro: se ve en botón verde y en blanco */}
       <use
         href={`#${pathId}`}
-        stroke="currentColor"
-        strokeWidth="22"
+        stroke="#022c22"
+        strokeWidth="24"
         strokeLinecap="butt"
         fill="none"
       />
       <g mask={`url(#${maskId})`}>
         <path
-          d="M24 4C42 14 42 26 24 36C6 46 6 54 24 60"
-          stroke="#fff"
-          strokeWidth="2.6"
+          d="M23 4C41 14 41 26 23 36C5 46 5 54 23 60"
+          stroke="#ecfdf5"
+          strokeWidth="2.8"
           strokeLinecap="round"
           fill="none"
         />
         <path
-          d="M40 4C58 14 58 26 40 36C22 46 22 54 40 60"
-          stroke="#fff"
-          strokeWidth="2.6"
+          d="M41 4C59 14 59 26 41 36C23 46 23 54 41 60"
+          stroke="#ecfdf5"
+          strokeWidth="2.8"
           strokeLinecap="round"
           fill="none"
         />
         <use
           href={`#${pathId}`}
           stroke="#fff"
-          strokeWidth="3"
+          strokeWidth="3.2"
           strokeLinecap="round"
-          strokeDasharray="5 4"
+          strokeDasharray="5.5 4"
           fill="none"
         />
       </g>
@@ -324,19 +325,26 @@ export default async function HomePage() {
             .portada-btn-aviso:hover { background: #6ee7b7 !important; }
             .portada-icon { font-size: 22px; line-height: 1; display: inline-flex; align-items: center; }
             /* Hueco normal del icono; el dibujo puede ser más grande sin subir el botón */
+            .portada-acciones a.portada-btn-viaje,
+            .portada-buscar a.portada-buscar-blanco {
+              overflow: visible !important;
+            }
             .portada-icon-carretera {
               position: relative;
               width: 1.15em;
               height: 1em;
-              overflow: visible;
+              overflow: visible !important;
               flex-shrink: 0;
+              z-index: 1;
             }
             .portada-carretera-svg {
               position: absolute;
               left: 50%;
               top: 50%;
-              width: 44px;
-              height: 44px;
+              width: 52px !important;
+              height: 52px !important;
+              max-width: none !important;
+              max-height: none !important;
               transform: translate(-50%, -50%);
               display: block;
               pointer-events: none;
