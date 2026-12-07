@@ -218,6 +218,17 @@ input[type="number"]::-webkit-outer-spin-button {
   flex-shrink: 0;
 }
 
+.ts-pwa-ios-guide .ts-pwa-ios-sub {
+  margin: 6px 0 0;
+  font-size: clamp(14px, 3.8vw, 18px);
+  line-height: 1.25;
+  font-weight: 700;
+  text-align: left;
+  text-transform: uppercase;
+  color: #d4d4d8;
+  flex-shrink: 0;
+}
+
 .ts-pwa-ios-guide .ts-pwa-ios-steps {
   margin: 0;
   padding: 0 0 0 1.3em;

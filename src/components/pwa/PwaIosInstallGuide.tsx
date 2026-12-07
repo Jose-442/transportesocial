@@ -217,6 +217,7 @@ type GuideShellProps = {
   open: boolean;
   onClose: () => void;
   title: string;
+  subtitle?: string;
   steps: GuideStep[];
   label: string;
   id: string;
@@ -226,6 +227,7 @@ function GuideShell({
   open,
   onClose,
   title,
+  subtitle,
   steps,
   label,
   id,
@@ -268,6 +270,7 @@ function GuideShell({
           <span className="ts-pwa-drag-bar" />
         </div>
         <p className="ts-pwa-ios-title">{title}</p>
+        {subtitle ? <p className="ts-pwa-ios-sub">{subtitle}</p> : null}
         <ol className="ts-pwa-ios-steps">
           {steps.map((step) => (
             <li key={step.key}>{step.content}</li>
@@ -304,6 +307,7 @@ export function PwaIosInstallGuide({ open, onClose }: PwaIosInstallGuideProps) {
       open={open}
       onClose={onClose}
       title="PON EL ICONO DE ESTA APP EN TU IPHONE"
+      subtitle="(SIN EL ICONO NO PODRAS ACTIVAR NOTIFICACIONES)"
       steps={steps}
       label="Instrucciones para instalar en iPhone"
     />
