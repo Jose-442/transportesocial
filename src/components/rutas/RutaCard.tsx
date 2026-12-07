@@ -6,7 +6,11 @@ import { formatEur } from "@/lib/pricing";
 import { tituloTrayectoCiudad } from "@/lib/ciudad/zonas-burgos";
 import { formatCiudad } from "@/lib/format-ciudad";
 import { rutaOfreceBulto } from "@/lib/espacio-opciones";
-import { badgeOfertaRuta, lineasOfertaRuta } from "@/lib/oferta-ruta-labels";
+import {
+  badgeOfertaRuta,
+  etiquetaAsientosLibres,
+  lineasOfertaRuta,
+} from "@/lib/oferta-ruta-labels";
 import type { RutaConductor } from "@/types/database";
 import type { RutaListadoItem } from "@/lib/capacidad/rutas-listado";
 
@@ -117,7 +121,7 @@ export function RutaCard({
           {asientoLibres > 0 && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                Asientos libres
+                {etiquetaAsientosLibres(asientoLibres)}
               </span>
               <AsientosLibresDots
                 ofrecidas={asientoOfrecidas}

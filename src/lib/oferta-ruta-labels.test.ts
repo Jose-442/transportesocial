@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { formatEspacioDisponibleListado } from "@/lib/espacio-opciones";
 import {
   badgeOfertaRuta,
+  etiquetaAsientosLibres,
   fraseQuedaLibre,
   fraseReservado,
   lineasOfertaRuta,
@@ -37,7 +38,7 @@ describe("formatEspacioDisponibleListado", () => {
 });
 
 describe("lineasOfertaRuta", () => {
-  it("muestra bulto y acompañante en líneas separadas", () => {
+  it("con bulto solo muestra la línea del bulto (las plazas van con pintitos)", () => {
     expect(
       lineasOfertaRuta({
         espacio_disponible: "Más grande",
@@ -46,11 +47,10 @@ describe("lineasOfertaRuta", () => {
       })
     ).toEqual([
       "Bulto (Tamaño Más grande que un frigorífico estándar)",
-      "+ 1 acompañante",
     ]);
   });
 
-  it("solo bulto si no hay plazas de acompañante", () => {
+  it("solo bulto si no hay plazas", () => {
     expect(
       lineasOfertaRuta({
         espacio_disponible: "Pequeño (Maleta)",
@@ -62,7 +62,7 @@ describe("lineasOfertaRuta", () => {
     ]);
   });
 
-  it("si el bulto ya está reservado, solo enseña las plazas que quedan", () => {
+  it("si el bulto ya está reservado, no hay línea de oferta de texto", () => {
     expect(
       badgeOfertaRuta({
         espacio_disponible: "Pequeño (Maleta)",
@@ -78,17 +78,17 @@ describe("lineasOfertaRuta", () => {
         bultoDisponible: false,
         estado: "activa",
       })
-    ).toEqual(["1 acompañante"]);
+    ).toEqual([]);
   });
 
-  it("solo pasajeros si no hay espacio para bulto", () => {
+  it("solo pasajeros: badge y sin línea de acompañante", () => {
     expect(
       lineasOfertaRuta({
         espacio_disponible: "Sin espacio para bultos",
         asientoOfrecidas: 2,
         estado: "activa",
       })
-    ).toEqual(["2 acompañantes"]);
+    ).toEqual([]);
     expect(
       badgeOfertaRuta({
         espacio_disponible: "Sin espacio para bultos",
@@ -106,6 +106,14 @@ describe("lineasOfertaRuta", () => {
   });
 });
 
+describe("etiquetaAsientosLibres", () => {
+  it("usa singular y plural", () => {
+    expect(etiquetaAsientosLibres(1)).toBe("1 asiento libre");
+    expect(etiquetaAsientosLibres(2)).toBe("2 asientos libres");
+    expect(etiquetaAsientosLibres(0)).toBeNull();
+  });
+});
+
 describe("ofertaOriginalRuta", () => {
   it("mantiene bulto y las plazas originales aunque ya no queden libres", () => {
     const original = ofertaOriginalRuta({
@@ -115,7 +123,6 @@ describe("ofertaOriginalRuta", () => {
     expect(badgeOfertaRuta(original)).toBe("Bulto + 2 plazas");
     expect(lineasOfertaRuta(original)).toEqual([
       "Bulto (Tamaño Pequeño (Maleta))",
-      "+ 2 acompañantes",
     ]);
   });
 });

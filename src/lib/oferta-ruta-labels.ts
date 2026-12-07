@@ -17,33 +17,27 @@ function lineaBulto(espacio: string): string {
   return `Bulto (${tamano})`;
 }
 
-function lineaAcompanantes(
-  asientoOfrecidas: number,
-  conBulto: boolean
-): string | null {
-  if (asientoOfrecidas <= 0) return null;
-  const plural = asientoOfrecidas === 1 ? "acompañante" : "acompañantes";
-  const texto = `${asientoOfrecidas} ${plural}`;
-  return conBulto ? `+ ${texto}` : texto;
-}
-
 function ofreceBultoEnListado(input: OfertaRutaInput): boolean {
   if (input.bultoDisponible === false) return false;
   return rutaOfreceBulto(input.espacio_disponible);
 }
 
+/**
+ * Solo el bulto en texto. Las plazas van aparte: «1 asiento libre» + pintitos
+ * (así no se confunde con «acompañante»).
+ */
 export function lineasOfertaRuta(input: OfertaRutaInput): string[] {
-  const { espacio_disponible, asientoOfrecidas = 0 } = input;
+  const { espacio_disponible } = input;
   const conBulto = ofreceBultoEnListado(input);
-  const lineas: string[] = [];
-  if (conBulto) {
-    lineas.push(lineaBulto(espacio_disponible));
-  }
+  if (!conBulto) return [];
+  return [lineaBulto(espacio_disponible)];
+}
 
-  const acompanantes = lineaAcompanantes(asientoOfrecidas, conBulto);
-  if (acompanantes) lineas.push(acompanantes);
-
-  return lineas;
+/** Etiqueta del listado junto a los pintitos. */
+export function etiquetaAsientosLibres(libres: number): string | null {
+  const n = Math.max(0, Math.floor(libres));
+  if (n < 1) return null;
+  return n === 1 ? "1 asiento libre" : `${n} asientos libres`;
 }
 
 /** Composición original del anuncio, sin restar lo ya reservado. */
