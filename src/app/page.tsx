@@ -8,6 +8,76 @@ const camaraFont = Libre_Baskerville({
   subsets: ["latin"],
 });
 
+/** Carretera en S: bordes y discontinua recortados dentro del asfalto. */
+function IconoCarretera({ id }: { id: string }) {
+  const pathId = `ts-road-path-${id}`;
+  const maskId = `ts-road-mask-${id}`;
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 64 64"
+      fill="none"
+      aria-hidden
+      className="portada-carretera-svg"
+    >
+      <defs>
+        <path
+          id={pathId}
+          d="M32 6C47 15 47 25 32 34C17 43 17 53 32 58"
+        />
+        <mask
+          id={maskId}
+          maskUnits="userSpaceOnUse"
+          x="0"
+          y="0"
+          width="64"
+          height="64"
+        >
+          <use
+            href={`#${pathId}`}
+            stroke="#fff"
+            strokeWidth="16"
+            strokeLinecap="butt"
+            fill="none"
+          />
+        </mask>
+      </defs>
+      <use
+        href={`#${pathId}`}
+        stroke="currentColor"
+        strokeWidth="16"
+        strokeLinecap="butt"
+        fill="none"
+      />
+      <g mask={`url(#${maskId})`}>
+        <path
+          d="M26 6C41 15 41 25 26 34C11 43 11 53 26 58"
+          stroke="#fff"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          fill="none"
+        />
+        <path
+          d="M38 6C53 15 53 25 38 34C23 43 23 53 38 58"
+          stroke="#fff"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          fill="none"
+        />
+        <use
+          href={`#${pathId}`}
+          stroke="#fff"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeDasharray="4.5 3.5"
+          fill="none"
+        />
+      </g>
+    </svg>
+  );
+}
+
 /**
  * Portada = mockup (diseno/mockup-portada-propuesta.html) con enlaces reales.
  */
@@ -253,7 +323,7 @@ export default async function HomePage() {
             }
             .portada-btn-aviso:hover { background: #6ee7b7 !important; }
             .portada-icon { font-size: 22px; line-height: 1; display: inline-flex; align-items: center; }
-            .portada-icon-carretera { font-size: 34px; }
+            .portada-carretera-svg { display: block; flex-shrink: 0; width: 22px; height: 22px; }
 
             /* Foto + texto: abajo de la 1ª pantalla; el texto SIEMPRE visible encima de la barra */
             .portada-visual {
@@ -466,44 +536,8 @@ export default async function HomePage() {
                   fullWidth
                   className="portada-btn-viaje"
                 >
-                  <span className="portada-icon portada-icon-carretera" aria-hidden>
-                    <svg
-                      width="1.9em"
-                      height="1.9em"
-                      viewBox="0 0 64 64"
-                      fill="none"
-                      aria-hidden
-                    >
-                      <path
-                        d="M32 4C48 14 48 24 32 34C16 44 16 54 32 60"
-                        stroke="currentColor"
-                        strokeWidth="20"
-                        strokeLinecap="butt"
-                        strokeLinejoin="round"
-                      />
-                      <path
-                        d="M25 4C41 14 41 24 25 34C9 44 9 54 25 60"
-                        stroke="#fff"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <path
-                        d="M39 4C55 14 55 24 39 34C23 44 23 54 39 60"
-                        stroke="#fff"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <path
-                        d="M32 6C46 15.5 46 24.5 32 34C18 43.5 18 52.5 32 58"
-                        stroke="#fff"
-                        strokeWidth="2.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeDasharray="5 4"
-                      />
-                    </svg>
+                  <span className="portada-icon" aria-hidden>
+                    <IconoCarretera id="pub" />
                   </span>
                   PUBLICAR viaje por carretera
                 </ButtonLink>
@@ -576,44 +610,8 @@ export default async function HomePage() {
               fullWidth
               className="portada-buscar-blanco"
             >
-              <span className="portada-icon portada-icon-carretera" aria-hidden>
-                <svg
-                  width="1.9em"
-                  height="1.9em"
-                  viewBox="0 0 64 64"
-                  fill="none"
-                  aria-hidden
-                >
-                  <path
-                    d="M32 4C48 14 48 24 32 34C16 44 16 54 32 60"
-                    stroke="currentColor"
-                    strokeWidth="20"
-                    strokeLinecap="butt"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M25 4C41 14 41 24 25 34C9 44 9 54 25 60"
-                    stroke="#fff"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M39 4C55 14 55 24 39 34C23 44 23 54 39 60"
-                    stroke="#fff"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M32 6C46 15.5 46 24.5 32 34C18 43.5 18 52.5 32 58"
-                    stroke="#fff"
-                    strokeWidth="2.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeDasharray="5 4"
-                  />
-                </svg>
+              <span className="portada-icon" aria-hidden>
+                <IconoCarretera id="buscar" />
               </span>
               Buscar viajes por carretera
             </ButtonLink>
