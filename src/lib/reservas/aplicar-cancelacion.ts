@@ -265,19 +265,60 @@ export async function aplicarCancelacionPagada(
     reparto.conductorCents > 0
   ) {
     const conductorId = filas[0]?.transportista_id;
-    if (conductorId) {
+    const reservaId = filas[0]?.id;
+    const conductorEur = centimosAEuros(reparto.conductorCents);
+    const intentId = [...porIntent.keys()][0];
+    if (conductorId && conductorEur >= 0.01) {
       const { data: perfil } = await admin
         .from("profiles")
-        .select("saldo_acumulado")
+        .select(
+          "saldo_acumulado, stripe_connect_account_id, stripe_connect_payouts_enabled"
+        )
         .eq("id", conductorId)
         .single();
-      const saldoActual = Number(perfil?.saldo_acumulado ?? 0);
-      await admin
-        .from("profiles")
-        .update({
-          saldo_acumulado: saldoActual + centimosAEuros(reparto.conductorCents),
-        })
-        .eq("id", conductorId);
+
+      let transferido = false;
+      if (
+        perfil?.stripe_connect_account_id &&
+        perfil.stripe_connect_payouts_enabled &&
+        intentId &&
+        reservaId
+      ) {
+        try {
+          const {
+            transferirAlConductor,
+            obtenerCuentaConnect,
+            connectPayoutsActivos,
+          } = await import("@/lib/stripe/connect");
+          const account = await obtenerCuentaConnect(
+            perfil.stripe_connect_account_id
+          );
+          if (connectPayoutsActivos(account)) {
+            await transferirAlConductor({
+              amountEur: conductorEur,
+              destinationAccountId: perfil.stripe_connect_account_id,
+              paymentIntentId: intentId,
+              reservaId,
+              idempotencyKey: `cancel-mitad-${reservaId}`,
+            });
+            transferido = true;
+          }
+        } catch (err) {
+          console.error("[cancelar] transfer mitad conductor", err);
+        }
+      }
+
+      if (!transferido) {
+        // Sin banco listo o falló el envío: queda en saldo (como antes).
+        const saldoActual = Number(perfil?.saldo_acumulado ?? 0);
+        await admin
+          .from("profiles")
+          .update({
+            saldo_acumulado:
+              Math.round((saldoActual + conductorEur) * 100) / 100,
+          })
+          .eq("id", conductorId);
+      }
     }
   }
 

@@ -14,7 +14,7 @@ alwaysApply: true
 ## Sigue pendiente
 
 4. **Rebaja + cancelación primera hora** — cerrado (`monto` + saldo real en Stripe).
-5. **Mitad conductor &lt;24 h** — pagar a Connect, no solo saldo.
+5. **Mitad conductor &lt;24 h** — cerrado (Connect si puede; si no, saldo).
 6. **Cancelar hermanas** / textos UI / «Modificar» en `pendiente_pago`.
 7. **Medio:** textos «30 min» vs caducidad real.
 8. **Comprobar con José:** pago real + rechazo; push móvil.
