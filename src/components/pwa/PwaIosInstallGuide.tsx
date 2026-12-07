@@ -28,31 +28,10 @@ function ShareIcon({ className }: { className?: string }) {
   );
 }
 
-function ShareIconLarge() {
-  return (
-    <svg
-      width="56"
-      height="56"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M12 4v8" />
-      <path d="M8.5 8.5 12 4.5 15.5 8.5" />
-      <path d="M6 12v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6" />
-    </svg>
-  );
-}
-
 const IOS_STEPS: GuideStep[] = [
   {
     key: "safari",
-    content:
-      "Da igual si estás en Chrome, Edge u otro: cierra y abre Safari (la brújula azul). Solo funciona desde Safari.",
+    content: "Abre Safari (la brújula azul).",
   },
   {
     key: "url",
@@ -118,9 +97,10 @@ export function PwaIosInstallGuide({ open, onClose }: PwaIosInstallGuideProps) {
         aria-modal="true"
         aria-label="Instrucciones para instalar en iPhone"
       >
-        <div className="ts-pwa-share-ico">
-          <ShareIconLarge />
-        </div>
+        <p className="ts-pwa-ios-note">
+          Si estás en Chrome, Edge u otro: cierra y abre Safari. Solo funciona
+          desde Safari.
+        </p>
         <p className="ts-pwa-ios-title">Cómo poner el icono en el iPhone</p>
         <ol className="ts-pwa-ios-steps">
           {IOS_STEPS.map((step) => (
