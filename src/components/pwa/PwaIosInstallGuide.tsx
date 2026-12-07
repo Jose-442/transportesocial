@@ -307,7 +307,7 @@ export function PwaIosInstallGuide({ open, onClose }: PwaIosInstallGuideProps) {
       open={open}
       onClose={onClose}
       title="PON EL ICONO DE ESTA APP EN TU IPHONE"
-      subtitle="(SIN EL ICONO NO PODRAS ACTIVAR NOTIFICACIONES)"
+      subtitle="SIN EL ICONO NO PODRAS ACTIVAR...LAS NOTIFICACIONES"
       steps={steps}
       label="Instrucciones para instalar en iPhone"
     />
