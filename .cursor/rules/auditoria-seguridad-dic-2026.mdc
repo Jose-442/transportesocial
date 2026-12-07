@@ -5,15 +5,15 @@ alwaysApply: true
 
 # Auditoría Transporte Social — dic 2026
 
-## Hoy (7-dic) — en curso
+## Hoy (7-dic) — cerrado
 
-1. **Bulto `ruta_directa` atómico** — código listo + **SQL 085 pendiente de José** (+ reembolso al pagar si aún se duplica).
-2. **Bulto huérfano** — cerrado en código (si falla la plaza, se anula el bulto).
-3. **Viaje ya pasado** — cerrado en código + en SQL 085 (bulto y plazas).
+1. **Bulto `ruta_directa` atómico** — SQL 085 + código (+ reembolso al pagar si aún se duplica).
+2. **Bulto huérfano** — si falla la plaza, se anula el bulto.
+3. **Viaje ya pasado** — no se puede reservar (código + SQL 085).
 
-## Sigue pendiente (después del 085)
+## Sigue pendiente
 
-4. **Rebaja + cancelación primera hora** — actualizar `transacciones.monto`.
+4. **Rebaja + cancelación primera hora** — cerrado (`monto` + saldo real en Stripe).
 5. **Mitad conductor &lt;24 h** — pagar a Connect, no solo saldo.
 6. **Cancelar hermanas** / textos UI / «Modificar» en `pendiente_pago`.
 7. **Medio:** textos «30 min» vs caducidad real.

@@ -189,9 +189,28 @@ export async function aplicarCancelacionPagada(
   }
 
   if (opts.tipo === "viaje_menos_banco") {
+    const { getStripeServer } = await import("@/lib/stripe/server");
+    const stripe = getStripeServer();
     for (const [intent, grupo] of porIntent) {
+      // Lo que queda de verdad en Stripe (tras rebajas parciales), no el monto viejo.
+      let cobradoReal = grupo.cobradoCents;
+      try {
+        const pi = await stripe.paymentIntents.retrieve(intent);
+        const bruto = pi.amount_received > 0 ? pi.amount_received : pi.amount;
+        const refunds = await stripe.refunds.list({
+          payment_intent: intent,
+          limit: 100,
+        });
+        const yaDevuelto = refunds.data
+          .filter((r) => r.status !== "canceled" && r.status !== "failed")
+          .reduce((sum, r) => sum + r.amount, 0);
+        cobradoReal = Math.max(0, bruto - yaDevuelto);
+      } catch (err) {
+        console.error("[reembolso] saldo Stripe", intent, err);
+      }
+      grupo.cobradoCents = cobradoReal;
       const fee = await comisionStripeDelIntent(intent);
-      grupo.reembolsoCents = Math.max(0, grupo.cobradoCents - fee);
+      grupo.reembolsoCents = Math.max(0, cobradoReal - fee);
       porIntent.set(intent, grupo);
     }
   }

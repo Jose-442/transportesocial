@@ -337,13 +337,16 @@ export async function guardarRebajaReserva(formData: FormData) {
           !Array.isArray(tx.metadata)
             ? (tx.metadata as Record<string, unknown>)
             : {};
+        // monto = lo que sigue cobrado tras la rebaja (para cancelaciones posteriores).
         await admin
           .from("transacciones")
           .update({
+            monto: parte.visibleParte,
             metadata: {
               ...metadata,
               rebaja_precio_total_antes: Number(parte.reserva.precio_total),
               rebaja_comision_antes: Number(parte.reserva.comision_plataforma),
+              rebaja_precio_total_despues: parte.visibleParte,
             },
           })
           .eq("id", tx.id);
