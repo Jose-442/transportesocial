@@ -324,9 +324,26 @@ export default async function HomePage() {
             }
             .portada-btn-aviso:hover { background: #6ee7b7 !important; }
             .portada-icon { font-size: 22px; line-height: 1; display: inline-flex; align-items: center; }
+            .portada-icon-casitas {
+              position: relative;
+              width: 1.15em;
+              height: 1em;
+              overflow: visible !important;
+              flex-shrink: 0;
+            }
+            .portada-icon-casitas > span {
+              position: absolute;
+              left: 50%;
+              top: 50%;
+              font-size: 34px;
+              line-height: 1;
+              transform: translate(-50%, -50%);
+              pointer-events: none;
+            }
             /* Hueco normal del icono; el dibujo puede ser más grande sin subir el botón */
             .portada-acciones a.portada-btn-viaje,
-            .portada-buscar a.portada-buscar-blanco {
+            .portada-acciones a.portada-btn-muni,
+            .portada-buscar a {
               overflow: visible !important;
             }
             .portada-icon-carretera {
@@ -550,8 +567,8 @@ export default async function HomePage() {
                   fullWidth
                   className="portada-btn-muni"
                 >
-                  <span className="portada-icon" aria-hidden>
-                    🏘️
+                  <span className="portada-icon portada-icon-casitas" aria-hidden>
+                    <span>🏘️</span>
                   </span>
                   PUBLICAR ruta dentro de mi ciudad
                 </ButtonLink>
@@ -631,9 +648,9 @@ export default async function HomePage() {
           <div className="portada-buscar">
             <ButtonLink
               href="/rutas"
-              variant="secondary"
+              variant="primary"
               fullWidth
-              className="portada-buscar-blanco"
+              className="portada-buscar-verde"
             >
               <span className="portada-icon portada-icon-carretera" aria-hidden>
                 <IconoCarretera id="buscar" />
@@ -642,12 +659,12 @@ export default async function HomePage() {
             </ButtonLink>
             <ButtonLink
               href="/ciudad"
-              variant="primary"
+              variant="secondary"
               fullWidth
-              className="portada-buscar-verde"
+              className="portada-buscar-blanco"
             >
-              <span className="portada-icon" aria-hidden>
-                🏘️
+              <span className="portada-icon portada-icon-casitas" aria-hidden>
+                <span>🏘️</span>
               </span>
               Buscar rutas dentro de mi ciudad
             </ButtonLink>
