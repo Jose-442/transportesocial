@@ -171,6 +171,9 @@ export function AdminAnunciosPanel({
               <Card key={v.id} className="space-y-2">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
+                    <p className="text-sm font-bold text-emerald-800">
+                      {v.autor_nombre || "Sin nombre"}
+                    </p>
                     <p className="font-semibold text-zinc-900">
                       {formatCiudad(v.origen)} → {formatCiudad(v.destino)}
                     </p>
@@ -178,7 +181,6 @@ export function AdminAnunciosPanel({
                       {ESTADO_RUTA_LABELS[v.estado]} · {formatEur(v.precio_publicado)}
                     </p>
                     <p className="text-sm text-zinc-600">
-                      {v.autor_nombre} ·{" "}
                       {new Date(v.fecha_salida).toLocaleDateString("es-ES")}
                     </p>
                   </div>
@@ -216,6 +218,9 @@ export function AdminAnunciosPanel({
             <Card key={b.id} className="space-y-2">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
+                  <p className="text-sm font-bold text-emerald-800">
+                    {b.autor_nombre || "Sin nombre"}
+                  </p>
                   <p className="font-semibold text-zinc-900">
                     {formatCiudad(b.origen)} → {formatCiudad(b.destino)}
                   </p>
@@ -223,7 +228,6 @@ export function AdminAnunciosPanel({
                     {ESTADO_BULTO_LABELS[b.estado]}
                   </p>
                   <p className="text-sm text-zinc-600">
-                    {b.autor_nombre} ·{" "}
                     {b.fecha_limite
                       ? new Date(b.fecha_limite).toLocaleDateString("es-ES")
                       : "Sin fecha límite"}
