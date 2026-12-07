@@ -252,7 +252,8 @@ export default async function HomePage() {
               gap: 2px !important;
             }
             .portada-btn-aviso:hover { background: #6ee7b7 !important; }
-            .portada-icon { font-size: 22px; line-height: 1; }
+            .portada-icon { font-size: 22px; line-height: 1; display: inline-flex; align-items: center; }
+            .portada-icon-carretera { font-size: 30px; }
 
             /* Foto + texto: abajo de la 1ª pantalla; el texto SIEMPRE visible encima de la barra */
             .portada-visual {
@@ -539,28 +540,30 @@ export default async function HomePage() {
               fullWidth
               className="portada-buscar-blanco"
             >
-              <span className="portada-icon" aria-hidden>
+              <span className="portada-icon portada-icon-carretera" aria-hidden>
                 <svg
-                  width="1.2em"
-                  height="1.2em"
-                  viewBox="0 0 24 24"
+                  width="1.55em"
+                  height="1.55em"
+                  viewBox="0 0 32 32"
                   fill="none"
                   aria-hidden
                 >
+                  {/* Calzada ancha en S */}
                   <path
-                    d="M9 2c3.5 2.8 3.5 5.2 0 8s-3.5 5.2 0 8 3.5 5.2 0 8"
+                    d="M10 2c5 3.2 5 6.8 0 10s-5 6.8 0 10 5 6.8 0 10"
                     stroke="currentColor"
-                    strokeWidth="5"
+                    strokeWidth="10"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
+                  {/* Línea discontinua del centro */}
                   <path
-                    d="M9 3.2c3.2 2.5 3.2 4.7 0 7.2s-3.2 4.7 0 7.2 3.2 4.7 0 7.2"
+                    d="M10 3.5c4.2 2.7 4.2 5.7 0 8.4s-4.2 5.7 0 8.4 4.2 5.7 0 8.4"
                     stroke="#fff"
-                    strokeWidth="1.4"
+                    strokeWidth="2.2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeDasharray="1.6 2.2"
+                    strokeDasharray="2.4 3.2"
                   />
                 </svg>
               </span>
