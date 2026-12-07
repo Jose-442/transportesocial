@@ -11,8 +11,8 @@ type PwaIosInstallGuideProps = {
 function ShareIcon() {
   return (
     <svg
-      width="40"
-      height="40"
+      width="56"
+      height="56"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
