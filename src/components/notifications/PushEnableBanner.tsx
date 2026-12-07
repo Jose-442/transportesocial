@@ -11,6 +11,10 @@ import {
   registerPushServiceWorker,
   subscribeUserToPush,
 } from "@/lib/push/browser";
+import {
+  TS_INSTALL_GUIDE_CLOSED,
+  TS_INSTALL_GUIDE_OPEN,
+} from "@/components/pwa/PwaIosInstallGuide";
 
 const DISMISS_KEY = "ts_push_banner_dismiss_v3";
 const LEGACY_DISMISS_KEYS = [
@@ -61,6 +65,8 @@ async function hasPushSubscription(): Promise<boolean> {
 
 export function PushEnableBanner({ userId }: { userId: string | null }) {
   const [modo, setModo] = useState<Modo>("oculto");
+  const [installGuideOpen, setInstallGuideOpen] = useState(false);
+  const [listoTrasInstalar, setListoTrasInstalar] = useState(false);
   const [closing, setClosing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -120,6 +126,30 @@ export function PushEnableBanner({ userId }: { userId: string | null }) {
   }, [userId]);
 
   useEffect(() => {
+    // Esperar a que salga (o no) la guía de instalar el icono.
+    const t = window.setTimeout(() => setListoTrasInstalar(true), 1000);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    function onGuideOpen() {
+      setInstallGuideOpen(true);
+      setListoTrasInstalar(false);
+    }
+    function onGuideClosed() {
+      setInstallGuideOpen(false);
+      setListoTrasInstalar(true);
+      void refresh();
+    }
+    window.addEventListener(TS_INSTALL_GUIDE_OPEN, onGuideOpen);
+    window.addEventListener(TS_INSTALL_GUIDE_CLOSED, onGuideClosed);
+    return () => {
+      window.removeEventListener(TS_INSTALL_GUIDE_OPEN, onGuideOpen);
+      window.removeEventListener(TS_INSTALL_GUIDE_CLOSED, onGuideClosed);
+    };
+  }, [refresh]);
+
+  useEffect(() => {
     void refresh();
     const t1 = window.setTimeout(() => void refresh(), 600);
     const t2 = window.setTimeout(() => void refresh(), 2000);
@@ -161,7 +191,7 @@ export function PushEnableBanner({ userId }: { userId: string | null }) {
     window.dispatchEvent(new Event(TS_OPEN_INSTALL_GUIDE));
   }
 
-  if (modo === "oculto") return null;
+  if (!listoTrasInstalar || installGuideOpen || modo === "oculto") return null;
 
   const texto =
     error ??

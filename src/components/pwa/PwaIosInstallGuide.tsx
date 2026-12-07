@@ -99,6 +99,9 @@ const ANDROID_STEPS: GuideStep[] = [
 
 const DISMISS_DRAG_PX = 70;
 
+export const TS_INSTALL_GUIDE_OPEN = "ts-install-guide-open";
+export const TS_INSTALL_GUIDE_CLOSED = "ts-install-guide-closed";
+
 function useCardTop(open: boolean): number | null {
   const [top, setTop] = useState<number | null>(null);
 
@@ -230,6 +233,16 @@ function GuideShell({
   const cardTop = useCardTop(open);
   const boxRef = useRef<HTMLDivElement | null>(null);
   const { offsetY, closing } = useSwipeDownClose(open, onClose, boxRef);
+
+  useEffect(() => {
+    if (open) {
+      window.dispatchEvent(new Event(TS_INSTALL_GUIDE_OPEN));
+      return () => {
+        window.dispatchEvent(new Event(TS_INSTALL_GUIDE_CLOSED));
+      };
+    }
+    window.dispatchEvent(new Event(TS_INSTALL_GUIDE_CLOSED));
+  }, [open]);
 
   if (!open) return null;
 
