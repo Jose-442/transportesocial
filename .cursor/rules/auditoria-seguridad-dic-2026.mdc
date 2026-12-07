@@ -33,13 +33,13 @@ alwaysApply: true
 10. Columnas `fuera_web_*` sin protección → bloquear cancelación o saltarse revisión.
 11. `marcar_reserva_en_disputa` desde cliente congela escrow sin abrir disputa real.
 12. Tras reutilizar bulto (085), si falla la plaza → **no cancela** el reutilizado (ed32a7d).
-13. Ampliar bulto con viaje «reservada» → **SQL 089 + código** (pendiente Run).
+13. Ampliar bulto con viaje «reservada» → **089 + 6001a59**.
 14. `prepararReservaBulto` atómico → **087**.
 15. Checkout lotes → **ed32a7d**.
 16. Cancelación: Stripe reembolsa antes de marcar cancelado en BD.
 17. Webhook confirma con `omitirImporte: true` (revisar más adelante).
-18. Mitad Connect timeout → **código: no sumar saldo si banco listo**.
-19. Rebaja restaura `monto` si falla Stripe → **código**.
+18. Mitad Connect timeout → **6001a59**.
+19. Rebaja restaura `monto` si falla Stripe → **6001a59**.
 20. Reseñas: INSERT puede ir con `is_visible = true` y saltarse el ciego.
 
 ### C — MEDIO

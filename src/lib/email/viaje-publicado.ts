@@ -64,14 +64,14 @@ Un conductor ha publicado un viaje que coincide con tu aviso.
 
 ${textoLineas}
 
-El punto exacto se concreta en el chat al reservar.
+El punto exacto se concreta en el chat cuando el conductor acepta la reserva.
 Puedes ver el viaje y reservar aquí: ${viajeUrl}
 
 Equipo ${APP_NAME}`,
     html: `<p>Hola ${escapar(nombre)},</p>
 <p>Un conductor ha publicado un viaje que coincide con tu aviso.</p>
 ${htmlLineas}
-<p>El punto exacto se concreta en el chat al reservar.</p>
+<p>El punto exacto se concreta en el chat cuando el conductor acepta la reserva.</p>
 <p><a href="${escapar(viajeUrl)}" style="display:inline-block;padding:12px 20px;background:#059669;color:#fff;text-decoration:none;border-radius:12px;font-weight:600;">Ver el viaje y reservar</a></p>
 <p style="margin-top:16px;color:#71717a;font-size:14px;">Si el botón no funciona, copia este enlace: ${escapar(viajeUrl)}</p>
 <p style="margin-top:24px;color:#71717a;font-size:14px;">Equipo ${escapar(APP_NAME)}</p>`,

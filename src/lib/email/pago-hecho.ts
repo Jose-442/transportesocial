@@ -31,10 +31,10 @@ export async function sendPagoHechoEmail({
     from: getResendFromEmail(),
     to,
     subject: `Pago recibido — ${APP_NAME}`,
-    text: `Hola ${nombre}, hemos recibido tu pago de ${importe} en ${APP_NAME}. Puedes ver el viaje aquí: ${reservaUrl}`,
+    text: `Hola ${nombre}, hemos recibido tu pago de ${importe} en ${APP_NAME}. El conductor tiene que aceptar tu reserva; cuando lo haga podréis usar el chat. Puedes ver el viaje aquí: ${reservaUrl}`,
     html: `<p>Hola ${nombre},</p>
 <p>Hemos recibido tu pago de <strong>${importe}</strong> en <strong>${APP_NAME}</strong>.</p>
-<p>Ya puedes ver el viaje y escribir en el chat.</p>
+<p>El conductor tiene que aceptar tu reserva. Cuando lo haga, podréis escribir en el chat.</p>
 <p><a href="${reservaUrl}" style="display:inline-block;padding:12px 20px;background:#059669;color:#fff;text-decoration:none;border-radius:12px;font-weight:600;">Ver el viaje</a></p>
 <p style="margin-top:16px;color:#71717a;font-size:14px;">Si el botón no funciona, copia este enlace: ${reservaUrl}</p>
 <p style="margin-top:24px;color:#71717a;font-size:14px;">Equipo ${APP_NAME}</p>`,

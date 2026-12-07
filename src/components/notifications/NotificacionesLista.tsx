@@ -27,7 +27,7 @@ export function NotificacionesLista({
   if (notificaciones.length === 0) {
     return (
       <p className="text-sm text-zinc-500">
-        Cuando llegue una propuesta u oferta, la verás aquí y oirás un aviso si
+        Cuando haya un aviso nuevo (viaje que pediste, reserva, mensaje…), lo verás aquí y oirás un sonido si
         tienes la app abierta.
       </p>
     );

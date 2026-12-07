@@ -30,6 +30,8 @@ async function loadAlertasPorTitulo(
     .order("created_at", { ascending: false })
     .limit(20);
 
+  // Varios admins reciben el mismo aviso → una sola fila por enlace.
+  const vistos = new Set<string>();
   return ((data ?? []) as {
     id: string;
     mensaje: string;
@@ -37,6 +39,12 @@ async function loadAlertasPorTitulo(
     created_at: string;
   }[])
     .filter((n) => Boolean(n.enlace))
+    .filter((n) => {
+      const clave = String(n.enlace);
+      if (vistos.has(clave)) return false;
+      vistos.add(clave);
+      return true;
+    })
     .map((n) => ({
       id: n.id,
       mensaje: n.mensaje,

@@ -6,10 +6,13 @@ const PHONE_REGEX =
 const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
 
 const URL_REGEX =
-  /(?:https?:\/\/|www\.)[^\s]+|\b(?:wa\.me|t\.me)\/[^\s]+/gi;
+  /(?:https?:\/\/|www\.)[^\s]+|\b(?:wa\.me|t\.me|discord\.gg)\/[^\s]+/gi;
+
+/** @usuario, @nick.discord, etc. (no emails: esos van por EMAIL_REGEX). */
+const MENCION_REGEX = /(?<![\w.])@[a-zA-Z0-9._]{2,32}\b/g;
 
 const KEYWORD_REGEX =
-  /\b(?:whatsapp|wsp+|wasap|telegram|tel[eé]fono|m[oó]vil|ll[aá]mame|insta(?:gram)?|correo|email|gmail)\b/gi;
+  /\b(?:whatsapp|wsp+|wasap|telegram|discord|tel[eé]fono|m[oó]vil|ll[aá]mame|insta(?:gram)?|correo|email|gmail)\b/gi;
 
 const PAGO_FUERA_REGEX =
   /\b(?:bizum|biz[uú]m|paypal|pay\s*pal|revolut|western\s*union|en\s+efectivo|en\s+mano|fuera\s+de\s+la\s+(?:app|web|plataforma)|por\s+tu\s+cuenta)\b/gi;
@@ -231,6 +234,7 @@ export function filtrarContactoEnMensaje(texto: string): string {
   out = enmascarar(PHONE_REGEX, out);
   out = enmascarar(EMAIL_REGEX, out);
   out = enmascarar(URL_REGEX, out);
+  out = enmascarar(MENCION_REGEX, out);
   out = enmascarar(KEYWORD_REGEX, out);
   out = enmascarar(PAGO_FUERA_REGEX, out);
   out = ocultarNumerosEnLetras(out);

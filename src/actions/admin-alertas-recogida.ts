@@ -25,6 +25,7 @@ export async function loadAlertasRechazoRecogida(): Promise<
     .order("created_at", { ascending: false })
     .limit(20);
 
+  const vistos = new Set<string>();
   return ((data ?? []) as {
     id: string;
     mensaje: string;
@@ -32,6 +33,12 @@ export async function loadAlertasRechazoRecogida(): Promise<
     created_at: string;
   }[])
     .filter((n) => Boolean(n.enlace))
+    .filter((n) => {
+      const clave = String(n.enlace);
+      if (vistos.has(clave)) return false;
+      vistos.add(clave);
+      return true;
+    })
     .map((n) => ({
       id: n.id,
       mensaje: n.mensaje,

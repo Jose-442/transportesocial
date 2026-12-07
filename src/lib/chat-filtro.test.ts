@@ -28,6 +28,12 @@ describe("filtrarContactoEnMensaje", () => {
     expect(filtrarContactoEnMensaje("entra en https://ejemplo.com/x")).toContain(
       MASCARA_CONTACTO
     );
+    expect(filtrarContactoEnMensaje("pásame discord.gg/abc123")).toContain(
+      MASCARA_CONTACTO
+    );
+    expect(filtrarContactoEnMensaje("escríbeme a @usuario_viaje")).toContain(
+      MASCARA_CONTACTO
+    );
   });
 
   it("oculta teléfonos escritos en letras, también pegados (ventytres, cuarentaysiete)", () => {

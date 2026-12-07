@@ -95,10 +95,11 @@ export async function consumePublicationCredit(
   entityKey: "ruta_id" | "bulto_id",
   entityId: string
 ) {
-  const supabase = await createClient();
+  const admin = createAdminClient();
+  if (!admin) return;
   const tipo = publicationFeeTipo(dest);
 
-  const { data: credit } = await supabase
+  const { data: credit } = await admin
     .from("transacciones")
     .select("id, metadata")
     .eq("user_id", userId)
@@ -114,7 +115,8 @@ export async function consumePublicationCredit(
   if (!credit) return;
 
   const metadata = (credit.metadata ?? {}) as Record<string, unknown>;
-  await supabase
+  // Solo servidor (SQL 090 bloquea metadata desde el navegador).
+  await admin
     .from("transacciones")
     .update({
       metadata: {
