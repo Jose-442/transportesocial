@@ -96,13 +96,14 @@ export function PushEnableBanner({ userId }: { userId: string | null }) {
       return;
     }
 
-    if (!userId) {
-      setModo("entrar");
+    // iPhone: sin icono no hay push. Antes que Entrar o Activar.
+    if (isIOSDevice() && !isStandaloneDisplay()) {
+      setModo("instalar");
       return;
     }
 
-    if (isIOSDevice() && !isStandaloneDisplay()) {
-      setModo("instalar");
+    if (!userId) {
+      setModo("entrar");
       return;
     }
 
@@ -198,7 +199,7 @@ export function PushEnableBanner({ userId }: { userId: string | null }) {
     (modo === "entrar"
       ? "Entra en tu cuenta para activar los avisos del móvil."
       : modo === "instalar"
-        ? "En iPhone, pon el icono en la pantalla de inicio para poder activar los avisos."
+        ? "En iPhone no se pueden activar los avisos sin el icono. Pulsa Cómo y añádelo a la pantalla de inicio."
         : modo === "bloqueado"
           ? "Los avisos están bloqueados en el móvil. Actívalos en Ajustes."
           : "Entérate de reservas y mensajes aunque no tengas la App abierta.");
