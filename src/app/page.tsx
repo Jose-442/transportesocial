@@ -14,8 +14,8 @@ function IconoCarretera({ id }: { id: string }) {
   const maskId = `ts-road-mask-${id}`;
   return (
     <svg
-      width="34"
-      height="34"
+      width="44"
+      height="44"
       viewBox="0 0 64 64"
       fill="none"
       aria-hidden
@@ -24,7 +24,7 @@ function IconoCarretera({ id }: { id: string }) {
       <defs>
         <path
           id={pathId}
-          d="M32 6C47 15 47 25 32 34C17 43 17 53 32 58"
+          d="M32 4C50 14 50 26 32 36C14 46 14 54 32 60"
         />
         <mask
           id={maskId}
@@ -37,7 +37,7 @@ function IconoCarretera({ id }: { id: string }) {
           <use
             href={`#${pathId}`}
             stroke="#fff"
-            strokeWidth="16"
+            strokeWidth="22"
             strokeLinecap="butt"
             fill="none"
           />
@@ -46,31 +46,31 @@ function IconoCarretera({ id }: { id: string }) {
       <use
         href={`#${pathId}`}
         stroke="currentColor"
-        strokeWidth="16"
+        strokeWidth="22"
         strokeLinecap="butt"
         fill="none"
       />
       <g mask={`url(#${maskId})`}>
         <path
-          d="M26 6C41 15 41 25 26 34C11 43 11 53 26 58"
+          d="M24 4C42 14 42 26 24 36C6 46 6 54 24 60"
           stroke="#fff"
-          strokeWidth="2.2"
+          strokeWidth="2.6"
           strokeLinecap="round"
           fill="none"
         />
         <path
-          d="M38 6C53 15 53 25 38 34C23 43 23 53 38 58"
+          d="M40 4C58 14 58 26 40 36C22 46 22 54 40 60"
           stroke="#fff"
-          strokeWidth="2.2"
+          strokeWidth="2.6"
           strokeLinecap="round"
           fill="none"
         />
         <use
           href={`#${pathId}`}
           stroke="#fff"
-          strokeWidth="2.4"
+          strokeWidth="3"
           strokeLinecap="round"
-          strokeDasharray="4.5 3.5"
+          strokeDasharray="5 4"
           fill="none"
         />
       </g>
@@ -335,8 +335,8 @@ export default async function HomePage() {
               position: absolute;
               left: 50%;
               top: 50%;
-              width: 34px;
-              height: 34px;
+              width: 44px;
+              height: 44px;
               transform: translate(-50%, -50%);
               display: block;
               pointer-events: none;
