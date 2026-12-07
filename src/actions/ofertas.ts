@@ -8,14 +8,19 @@ import { prepararReservaBulto } from "@/actions/reservas";
 
 export async function aceptarOferta(
   ofertaId: string
-): Promise<{ error: string } | { checkoutUrl: string }> {
+): Promise<
+  { error: string } | { checkoutUrl: string; reservaId?: string }
+> {
   const result = await prepararReservaBulto(ofertaId);
   if (result.error) {
     console.error("[aceptar-oferta]", result.error);
     return { error: result.error };
   }
   if (result.checkoutUrl) {
-    return { checkoutUrl: result.checkoutUrl };
+    return {
+      checkoutUrl: result.checkoutUrl,
+      reservaId: result.reservaId,
+    };
   }
   return { error: "No se pudo iniciar el pago." };
 }

@@ -263,6 +263,10 @@ export function ReservarRutaForm({
 
     if (result.checkoutUrl) {
       clearIdentidad();
+      if (result.reservaId) {
+        const { guardarVueltaPago } = await import("@/lib/pago-vuelta");
+        guardarVueltaPago(result.reservaId);
+      }
       window.location.replace(result.checkoutUrl);
       return;
     }

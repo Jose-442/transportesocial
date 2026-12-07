@@ -82,7 +82,9 @@ export function LoginForm() {
     }
 
     clearDraft(DRAFT_KEYS.login);
-    window.location.href = redirect;
+    const { consumirVueltaPago } = await import("@/lib/pago-vuelta");
+    const vueltaPago = consumirVueltaPago();
+    window.location.href = vueltaPago || redirect;
   }
 
   return (

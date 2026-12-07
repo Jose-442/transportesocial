@@ -52,11 +52,25 @@ export function ListadoFiltros({ tipo = "viajes" }: Props) {
         setReady(true);
         return;
       }
-      const draft = loadOwnedDraft<{
+      let draft = loadOwnedDraft<{
         origen?: string;
         destino?: string;
         fecha?: string;
       }>(draftKey, uid);
+      if (!draft?.origen && !draft?.destino) {
+        try {
+          const raw = sessionStorage.getItem(`${draftKey}:session`);
+          if (raw) {
+            draft = JSON.parse(raw) as {
+              origen?: string;
+              destino?: string;
+              fecha?: string;
+            };
+          }
+        } catch {
+          /* ignore */
+        }
+      }
       if (draft) {
         setOrigen(draft.origen ?? "");
         setDestino(draft.destino ?? "");
@@ -71,7 +85,26 @@ export function ListadoFiltros({ tipo = "viajes" }: Props) {
 
   useEffect(() => {
     if (!ready) return;
+    // No borrar un borrador bueno al montar vacío (p. ej. al volver del banco).
+    if (!origen.trim() && !destino.trim() && !fecha.trim()) {
+      const existing = loadOwnedDraft<{
+        origen?: string;
+        destino?: string;
+        fecha?: string;
+      }>(draftKey, uidRef.current);
+      if (existing?.origen || existing?.destino || existing?.fecha) {
+        return;
+      }
+    }
     saveOwnedDraft(draftKey, { origen, destino, fecha }, uidRef.current);
+    try {
+      sessionStorage.setItem(
+        `${draftKey}:session`,
+        JSON.stringify({ origen, destino, fecha }),
+      );
+    } catch {
+      /* ignore */
+    }
   }, [ready, draftKey, origen, destino, fecha]);
 
   function armarQuery(opciones: OpcionesBusqueda): string | null {

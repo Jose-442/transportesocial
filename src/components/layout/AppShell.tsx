@@ -6,6 +6,7 @@ import { Main } from "./Main";
 import { BottomNav } from "./BottomNav";
 import { NotificationProvider } from "@/components/notifications/NotificationProvider";
 import { PushEnableBanner } from "@/components/notifications/PushEnableBanner";
+import { VueltaPagoGuard } from "@/components/pagos/VueltaPagoGuard";
 import { SessionDraftGuard } from "./SessionDraftGuard";
 
 export async function AppShell({ children }: { children: React.ReactNode }) {
@@ -21,6 +22,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <NotificationProvider userId={user?.id ?? null}>
       <SessionDraftGuard />
+      <VueltaPagoGuard />
       <Header isLoggedIn={!!user} />
       <Main>{children}</Main>
       <BottomNav />
