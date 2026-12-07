@@ -7,18 +7,46 @@ import {
   isMobileBrowser,
   isPushApiSupported,
   isStandaloneDisplay,
+  registerPushServiceWorker,
   subscribeUserToPush,
 } from "@/lib/push/browser";
 
-const DISMISS_KEY = "ts_push_banner_dismiss_v1";
+const DISMISS_KEY = "ts_push_banner_dismiss_v2";
+const LEGACY_DISMISS_KEYS = ["ts_push_banner_dismiss_v1"] as const;
 const DISMISS_MS = 7 * 86400000;
+
+function clearLegacyDismiss(): void {
+  try {
+    for (const key of LEGACY_DISMISS_KEYS) {
+      localStorage.removeItem(key);
+    }
+  } catch {
+    /* ignore */
+  }
+}
 
 function isDismissed(): boolean {
   try {
+    clearLegacyDismiss();
     const t = parseInt(localStorage.getItem(DISMISS_KEY) || "", 10);
     return t > 0 && Date.now() - t < DISMISS_MS;
   } catch {
     return false;
+  }
+}
+
+async function needsPushOptIn(): Promise<boolean> {
+  if (!isPushApiSupported()) return false;
+  if (typeof Notification === "undefined") return false;
+  if (Notification.permission === "denied") return false;
+  if (Notification.permission === "default") return true;
+  try {
+    await registerPushServiceWorker();
+    const registration = await navigator.serviceWorker.ready;
+    const sub = await registration.pushManager.getSubscription();
+    return !sub;
+  } catch {
+    return Notification.permission === "default";
   }
 }
 
@@ -43,7 +71,7 @@ export function PushEnableBanner({ userId }: { userId: string | null }) {
     }, 280);
   }, []);
 
-  useEffect(() => {
+  const refresh = useCallback(async () => {
     if (!userId) {
       setVisible(false);
       return;
@@ -52,15 +80,11 @@ export function PushEnableBanner({ userId }: { userId: string | null }) {
       setVisible(false);
       return;
     }
-    if (!isPushApiSupported()) {
-      setVisible(false);
-      return;
-    }
     if (isIOSDevice() && !isStandaloneDisplay()) {
       setVisible(false);
       return;
     }
-    if (Notification.permission !== "default") {
+    if (!isPushApiSupported()) {
       setVisible(false);
       return;
     }
@@ -68,8 +92,28 @@ export function PushEnableBanner({ userId }: { userId: string | null }) {
       setVisible(false);
       return;
     }
-    setVisible(true);
+    const needs = await needsPushOptIn();
+    setVisible(needs);
   }, [userId]);
+
+  useEffect(() => {
+    void refresh();
+    const t1 = window.setTimeout(() => void refresh(), 800);
+    const t2 = window.setTimeout(() => void refresh(), 2500);
+
+    function onShow() {
+      void refresh();
+    }
+    window.addEventListener("pageshow", onShow);
+    document.addEventListener("visibilitychange", onShow);
+
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.removeEventListener("pageshow", onShow);
+      document.removeEventListener("visibilitychange", onShow);
+    };
+  }, [refresh]);
 
   async function onEnable() {
     setBusy(true);
@@ -79,6 +123,7 @@ export function PushEnableBanner({ userId }: { userId: string | null }) {
       if (permission !== "granted") {
         setError("No se ha concedido el permiso.");
         setBusy(false);
+        await refresh();
         return;
       }
       await subscribeUserToPush();
@@ -95,7 +140,7 @@ export function PushEnableBanner({ userId }: { userId: string | null }) {
     <aside
       aria-label={`Activar avisos de ${APP_NAME}`}
       className={["ts-pwa-banner ts-push-banner", closing ? "ts-pwa-banner--out" : ""].join(
-        " "
+        " ",
       )}
     >
       <div className="ts-pwa-txt">

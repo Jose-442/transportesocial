@@ -126,7 +126,8 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 
 .ts-pwa-banner.ts-push-banner {
-  z-index: 46;
+  z-index: 110;
+  bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* Avisos push: solo móvil (en PC no debe verse) */
