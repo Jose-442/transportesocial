@@ -186,8 +186,29 @@ export async function solicitarReservaRuta(formData: FormData) {
     .eq("id", rutaId)
     .single();
 
-  if (!ruta || ruta.estado !== "activa") {
+  if (!ruta || (ruta.estado !== "activa" && ruta.estado !== "reservada")) {
     return { error: "Este viaje ya no está disponible." };
+  }
+
+  if (ruta.estado === "reservada") {
+    const { data: yaEnViaje } = await supabase
+      .from("reservas")
+      .select("id")
+      .eq("ruta_conductor_id", rutaId)
+      .eq("cliente_id", user.id)
+      .in("estado", [
+        "pendiente_aprobacion",
+        "confirmada",
+        "pagado_escrow",
+        "en_transito",
+        "entregado",
+        "disputa",
+      ])
+      .limit(1)
+      .maybeSingle();
+    if (!yaEnViaje) {
+      return { error: "Este viaje ya no está disponible." };
+    }
   }
 
   if (
@@ -291,8 +312,30 @@ export async function solicitarReservaViaje(formData: FormData) {
     .eq("id", rutaId)
     .single();
 
-  if (!ruta || ruta.estado !== "activa") {
+  if (!ruta || (ruta.estado !== "activa" && ruta.estado !== "reservada")) {
     return { error: "Este viaje ya no está disponible." };
+  }
+
+  // Viaje ya «reservada»: solo ampliar si este usuario ya tiene reserva pagada ahí.
+  if (ruta.estado === "reservada") {
+    const { data: yaEnViaje } = await supabase
+      .from("reservas")
+      .select("id")
+      .eq("ruta_conductor_id", rutaId)
+      .eq("cliente_id", user.id)
+      .in("estado", [
+        "pendiente_aprobacion",
+        "confirmada",
+        "pagado_escrow",
+        "en_transito",
+        "entregado",
+        "disputa",
+      ])
+      .limit(1)
+      .maybeSingle();
+    if (!yaEnViaje) {
+      return { error: "Este viaje ya no está disponible." };
+    }
   }
 
   if (

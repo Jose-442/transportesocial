@@ -21,9 +21,9 @@ alwaysApply: true
 ### A — CRÍTICO
 1. INSERT libre / precios inventados → **SQL 087 + código subido** (Success 7-dic, commit 3982d15).
 2. UPDATE `cantidad`/ruta/oferta → **cerrado en 087**.
-3. Reintentar plaza / checkout hermanas → **código + SQL 088** (pendiente Run).
-4. Carrera doble cobro 2 pestañas → **código: reembolso tras confirmar**.
-5. Cron reembolso «pillado» → **código: solo si todas canceladas + PI completo**.
+3. Reintentar plaza / checkout hermanas → **088 + código** (Success, ed32a7d).
+4. Carrera doble cobro 2 pestañas → **cerrado** (ed32a7d).
+5. Cron reembolso «pillado» → **cerrado** (ed32a7d).
 
 ### B — ALTO
 6. SQL **086** (avisos): **hecho** (Success 7-dic).
@@ -32,14 +32,14 @@ alwaysApply: true
 9. Crédito publicación: `metadata.consumed` editable → republicar sin pagar (si la tasa vuelve).
 10. Columnas `fuera_web_*` sin protección → bloquear cancelación o saltarse revisión.
 11. `marcar_reserva_en_disputa` desde cliente congela escrow sin abrir disputa real.
-12. Tras reutilizar bulto (085), si falla la plaza el código **cancela el bulto reutilizado**.
-13. Ampliar bulto del anuncio con viaje ya «reservada» / no `activa` → falla («Modificar mi reserva»).
-14. `prepararReservaBulto` sin bloqueo atómico → doble clic / paralelo = dos pendiente_pago.
-15. Checkout agrupa todas las pendiente_pago del viaje (hold viejo + nuevo).
+12. Tras reutilizar bulto (085), si falla la plaza → **no cancela** el reutilizado (ed32a7d).
+13. Ampliar bulto con viaje «reservada» → **SQL 089 + código** (pendiente Run).
+14. `prepararReservaBulto` atómico → **087**.
+15. Checkout lotes → **ed32a7d**.
 16. Cancelación: Stripe reembolsa antes de marcar cancelado en BD.
-17. Webhook confirma con `omitirImporte: true` (peligro junto al 1 y 4).
-18. Mitad Connect: timeout puede sumar saldo + clave inestable → riesgo de pagar dos veces.
-19. Rebaja: baja `monto` en BD y si falla Stripe no lo restaura.
+17. Webhook confirma con `omitirImporte: true` (revisar más adelante).
+18. Mitad Connect timeout → **código: no sumar saldo si banco listo**.
+19. Rebaja restaura `monto` si falla Stripe → **código**.
 20. Reseñas: INSERT puede ir con `is_visible = true` y saltarse el ciego.
 
 ### C — MEDIO

@@ -204,19 +204,14 @@ export async function guardarRebajaReserva(formData: FormData) {
   }> {
     const cached = cacheIntent.get(reservaId);
     if (cached) return cached;
+    // Solo el cobro de ESTA reserva (nunca un retenido de otra ampliación).
     const tx =
       txsLista.find(
         (fila) =>
           fila.reserva_id === reservaId &&
           fila.estado_escrow === "retenido" &&
           String(fila.stripe_payment_intent_id ?? "").trim()
-      ) ??
-      txsLista.find(
-        (fila) =>
-          fila.estado_escrow === "retenido" &&
-          String(fila.stripe_payment_intent_id ?? "").trim()
-      ) ??
-      null;
+      ) ?? null;
     const intent = String(tx?.stripe_payment_intent_id ?? "").trim();
     // Sin buscar en Stripe 100 cobros (eso colgaba el botón «Guardando…»).
     const out = { intent, tx };
@@ -308,6 +303,12 @@ export async function guardarRebajaReserva(formData: FormData) {
     }
   }
 
+  const montosPrevios: {
+    id: string;
+    monto: number | null;
+    metadata: unknown;
+  }[] = [];
+
   try {
     const { reembolsarPaymentIntent } = await import("@/lib/stripe/refund");
     // Un mismo PaymentIntent (p. ej. bulto+plaza) se reembolsa una sola vez.
@@ -331,6 +332,11 @@ export async function guardarRebajaReserva(formData: FormData) {
       if (!actual.tx && tx) actual.tx = tx;
       porIntent.set(intent, actual);
       if (tx?.id) {
+        montosPrevios.push({
+          id: tx.id,
+          monto: tx.monto,
+          metadata: tx.metadata,
+        });
         const metadata =
           tx.metadata &&
           typeof tx.metadata === "object" &&
@@ -372,6 +378,16 @@ export async function guardarRebajaReserva(formData: FormData) {
         })
         .eq("id", prev.id)
         .eq("transportista_id", user.id);
+    }
+    // Restaurar monto de transacciones si Stripe falló tras bajarlo.
+    for (const prev of montosPrevios) {
+      await admin
+        .from("transacciones")
+        .update({
+          monto: prev.monto,
+          metadata: prev.metadata as Record<string, unknown> | null,
+        })
+        .eq("id", prev.id);
     }
     return {
       error: "No se ha podido devolver la diferencia. El precio no ha cambiado.",

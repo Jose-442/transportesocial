@@ -264,8 +264,9 @@ export async function aplicarCancelacionPagada(
     porIntent.size > 0 &&
     reparto.conductorCents > 0
   ) {
+    const idsOrdenados = [...ids].filter(Boolean).sort();
     const conductorId = filas[0]?.transportista_id;
-    const reservaId = filas[0]?.id;
+    const reservaIdClave = idsOrdenados[0] ?? filas[0]?.id;
     const conductorEur = centimosAEuros(reparto.conductorCents);
     const intentId = [...porIntent.keys()][0];
     if (conductorId && conductorEur >= 0.01) {
@@ -277,13 +278,14 @@ export async function aplicarCancelacionPagada(
         .eq("id", conductorId)
         .single();
 
+      const bancoListo =
+        Boolean(perfil?.stripe_connect_account_id) &&
+        Boolean(perfil?.stripe_connect_payouts_enabled) &&
+        Boolean(intentId) &&
+        Boolean(reservaIdClave);
+
       let transferido = false;
-      if (
-        perfil?.stripe_connect_account_id &&
-        perfil.stripe_connect_payouts_enabled &&
-        intentId &&
-        reservaId
-      ) {
+      if (bancoListo) {
         try {
           const {
             transferirAlConductor,
@@ -291,25 +293,29 @@ export async function aplicarCancelacionPagada(
             connectPayoutsActivos,
           } = await import("@/lib/stripe/connect");
           const account = await obtenerCuentaConnect(
-            perfil.stripe_connect_account_id
+            perfil!.stripe_connect_account_id!
           );
           if (connectPayoutsActivos(account)) {
             await transferirAlConductor({
               amountEur: conductorEur,
-              destinationAccountId: perfil.stripe_connect_account_id,
-              paymentIntentId: intentId,
-              reservaId,
-              idempotencyKey: `cancel-mitad-${reservaId}`,
+              destinationAccountId: perfil!.stripe_connect_account_id!,
+              paymentIntentId: intentId!,
+              reservaId: reservaIdClave!,
+              // Clave estable por cobro (no por filas[0] suelto) → no paga dos veces.
+              idempotencyKey: `cancel-mitad-${intentId}`,
             });
             transferido = true;
           }
         } catch (err) {
           console.error("[cancelar] transfer mitad conductor", err);
+          // Banco listo pero falló/timeout: NO sumar saldo (si el envío
+          // sí salió, pagaríamos dos veces). Misma clave = reintento seguro.
+          transferido = false;
         }
       }
 
-      if (!transferido) {
-        // Sin banco listo o falló el envío: queda en saldo (como antes).
+      if (!transferido && !bancoListo) {
+        // Sin banco: queda en saldo (como antes).
         const saldoActual = Number(perfil?.saldo_acumulado ?? 0);
         await admin
           .from("profiles")
