@@ -1,13 +1,12 @@
 "use client";
 
 import {
-  useCallback,
   useEffect,
   useRef,
   useState,
   type CSSProperties,
   type ReactNode,
-  type TouchEvent as ReactTouchEvent,
+  type RefObject,
 } from "react";
 
 type GuideStep = {
@@ -98,7 +97,7 @@ const ANDROID_STEPS: GuideStep[] = [
   },
 ];
 
-const DISMISS_DRAG_PX = 110;
+const DISMISS_DRAG_PX = 70;
 
 function useCardTop(open: boolean): number | null {
   const [top, setTop] = useState<number | null>(null);
@@ -133,11 +132,18 @@ function useCardTop(open: boolean): number | null {
   return top;
 }
 
-function useSwipeDownClose(open: boolean, onClose: () => void) {
-  const startY = useRef(0);
-  const dragging = useRef(false);
+function useSwipeDownClose(
+  open: boolean,
+  onClose: () => void,
+  boxRef: RefObject<HTMLDivElement | null>,
+) {
   const [offsetY, setOffsetY] = useState(0);
   const [closing, setClosing] = useState(false);
+  const startY = useRef(0);
+  const lastY = useRef(0);
+  const dragging = useRef(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) {
@@ -147,37 +153,61 @@ function useSwipeDownClose(open: boolean, onClose: () => void) {
     }
   }, [open]);
 
-  const onTouchStart = useCallback((e: ReactTouchEvent<HTMLDivElement>) => {
-    if (e.touches.length !== 1) return;
-    dragging.current = true;
-    startY.current = e.touches[0].clientY;
-    setClosing(false);
-  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const el = boxRef.current;
+    if (!el) return;
 
-  const onTouchMove = useCallback((e: ReactTouchEvent<HTMLDivElement>) => {
-    if (!dragging.current || e.touches.length !== 1) return;
-    const dy = e.touches[0].clientY - startY.current;
-    if (dy < 0) {
-      setOffsetY(0);
-      return;
+    function onStart(e: TouchEvent) {
+      if (e.touches.length !== 1) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("button")) return;
+      dragging.current = true;
+      startY.current = e.touches[0].clientY;
+      lastY.current = 0;
+      setClosing(false);
     }
-    setOffsetY(dy);
-  }, []);
 
-  const onTouchEnd = useCallback(() => {
-    if (!dragging.current) return;
-    dragging.current = false;
-    setOffsetY((current) => {
-      if (current >= DISMISS_DRAG_PX) {
-        setClosing(true);
-        window.setTimeout(() => onClose(), 180);
-        return Math.max(current, window.innerHeight);
+    function onMove(e: TouchEvent) {
+      if (!dragging.current || e.touches.length !== 1) return;
+      const dy = e.touches[0].clientY - startY.current;
+      if (dy <= 0) {
+        lastY.current = 0;
+        setOffsetY(0);
+        return;
       }
-      return 0;
-    });
-  }, [onClose]);
+      e.preventDefault();
+      lastY.current = dy;
+      setOffsetY(dy);
+    }
 
-  return { offsetY, closing, onTouchStart, onTouchMove, onTouchEnd };
+    function onEnd() {
+      if (!dragging.current) return;
+      dragging.current = false;
+      const dy = lastY.current;
+      if (dy >= DISMISS_DRAG_PX) {
+        setClosing(true);
+        setOffsetY(Math.max(dy, window.innerHeight));
+        window.setTimeout(() => onCloseRef.current(), 160);
+        return;
+      }
+      setOffsetY(0);
+    }
+
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchmove", onMove, { passive: false });
+    el.addEventListener("touchend", onEnd);
+    el.addEventListener("touchcancel", onEnd);
+
+    return () => {
+      el.removeEventListener("touchstart", onStart);
+      el.removeEventListener("touchmove", onMove);
+      el.removeEventListener("touchend", onEnd);
+      el.removeEventListener("touchcancel", onEnd);
+    };
+  }, [open, boxRef]);
+
+  return { offsetY, closing };
 }
 
 type GuideShellProps = {
@@ -198,8 +228,8 @@ function GuideShell({
   id,
 }: GuideShellProps) {
   const cardTop = useCardTop(open);
-  const { offsetY, closing, onTouchStart, onTouchMove, onTouchEnd } =
-    useSwipeDownClose(open, onClose);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const { offsetY, closing } = useSwipeDownClose(open, onClose, boxRef);
 
   if (!open) return null;
 
@@ -207,26 +237,19 @@ function GuideShell({
     ...(cardTop == null
       ? {}
       : ({ ["--ts-pwa-card-top"]: `${cardTop}px` } as CSSProperties)),
-    transform: offsetY > 0 || closing ? `translateY(${offsetY}px)` : undefined,
-    transition: closing
-      ? "transform 0.18s ease-out"
-      : offsetY === 0
-        ? "transform 0.18s ease-out"
-        : "none",
+    transform: `translateY(${offsetY}px)`,
+    transition: closing || offsetY === 0 ? "transform 0.16s ease-out" : "none",
   };
 
   return (
     <div id={id} className="ts-pwa-ios-guide">
       <div
+        ref={boxRef}
         className="ts-pwa-ios-box"
         role="dialog"
         aria-modal="true"
         aria-label={label}
         style={boxStyle}
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
-        onTouchCancel={onTouchEnd}
       >
         <div className="ts-pwa-drag" aria-hidden>
           <span className="ts-pwa-drag-bar" />
