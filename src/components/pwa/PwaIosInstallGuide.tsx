@@ -311,7 +311,7 @@ export function PwaGenericInstallGuide({
       id="ts-pwa-generic-guide"
       open={open}
       onClose={onClose}
-      title="Cómo poner el icono en el móvil"
+      title="PON EL ICONO DE ESTA APP EN TU MOVIL"
       steps={ANDROID_STEPS}
       label="Instrucciones para instalar la aplicación"
     />
