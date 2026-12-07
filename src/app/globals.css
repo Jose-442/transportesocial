@@ -128,6 +128,11 @@ input[type="number"]::-webkit-outer-spin-button {
 .ts-pwa-banner.ts-push-banner {
   z-index: 110;
   bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+  background: #b45309;
+}
+
+.ts-pwa-banner.ts-push-banner .ts-pwa-btn {
+  color: #b45309;
 }
 
 /* Avisos push: solo móvil (en PC no debe verse) */

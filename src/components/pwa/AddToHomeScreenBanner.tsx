@@ -7,6 +7,7 @@ import {
   PwaGenericInstallGuide,
   PwaIosInstallGuide,
 } from "@/components/pwa/PwaIosInstallGuide";
+import { TS_OPEN_INSTALL_GUIDE } from "@/components/notifications/PushEnableBanner";
 
 const DISMISS_KEY = "ts_pwa_banner_dismiss_v3";
 const LEGACY_DISMISS_KEYS = [
@@ -110,17 +111,47 @@ export function AddToHomeScreenBanner() {
   const [installPrompt, setInstallPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
 
+  const closeGuidesOnly = useCallback(() => {
+    setIosGuideOpen(false);
+    setGenericGuideOpen(false);
+  }, []);
+
+  const openInstallGuide = useCallback(() => {
+    const next = detectPlatform();
+    setPlatform(next);
+    if (next === "android" && installPrompt) {
+      void (async () => {
+        await installPrompt.prompt();
+        const choice = await installPrompt.userChoice;
+        setInstallPrompt(null);
+        if (choice.outcome === "accepted") {
+          try {
+            localStorage.setItem(DISMISS_KEY, String(Date.now()));
+          } catch {
+            /* ignore */
+          }
+          setVisible(false);
+        }
+      })();
+      return;
+    }
+    if (next === "ios" || isIOS()) {
+      setGenericGuideOpen(false);
+      setIosGuideOpen(true);
+      return;
+    }
+    setIosGuideOpen(false);
+    setGenericGuideOpen(true);
+  }, [installPrompt]);
+
   const refreshVisibility = useCallback(() => {
     const nextPlatform = detectPlatform();
     setPlatform(nextPlatform);
     const show = canShowBanner();
     setVisible(show);
     if (!show) {
-      setIosGuideOpen(false);
-      setGenericGuideOpen(false);
       return;
     }
-    // En iPhone el recuadro grande tiene que salir solo (Chrome, Edge o Safari).
     if (nextPlatform === "ios") {
       setGenericGuideOpen(false);
       setIosGuideOpen(true);
@@ -159,16 +190,22 @@ export function AddToHomeScreenBanner() {
       }
     }
 
+    function onOpenGuide() {
+      openInstallGuide();
+    }
+
     window.addEventListener("resize", onResize);
     window.addEventListener("appinstalled", onAppInstalled);
     window.addEventListener("storage", onStorage);
+    window.addEventListener(TS_OPEN_INSTALL_GUIDE, onOpenGuide);
 
     return () => {
       window.removeEventListener("resize", onResize);
       window.removeEventListener("appinstalled", onAppInstalled);
       window.removeEventListener("storage", onStorage);
+      window.removeEventListener(TS_OPEN_INSTALL_GUIDE, onOpenGuide);
     };
-  }, [dismiss, refreshVisibility]);
+  }, [dismiss, openInstallGuide, refreshVisibility]);
 
   useEffect(() => {
     function onBeforeInstallPrompt(event: Event) {
@@ -184,67 +221,52 @@ export function AddToHomeScreenBanner() {
   }, []);
 
   async function handleInstallClick() {
-    if (platform === "android" && installPrompt) {
-      await installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      setInstallPrompt(null);
-      if (choice.outcome === "accepted") {
-        dismiss();
-      }
-      return;
-    }
-    if (isIOS()) {
-      setGenericGuideOpen(false);
-      setIosGuideOpen(true);
-      return;
-    }
-    setIosGuideOpen(false);
-    setGenericGuideOpen(true);
+    openInstallGuide();
   }
-
-  if (!visible) return null;
 
   return (
     <>
-      <aside
-        aria-label={`Instalar aplicación ${APP_NAME}`}
-        className={["ts-pwa-banner", closing ? "ts-pwa-banner--out" : ""].join(
-          " ",
-        )}
-      >
-        {showIcon && (
-          <img
-            className="ts-pwa-ico"
-            src={BRAND.pwaIcon}
-            alt=""
-            width={44}
-            height={44}
-            loading="lazy"
-            onError={() => setShowIcon(false)}
-          />
-        )}
-        <div className="ts-pwa-txt">
-          <strong>{APP_NAME}</strong>
-          <span>Instala la app</span>
-        </div>
-        <button
-          type="button"
-          className="ts-pwa-btn"
-          onClick={handleInstallClick}
+      {visible && (
+        <aside
+          aria-label={`Instalar aplicación ${APP_NAME}`}
+          className={["ts-pwa-banner", closing ? "ts-pwa-banner--out" : ""].join(
+            " ",
+          )}
         >
-          Instalar App
-        </button>
-        <button
-          type="button"
-          className="ts-pwa-close"
-          onClick={dismiss}
-          aria-label="Cerrar"
-        >
-          &times;
-        </button>
-      </aside>
-      <PwaIosInstallGuide open={iosGuideOpen} onClose={dismiss} />
-      <PwaGenericInstallGuide open={genericGuideOpen} onClose={dismiss} />
+          {showIcon && (
+            <img
+              className="ts-pwa-ico"
+              src={BRAND.pwaIcon}
+              alt=""
+              width={44}
+              height={44}
+              loading="lazy"
+              onError={() => setShowIcon(false)}
+            />
+          )}
+          <div className="ts-pwa-txt">
+            <strong>{APP_NAME}</strong>
+            <span>Instala la app</span>
+          </div>
+          <button
+            type="button"
+            className="ts-pwa-btn"
+            onClick={() => void handleInstallClick()}
+          >
+            Instalar App
+          </button>
+          <button
+            type="button"
+            className="ts-pwa-close"
+            onClick={dismiss}
+            aria-label="Cerrar"
+          >
+            &times;
+          </button>
+        </aside>
+      )}
+      <PwaIosInstallGuide open={iosGuideOpen} onClose={closeGuidesOnly} />
+      <PwaGenericInstallGuide open={genericGuideOpen} onClose={closeGuidesOnly} />
     </>
   );
 }

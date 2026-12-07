@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { APP_NAME } from "@/lib/constants";
 import {
   isIOSDevice,
@@ -11,9 +12,14 @@ import {
   subscribeUserToPush,
 } from "@/lib/push/browser";
 
-const DISMISS_KEY = "ts_push_banner_dismiss_v2";
-const LEGACY_DISMISS_KEYS = ["ts_push_banner_dismiss_v1"] as const;
+const DISMISS_KEY = "ts_push_banner_dismiss_v3";
+const LEGACY_DISMISS_KEYS = [
+  "ts_push_banner_dismiss_v1",
+  "ts_push_banner_dismiss_v2",
+] as const;
 const DISMISS_MS = 7 * 86400000;
+
+export const TS_OPEN_INSTALL_GUIDE = "ts-open-install-guide";
 
 function clearLegacyDismiss(): void {
   try {
@@ -35,23 +41,26 @@ function isDismissed(): boolean {
   }
 }
 
-async function needsPushOptIn(): Promise<boolean> {
-  if (!isPushApiSupported()) return false;
-  if (typeof Notification === "undefined") return false;
-  if (Notification.permission === "denied") return false;
-  if (Notification.permission === "default") return true;
+type Modo =
+  | "oculto"
+  | "entrar"
+  | "instalar"
+  | "activar"
+  | "bloqueado";
+
+async function hasPushSubscription(): Promise<boolean> {
   try {
     await registerPushServiceWorker();
     const registration = await navigator.serviceWorker.ready;
     const sub = await registration.pushManager.getSubscription();
-    return !sub;
+    return !!sub;
   } catch {
-    return Notification.permission === "default";
+    return false;
   }
 }
 
 export function PushEnableBanner({ userId }: { userId: string | null }) {
-  const [visible, setVisible] = useState(false);
+  const [modo, setModo] = useState<Modo>("oculto");
   const [closing, setClosing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,40 +75,54 @@ export function PushEnableBanner({ userId }: { userId: string | null }) {
     }
     setClosing(true);
     window.setTimeout(() => {
-      setVisible(false);
+      setModo("oculto");
       setClosing(false);
     }, 280);
   }, []);
 
   const refresh = useCallback(async () => {
-    if (!userId) {
-      setVisible(false);
-      return;
-    }
     if (!isMobileBrowser()) {
-      setVisible(false);
-      return;
-    }
-    if (isIOSDevice() && !isStandaloneDisplay()) {
-      setVisible(false);
-      return;
-    }
-    if (!isPushApiSupported()) {
-      setVisible(false);
+      setModo("oculto");
       return;
     }
     if (isDismissed()) {
-      setVisible(false);
+      setModo("oculto");
       return;
     }
-    const needs = await needsPushOptIn();
-    setVisible(needs);
+
+    if (!userId) {
+      setModo("entrar");
+      return;
+    }
+
+    if (isIOSDevice() && !isStandaloneDisplay()) {
+      setModo("instalar");
+      return;
+    }
+
+    if (!isPushApiSupported()) {
+      setModo("oculto");
+      return;
+    }
+
+    if (typeof Notification !== "undefined" && Notification.permission === "denied") {
+      setModo("bloqueado");
+      return;
+    }
+
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      const sub = await hasPushSubscription();
+      setModo(sub ? "oculto" : "activar");
+      return;
+    }
+
+    setModo("activar");
   }, [userId]);
 
   useEffect(() => {
     void refresh();
-    const t1 = window.setTimeout(() => void refresh(), 800);
-    const t2 = window.setTimeout(() => void refresh(), 2500);
+    const t1 = window.setTimeout(() => void refresh(), 600);
+    const t2 = window.setTimeout(() => void refresh(), 2000);
 
     function onShow() {
       void refresh();
@@ -134,7 +157,21 @@ export function PushEnableBanner({ userId }: { userId: string | null }) {
     }
   }
 
-  if (!visible) return null;
+  function onInstalar() {
+    window.dispatchEvent(new Event(TS_OPEN_INSTALL_GUIDE));
+  }
+
+  if (modo === "oculto") return null;
+
+  const texto =
+    error ??
+    (modo === "entrar"
+      ? "Entra en tu cuenta para activar los avisos del móvil."
+      : modo === "instalar"
+        ? "En iPhone, pon el icono en la pantalla de inicio para poder activar los avisos."
+        : modo === "bloqueado"
+          ? "Los avisos están bloqueados en el móvil. Actívalos en Ajustes."
+          : "Entérate de reservas y mensajes aunque no tengas la App abierta.");
 
   return (
     <aside
@@ -145,19 +182,28 @@ export function PushEnableBanner({ userId }: { userId: string | null }) {
     >
       <div className="ts-pwa-txt">
         <strong>Avisos en el móvil</strong>
-        <span>
-          {error ??
-            "Entérate de reservas y mensajes aunque no tengas la App abierta."}
-        </span>
+        <span>{texto}</span>
       </div>
-      <button
-        type="button"
-        className="ts-pwa-btn"
-        disabled={busy}
-        onClick={() => void onEnable()}
-      >
-        {busy ? "Activando…" : "Activar"}
-      </button>
+      {modo === "entrar" && (
+        <Link href="/login?redirect=/" className="ts-pwa-btn">
+          Entrar
+        </Link>
+      )}
+      {modo === "instalar" && (
+        <button type="button" className="ts-pwa-btn" onClick={onInstalar}>
+          Cómo
+        </button>
+      )}
+      {modo === "activar" && (
+        <button
+          type="button"
+          className="ts-pwa-btn"
+          disabled={busy}
+          onClick={() => void onEnable()}
+        >
+          {busy ? "Activando…" : "Activar"}
+        </button>
+      )}
       <button
         type="button"
         className="ts-pwa-close"
