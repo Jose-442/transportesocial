@@ -170,7 +170,7 @@ input[type="number"]::-webkit-outer-spin-button {
   color: #fff;
   border: 0;
   border-radius: 16px 16px 0 0;
-  padding: 18px
+  padding: 10px
     calc(18px + env(safe-area-inset-right, 0px))
     calc(16px + env(safe-area-inset-bottom, 0px))
     calc(18px + env(safe-area-inset-left, 0px));
@@ -182,6 +182,23 @@ input[type="number"]::-webkit-outer-spin-button {
   flex-direction: column;
   justify-content: space-between;
   box-sizing: border-box;
+  touch-action: none;
+  will-change: transform;
+}
+
+.ts-pwa-ios-guide .ts-pwa-drag {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 4px 0 10px;
+  flex-shrink: 0;
+}
+
+.ts-pwa-ios-guide .ts-pwa-drag-bar {
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
 }
 
 .ts-pwa-ios-guide .ts-pwa-ios-title {

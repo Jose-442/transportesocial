@@ -1,10 +1,13 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
+  useRef,
   useState,
   type CSSProperties,
   type ReactNode,
+  type TouchEvent as ReactTouchEvent,
 } from "react";
 
 type GuideStep = {
@@ -95,6 +98,8 @@ const ANDROID_STEPS: GuideStep[] = [
   },
 ];
 
+const DISMISS_DRAG_PX = 110;
+
 function useCardTop(open: boolean): number | null {
   const [top, setTop] = useState<number | null>(null);
 
@@ -128,46 +133,105 @@ function useCardTop(open: boolean): number | null {
   return top;
 }
 
-type PwaIosInstallGuideProps = {
-  open: boolean;
-  onClose: () => void;
-};
-
-export function PwaIosInstallGuide({ open, onClose }: PwaIosInstallGuideProps) {
-  const cardTop = useCardTop(open);
-  const [inSafari, setInSafari] = useState(false);
+function useSwipeDownClose(open: boolean, onClose: () => void) {
+  const startY = useRef(0);
+  const dragging = useRef(false);
+  const [offsetY, setOffsetY] = useState(0);
+  const [closing, setClosing] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
-    setInSafari(isSafariOnIos());
+    if (!open) {
+      setOffsetY(0);
+      setClosing(false);
+      dragging.current = false;
+    }
   }, [open]);
+
+  const onTouchStart = useCallback((e: ReactTouchEvent<HTMLDivElement>) => {
+    if (e.touches.length !== 1) return;
+    dragging.current = true;
+    startY.current = e.touches[0].clientY;
+    setClosing(false);
+  }, []);
+
+  const onTouchMove = useCallback((e: ReactTouchEvent<HTMLDivElement>) => {
+    if (!dragging.current || e.touches.length !== 1) return;
+    const dy = e.touches[0].clientY - startY.current;
+    if (dy < 0) {
+      setOffsetY(0);
+      return;
+    }
+    setOffsetY(dy);
+  }, []);
+
+  const onTouchEnd = useCallback(() => {
+    if (!dragging.current) return;
+    dragging.current = false;
+    setOffsetY((current) => {
+      if (current >= DISMISS_DRAG_PX) {
+        setClosing(true);
+        window.setTimeout(() => onClose(), 180);
+        return Math.max(current, window.innerHeight);
+      }
+      return 0;
+    });
+  }, [onClose]);
+
+  return { offsetY, closing, onTouchStart, onTouchMove, onTouchEnd };
+}
+
+type GuideShellProps = {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  steps: GuideStep[];
+  label: string;
+  id: string;
+};
+
+function GuideShell({
+  open,
+  onClose,
+  title,
+  steps,
+  label,
+  id,
+}: GuideShellProps) {
+  const cardTop = useCardTop(open);
+  const { offsetY, closing, onTouchStart, onTouchMove, onTouchEnd } =
+    useSwipeDownClose(open, onClose);
 
   if (!open) return null;
 
-  const steps = inSafari
-    ? IOS_STEPS_INSTALL
-    : [...IOS_STEPS_OPEN_SAFARI, ...IOS_STEPS_INSTALL];
+  const boxStyle: CSSProperties = {
+    ...(cardTop == null
+      ? {}
+      : ({ ["--ts-pwa-card-top"]: `${cardTop}px` } as CSSProperties)),
+    transform: offsetY > 0 || closing ? `translateY(${offsetY}px)` : undefined,
+    transition: closing
+      ? "transform 0.18s ease-out"
+      : offsetY === 0
+        ? "transform 0.18s ease-out"
+        : "none",
+  };
 
   return (
-    <div
-      id="ts-pwa-ios-guide"
-      className="ts-pwa-ios-guide"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
+    <div id={id} className="ts-pwa-ios-guide">
       <div
         className="ts-pwa-ios-box"
         role="dialog"
         aria-modal="true"
-        aria-label="Instrucciones para instalar en iPhone"
-        style={
-          cardTop == null
-            ? undefined
-            : ({ ["--ts-pwa-card-top"]: `${cardTop}px` } as CSSProperties)
-        }
+        aria-label={label}
+        style={boxStyle}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={onTouchEnd}
       >
-        <p className="ts-pwa-ios-title">PON EL ICONO DE ESTA APP EN TU IPHONE</p>
+        <div className="ts-pwa-drag" aria-hidden>
+          <span className="ts-pwa-drag-bar" />
+        </div>
+        <p className="ts-pwa-ios-title">{title}</p>
         <ol className="ts-pwa-ios-steps">
           {steps.map((step) => (
             <li key={step.key}>{step.content}</li>
@@ -181,6 +245,35 @@ export function PwaIosInstallGuide({ open, onClose }: PwaIosInstallGuideProps) {
   );
 }
 
+type PwaIosInstallGuideProps = {
+  open: boolean;
+  onClose: () => void;
+};
+
+export function PwaIosInstallGuide({ open, onClose }: PwaIosInstallGuideProps) {
+  const [inSafari, setInSafari] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setInSafari(isSafariOnIos());
+  }, [open]);
+
+  const steps = inSafari
+    ? IOS_STEPS_INSTALL
+    : [...IOS_STEPS_OPEN_SAFARI, ...IOS_STEPS_INSTALL];
+
+  return (
+    <GuideShell
+      id="ts-pwa-ios-guide"
+      open={open}
+      onClose={onClose}
+      title="PON EL ICONO DE ESTA APP EN TU IPHONE"
+      steps={steps}
+      label="Instrucciones para instalar en iPhone"
+    />
+  );
+}
+
 type PwaGenericInstallGuideProps = {
   open: boolean;
   onClose: () => void;
@@ -190,39 +283,14 @@ export function PwaGenericInstallGuide({
   open,
   onClose,
 }: PwaGenericInstallGuideProps) {
-  const cardTop = useCardTop(open);
-
-  if (!open) return null;
-
   return (
-    <div
+    <GuideShell
       id="ts-pwa-generic-guide"
-      className="ts-pwa-ios-guide"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        className="ts-pwa-ios-box"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Instrucciones para instalar la aplicación"
-        style={
-          cardTop == null
-            ? undefined
-            : ({ ["--ts-pwa-card-top"]: `${cardTop}px` } as CSSProperties)
-        }
-      >
-        <p className="ts-pwa-ios-title">Cómo poner el icono en el móvil</p>
-        <ol className="ts-pwa-ios-steps">
-          {ANDROID_STEPS.map((step) => (
-            <li key={step.key}>{step.content}</li>
-          ))}
-        </ol>
-        <button type="button" className="ts-pwa-ios-ok" onClick={onClose}>
-          AHORA NO
-        </button>
-      </div>
-    </div>
+      open={open}
+      onClose={onClose}
+      title="Cómo poner el icono en el móvil"
+      steps={ANDROID_STEPS}
+      label="Instrucciones para instalar la aplicación"
+    />
   );
 }
