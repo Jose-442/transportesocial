@@ -8,8 +8,12 @@ import {
   PwaIosInstallGuide,
 } from "@/components/pwa/PwaIosInstallGuide";
 
-const DISMISS_KEY = "ts_pwa_banner_dismiss_v2";
-const LEGACY_DISMISS_KEYS = ["ts_pwa_banner_dismiss", "ts_a2hs_dismissed"] as const;
+const DISMISS_KEY = "ts_pwa_banner_dismiss_v3";
+const LEGACY_DISMISS_KEYS = [
+  "ts_pwa_banner_dismiss",
+  "ts_pwa_banner_dismiss_v2",
+  "ts_a2hs_dismissed",
+] as const;
 const DISMISS_MS = 15 * 86400000;
 
 type Platform = "ios" | "android";
@@ -107,12 +111,19 @@ export function AddToHomeScreenBanner() {
     useState<BeforeInstallPromptEvent | null>(null);
 
   const refreshVisibility = useCallback(() => {
-    setPlatform(detectPlatform());
+    const nextPlatform = detectPlatform();
+    setPlatform(nextPlatform);
     const show = canShowBanner();
     setVisible(show);
     if (!show) {
       setIosGuideOpen(false);
       setGenericGuideOpen(false);
+      return;
+    }
+    // En iPhone el recuadro grande tiene que salir solo (Chrome, Edge o Safari).
+    if (nextPlatform === "ios") {
+      setGenericGuideOpen(false);
+      setIosGuideOpen(true);
     }
   }, []);
 
