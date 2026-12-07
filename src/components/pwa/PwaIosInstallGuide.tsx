@@ -33,7 +33,7 @@ function ShareIcon({ className }: { className?: string }) {
   );
 }
 
-const IOS_STEPS: GuideStep[] = [
+const IOS_STEPS_OPEN_SAFARI: GuideStep[] = [
   {
     key: "safari",
     content: "Abre Safari (la brújula azul).",
@@ -42,6 +42,9 @@ const IOS_STEPS: GuideStep[] = [
     key: "url",
     content: "Entra en transportesocial.es",
   },
+];
+
+const IOS_STEPS_INSTALL: GuideStep[] = [
   {
     key: "share",
     content: (
@@ -60,6 +63,18 @@ const IOS_STEPS: GuideStep[] = [
       "Si no sale esa opción: baja al final → «Editar acciones» → en Otras acciones pulsa el + de «Añadir a pantalla de inicio» → OK → vuelve a Compartir.",
   },
 ];
+
+/** Safari real en iPhone (no Chrome/Edge/Firefox). */
+function isSafariOnIos(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  const ios =
+    /iPhone|iPad|iPod/i.test(ua) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!ios) return false;
+  if (/CriOS|EdgiOS|FxiOS|OPiOS|OPT\//i.test(ua)) return false;
+  return true;
+}
 
 const ANDROID_STEPS: GuideStep[] = [
   {
@@ -120,8 +135,18 @@ type PwaIosInstallGuideProps = {
 
 export function PwaIosInstallGuide({ open, onClose }: PwaIosInstallGuideProps) {
   const cardTop = useCardTop(open);
+  const [inSafari, setInSafari] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setInSafari(isSafariOnIos());
+  }, [open]);
 
   if (!open) return null;
+
+  const steps = inSafari
+    ? IOS_STEPS_INSTALL
+    : [...IOS_STEPS_OPEN_SAFARI, ...IOS_STEPS_INSTALL];
 
   return (
     <div
@@ -144,7 +169,7 @@ export function PwaIosInstallGuide({ open, onClose }: PwaIosInstallGuideProps) {
       >
         <p className="ts-pwa-ios-title">PON EL ICONO DE ESTA APP EN TU IPHONE</p>
         <ol className="ts-pwa-ios-steps">
-          {IOS_STEPS.map((step) => (
+          {steps.map((step) => (
             <li key={step.key}>{step.content}</li>
           ))}
         </ol>
