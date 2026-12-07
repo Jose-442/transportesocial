@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseErrorMessage } from "@/lib/supabase/errors";
-import { calcComision } from "@/lib/pricing";
 import { rutaOfreceBulto } from "@/lib/espacio-opciones";
 import { crearNotificacion } from "@/lib/reservas/notify";
 import { plazoReclamacionDesdeLlegada } from "@/lib/reservas/timing";
@@ -18,6 +17,7 @@ import { horaDeAnuncio, separarHoraOculta } from "@/lib/bulto-hora";
 import { combineDateAndTime } from "@/lib/datetime-form";
 import { esReservaDePlazas } from "@/lib/reservas/labels";
 import { ESTADOS_RESERVA_OCUPAN, sincronizarOcupacionRuta } from "@/lib/capacidad/ocupacion";
+import { salidaYaPasada } from "@/lib/cuenta/salida-pasada";
 import {
   cabeRebaja,
   faltaColumnaRebaja,
@@ -190,6 +190,14 @@ export async function solicitarReservaRuta(formData: FormData) {
     return { error: "Este viaje ya no está disponible." };
   }
 
+  if (
+    salidaYaPasada(
+      String(ruta.fecha_llegada_prevista || ruta.fecha_salida || "")
+    )
+  ) {
+    return { error: "Este viaje ya ha salido. No se puede reservar." };
+  }
+
   if (!rutaOfreceBulto(ruta.espacio_disponible)) {
     return { error: "Este viaje no ofrece espacio para bultos." };
   }
@@ -201,48 +209,45 @@ export async function solicitarReservaRuta(formData: FormData) {
   const faltaBanco = await errorSiConductorNoPuedeRecibirReservas(ruta.user_id);
   if (faltaBanco) return { error: faltaBanco };
 
-  const { data: activa } = await supabase
-    .from("reservas")
-    .select("id")
-    .eq("ruta_conductor_id", rutaId)
-    .eq("tipo", "ruta_directa")
-    .in("estado", [
-      "pendiente_pago",
-      "pendiente_aprobacion",
-      "confirmada",
-      "pagado_escrow",
-      "en_transito",
-      "entregado",
-      "disputa",
-    ])
-    .maybeSingle();
-
-  if (activa) {
-    return { error: "Este viaje ya tiene una reserva activa." };
-  }
-
   const faltaIdentidad = await errorSiFaltaIdentidadParaPagar(supabase, user.id);
   if (faltaIdentidad) return { error: faltaIdentidad };
 
-  const precioNeto = Number(ruta.precio_neto);
-  const precioTotal = Number(ruta.precio_publicado);
   const porte = await leerDeclaracionPorteReserva(supabase, user.id, formData);
   if ("error" in porte) return { error: porte.error };
 
-  const { data: reserva, error } = await supabase
+  const bultoDescripcion = textoDescripcionBulto(descripcion);
+  const { data: reservaIdRaw, error } = await supabase.rpc(
+    "reservar_bulto_ruta_atomica",
+    {
+      p_ruta_id: rutaId,
+      p_cliente_id: user.id,
+      p_bulto_descripcion: bultoDescripcion,
+      p_bulto_medidas: medidas || null,
+      p_es_tramo: false,
+      p_tramo_origen: null,
+      p_tramo_destino: null,
+      p_pide_rebaja: false,
+    }
+  );
+
+  if (error || !reservaIdRaw) {
+    const msg = error?.message ?? "";
+    if (/ya tiene una reserva|ya ha salido|ya no está disponible|propio viaje/i.test(msg)) {
+      return { error: msg.replace(/^.*?:\s*/, "") || msg };
+    }
+    if (/Could not find the function|reservar_bulto_ruta_atomica/i.test(msg)) {
+      return {
+        error:
+          "Falta aplicar el SQL 085 en Supabase (reservar bulto). Sin eso no se puede reservar con seguridad.",
+      };
+    }
+    return { error: supabaseErrorMessage(error) };
+  }
+
+  const reserva = { id: String(reservaIdRaw) };
+  await supabase
     .from("reservas")
-    .insert({
-      tipo: "ruta_directa",
-      ruta_conductor_id: rutaId,
-      transportista_id: ruta.user_id,
-      cliente_id: user.id,
-      precio_neto: precioNeto,
-      precio_total: precioTotal,
-      comision_plataforma: calcComision(precioNeto),
-      estado: "pendiente_pago",
-      fecha_llegada_prevista: ruta.fecha_llegada_prevista,
-      bulto_descripcion: textoDescripcionBulto(descripcion),
-      bulto_medidas: medidas || null,
+    .update({
       ...porte,
       ...datosCaeAlCrearReserva({
         origen: ruta.origen,
@@ -251,12 +256,7 @@ export async function solicitarReservaRuta(formData: FormData) {
         numPasajeros: 0,
       }),
     })
-    .select("id")
-    .single();
-
-  if (error || !reserva) {
-    return { error: supabaseErrorMessage(error) };
-  }
+    .eq("id", reserva.id);
 
   const checkout = await createTripCheckoutSession(reserva.id);
   if (!checkout.ok) {
@@ -295,6 +295,14 @@ export async function solicitarReservaViaje(formData: FormData) {
     return { error: "Este viaje ya no está disponible." };
   }
 
+  if (
+    salidaYaPasada(
+      String(ruta.fecha_llegada_prevista || ruta.fecha_salida || "")
+    )
+  ) {
+    return { error: "Este viaje ya ha salido. No se puede reservar." };
+  }
+
   if (ruta.user_id === user.id) {
     return { error: "No puedes reservar tu propio viaje." };
   }
@@ -322,68 +330,57 @@ export async function solicitarReservaViaje(formData: FormData) {
   if (faltaIdentidad) return { error: faltaIdentidad };
 
   let reservaPrincipalId: string | null = null;
+  let bultoCreadoEnEstaPeticion = false;
 
   if (conBulto) {
-    const { data: activa } = await supabase
-      .from("reservas")
-      .select("id, cliente_id, estado")
-      .eq("ruta_conductor_id", rutaId)
-      .eq("tipo", "ruta_directa")
-      .in("estado", [
-        "pendiente_pago",
-        "pendiente_aprobacion",
-        "confirmada",
-        "pagado_escrow",
-        "en_transito",
-        "entregado",
-        "disputa",
-      ])
-      .maybeSingle();
-
-    if (
-      activa &&
-      activa.cliente_id === user.id &&
-      activa.estado === "pendiente_pago"
-    ) {
-      reservaPrincipalId = activa.id;
-    } else if (activa) {
-      return { error: "Este viaje ya tiene una reserva de bulto activa." };
-    }
-
-    if (!reservaPrincipalId) {
-    const porte = await leerDeclaracionPorteReserva(supabase, user.id, formData);
-    if ("error" in porte) return { error: porte.error };
-
     if (pideRebajaForm && !cabeRebaja(ruta.fecha_llegada_prevista)) {
       return {
         error: "La rebaja solo se puede solicitar hasta 48 horas antes del viaje.",
       };
     }
 
-    const precioNeto = Number(ruta.precio_neto);
-    const precioTotal = Number(ruta.precio_publicado);
-    const { data: reserva, error } = await supabase
+    const porte = await leerDeclaracionPorteReserva(supabase, user.id, formData);
+    if ("error" in porte) return { error: porte.error };
+
+    const { data: reservaIdRaw, error } = await supabase.rpc(
+      "reservar_bulto_ruta_atomica",
+      {
+        p_ruta_id: rutaId,
+        p_cliente_id: user.id,
+        p_bulto_descripcion: textoDescripcionBulto(descripcion),
+        p_bulto_medidas: medidas || null,
+        p_es_tramo: Boolean(esTramo),
+        p_tramo_origen: tramo.tramo_origen ?? null,
+        p_tramo_destino: tramo.tramo_destino ?? null,
+        p_pide_rebaja: Boolean(pideRebajaForm),
+      }
+    );
+
+    if (error || !reservaIdRaw) {
+      const msg = error?.message ?? "";
+      if (faltaColumnaRebaja(msg)) {
+        return {
+          error:
+            "La rebaja todavía no se puede pedir. Reserva otra vez sin marcarla.",
+        };
+      }
+      if (/ya tiene una reserva|ya ha salido|ya no está disponible|propio viaje/i.test(msg)) {
+        return { error: msg.replace(/^.*?:\s*/, "") || msg };
+      }
+      if (/Could not find the function|reservar_bulto_ruta_atomica/i.test(msg)) {
+        return {
+          error:
+            "Falta aplicar el SQL 085 en Supabase (reservar bulto). Sin eso no se puede reservar con seguridad.",
+        };
+      }
+      return { error: supabaseErrorMessage(error) };
+    }
+
+    reservaPrincipalId = String(reservaIdRaw);
+    bultoCreadoEnEstaPeticion = true;
+    await supabase
       .from("reservas")
-      .insert({
-        tipo: "ruta_directa",
-        ruta_conductor_id: rutaId,
-        transportista_id: ruta.user_id,
-        cliente_id: user.id,
-        precio_neto: precioNeto,
-        precio_total: precioTotal,
-        comision_plataforma: calcComision(precioNeto),
-        estado: "pendiente_pago",
-        fecha_llegada_prevista: ruta.fecha_llegada_prevista,
-        bulto_descripcion: textoDescripcionBulto(descripcion),
-        bulto_medidas: medidas || null,
-        ...(pideRebajaForm ? { pide_rebaja: true } : {}),
-        ...(esTramo ? { es_tramo: true } : {}),
-        ...(tramo.tramo_origen
-          ? {
-              tramo_origen: tramo.tramo_origen,
-              tramo_destino: tramo.tramo_destino,
-            }
-          : {}),
+      .update({
         ...porte,
         ...datosCaeAlCrearReserva({
           origen: ruta.origen,
@@ -392,20 +389,7 @@ export async function solicitarReservaViaje(formData: FormData) {
           numPasajeros: 0,
         }),
       })
-      .select("id")
-      .single();
-
-    if (error || !reserva) {
-      if (error && faltaColumnaRebaja(error.message)) {
-        return {
-          error:
-            "La rebaja todavía no se puede pedir. Reserva otra vez sin marcarla.",
-        };
-      }
-      return { error: supabaseErrorMessage(error) };
-    }
-    reservaPrincipalId = reserva.id;
-    }
+      .eq("id", reservaPrincipalId);
   }
 
   if (cantidadPlazas >= 1) {
@@ -420,7 +404,20 @@ export async function solicitarReservaViaje(formData: FormData) {
     if (!conBulto && pideRebajaForm) plazaForm.set("pide_rebaja", "1");
     const plaza = await solicitarReservaCapacidadSinCheckout(plazaForm);
     if ("error" in plaza) {
-      return { error: plaza.error, reservaId: reservaPrincipalId ?? undefined };
+      // No dejar el bulto pillando el viaje si la plaza falló.
+      if (bultoCreadoEnEstaPeticion && reservaPrincipalId) {
+        await supabase
+          .from("reservas")
+          .update({
+            estado: "cancelado",
+            motivo_cancelacion:
+              "No se pudo completar la reserva de plazas. El bulto se ha anulado.",
+          })
+          .eq("id", reservaPrincipalId)
+          .eq("estado", "pendiente_pago");
+        await sincronizarOcupacionRuta(supabase, rutaId);
+      }
+      return { error: plaza.error };
     }
     if (!reservaPrincipalId) {
       reservaPrincipalId = plaza.reservaId;
@@ -906,7 +903,9 @@ export async function solicitarReservaCapacidad(
 
   const { data: rutaRow } = await supabase
     .from("rutas_conductores")
-    .select("id, user_id, estado, fecha_llegada_prevista, origen, destino")
+    .select(
+      "id, user_id, estado, fecha_salida, fecha_llegada_prevista, origen, destino"
+    )
     .eq("id", oferta.ruta_conductor_id)
     .single();
 
@@ -918,6 +917,14 @@ export async function solicitarReservaCapacidad(
 
   if (ruta.estado !== "activa" && ruta.estado !== "reservada") {
     return { error: "Este viaje no acepta reservas extra ahora." };
+  }
+
+  if (
+    salidaYaPasada(
+      String(ruta.fecha_llegada_prevista || ruta.fecha_salida || "")
+    )
+  ) {
+    return { error: "Este viaje ya ha salido. No se puede reservar." };
   }
 
   if (oferta.tipo === "bulto" && ruta.estado !== "reservada") {

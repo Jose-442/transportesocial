@@ -537,6 +537,42 @@ async function avisarReservaRuta(
   admin: AdminClient,
   r: Reserva
 ): Promise<{ error?: string }> {
+  // Sobreventa bulto principal: otra ruta_directa activa llegó antes.
+  if (r.ruta_conductor_id && r.tipo === "ruta_directa") {
+    const { data: otras } = await admin
+      .from("reservas")
+      .select("id, created_at")
+      .eq("ruta_conductor_id", r.ruta_conductor_id)
+      .eq("tipo", "ruta_directa")
+      .in("estado", ESTADOS_RESERVA_OCUPAN)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true });
+    const primera = ((otras as { id: string }[]) ?? [])[0];
+    if (primera && primera.id !== r.id) {
+      console.error("[sobreventa-bulto]", r.id, "gana", primera.id);
+      try {
+        await reembolsarReserva(
+          admin,
+          r.id,
+          "Ese bulto ya no estaba libre. Reembolso automático."
+        );
+      } catch (err) {
+        console.error("[sobreventa-bulto] reembolso falló", r.id, err);
+        return { error: "Sobreventa de bulto y el reembolso falló. Revisar a mano." };
+      }
+      await crearNotificacion(admin, {
+        user_id: r.cliente_id,
+        tipo: "reserva_cancelada",
+        titulo: "Bulto ya ocupado — dinero devuelto",
+        mensaje:
+          "Alguien reservó ese bulto un momento antes. Te hemos reembolsado el pago.",
+        enlace: `/reservas/${r.id}`,
+      });
+      await sincronizarOcupacionRuta(admin, r.ruta_conductor_id);
+      return { error: "Ese bulto ya no estaba libre." };
+    }
+  }
+
   let hermanasRebajaPendiente = 0;
   if (r.pide_rebaja && r.es_tramo && r.ruta_conductor_id) {
     const { data: hermanas } = await admin

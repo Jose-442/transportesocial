@@ -5,51 +5,28 @@ alwaysApply: true
 
 # Auditoría Transporte Social — dic 2026
 
-## Cerrado (6-dic)
+## Hoy (7-dic) — en curso
 
-- Doble conteo plazas (listado + al reservar)
-- SQL 080 (parcial) + 081 ocupación por oferta + 082 trigger INVOKER
-- Caducar pendiente_pago 30 min (código)
-- Rechazo: dinero antes; cron retenido
-- Deuda Stripe en siguiente viaje
-- Títulos ciudad chat/justificante/correos/pagos
-- Reutilizar pago / webhook 500 / cron mira Stripe
-- Sobreventa plazas (SQL 083 + reembolso si se pasa)
-- Historial Mis viajes con barrios (COLUMNAS_RUTA)
+1. **Bulto `ruta_directa` atómico** — código listo + **SQL 085 pendiente de José** (+ reembolso al pagar si aún se duplica).
+2. **Bulto huérfano** — cerrado en código (si falla la plaza, se anula el bulto).
+3. **Viaje ya pasado** — cerrado en código + en SQL 085 (bulto y plazas).
 
-## Nueva pasada (6-dic noche 2) — pendientes reales
+## Sigue pendiente (después del 085)
 
-### 0 — CRÍTICO seguridad BD (cerrado SQL 084 + código)
-1. INSERT reservas ya «pagadas» — cerrado (trigger insert).
-2. RPC `marcar_pago_reservas` — solo service_role.
-3. Precios de oferta en `reservar_capacidad_atomica` — cerrado.
-4. INSERT transacciones / `marcar_cobro_reembolsado` — cerrado.
-5. Spam avisos `crear_notificacion` — solo service_role.
+4. **Rebaja + cancelación primera hora** — actualizar `transacciones.monto`.
+5. **Mitad conductor &lt;24 h** — pagar a Connect, no solo saldo.
+6. **Cancelar hermanas** / textos UI / «Modificar» en `pendiente_pago`.
+7. **Medio:** textos «30 min» vs caducidad real.
+8. **Comprobar con José:** pago real + rechazo; push móvil.
 
-### A — CRÍTICO / ALTO dinero (tras 084)
-6. Segundo cobro (dos pestañas): cerrado — si ya hay otro PI guardado, se reembolsa el duplicado.
-7. `reembolsarReserva` parcial — cerrado (solo la parte de esa reserva; última del grupo → lo que quede).
-8. Cron / «Comprobar pago»: cerrado — match exacto de reservas + importe; no `saltarImporte`.
-8b. Cron caducar: si hay cobro sospechoso o falla confirmar → **no anula** (reintenta); búsqueda por metadata.
-8c. Caducar solo reservas viejas (no tumba ampliación fresca).
-9. Transfer Connect falla → cerrado (sigue retenido; el cron reintenta).
-10. Mitad conductor en cancelación &lt;24 h solo a saldo, no a banco.
-11. Rebaja no actualiza `transacciones.monto` → cancelación «menos banco» puede pedir de más.
-11b. Cancelar hermanas con distinto `pagada_en` usa una sola regla (primera hora vs no).
-11c. UI cancelar / Mis pagos: textos de reembolso pueden no cuadrar; «Modificar» también en `pendiente_pago`.
-12. Dos personas el mismo bulto `ruta_directa`: RLS oculta la reserva ajena → el check sale vacío; sin exclusión única; al pagar no hay reembolso de sobreventa (083 no cubre esto). Si ya hay duplicados, `maybeSingle` ignora error y puede meter otra.
-13. En viaje bulto+plaza: si falla la plaza, el bulto queda en `pendiente_pago` ocupando.
-14. Reservar viaje ya pasado por enlace directo (listado filtra; action/SQL no).
+## Cerrado (6-dic noche)
 
-### B — MEDIO
-15. Comisión Stripe plaza+bulto: mitigado; carrera rara si falla a medias el metadata.
-16. Textos «30 min» vs caducidad real (reloj solo con visitas; Vercel 1/día).
-17. Saldo positivo con banco conectado: mensaje en cuenta (legado); nuevos fallos no suman saldo.
-
-### C — BAJO / comprobar
-18. José: prueba real pago + rechazo.
-19. Push móvil (histórico).
-20. Listados Stripe viejos (40/100) pueden no encontrar cobros antiguos.
+- Doble conteo plazas; SQL 081/082/083/084
+- Caducar pendiente_pago; rechazo dinero antes; deuda Stripe siguiente viaje
+- Títulos ciudad; no reutilizar pagos; webhook 500; cron mira Stripe
+- Sobreventa plazas; segundo cobro se reembolsa; reembolso parcial plaza≠bulto
+- Cron/comprobar exactos; no anular con cobro dudoso; no tumbar ampliación fresca
+- Transfer Connect falla → retenido + reintento; avisos/transacciones solo servidor
 
 ## Regla
-Uno a uno con José. SQL completo pegable en chat.
+Uno a uno con José. SQL completo pegable en chat. No tocamos el cron de Vercel salvo que José lo pida.
