@@ -542,44 +542,40 @@ export default async function HomePage() {
             >
               <span className="portada-icon portada-icon-carretera" aria-hidden>
                 <svg
-                  width="1.85em"
-                  height="1.85em"
-                  viewBox="0 0 48 48"
+                  width="1.9em"
+                  height="1.9em"
+                  viewBox="0 0 64 64"
                   fill="none"
                   aria-hidden
                 >
-                  {/* Asfalto ancho */}
                   <path
-                    d="M24 3c9 5 9 10 0 15s-9 10 0 15 9 10 0 15"
+                    d="M32 4C48 14 48 24 32 34C16 44 16 54 32 60"
                     stroke="currentColor"
-                    strokeWidth="16"
+                    strokeWidth="22"
                     strokeLinecap="butt"
                     strokeLinejoin="round"
                   />
-                  {/* Borde izquierdo */}
                   <path
-                    d="M16 3c9 5 9 10 0 15s-9 10 0 15 9 10 0 15"
-                    stroke="#ecfdf5"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  {/* Borde derecho */}
-                  <path
-                    d="M32 3c9 5 9 10 0 15s-9 10 0 15 9 10 0 15"
-                    stroke="#ecfdf5"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  {/* Discontinua del centro, bien visible */}
-                  <path
-                    d="M24 4.5c8 4.4 8 9 0 13.5s-8 9 0 13.5 8 9 0 13.5"
+                    d="M21 4C37 14 37 24 21 34C5 44 5 54 21 60"
                     stroke="#fff"
                     strokeWidth="3"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeDasharray="4.5 3.5"
+                  />
+                  <path
+                    d="M43 4C59 14 59 24 43 34C27 44 27 54 43 60"
+                    stroke="#fff"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M32 6C47 15.5 47 24.5 32 34C17 43.5 17 52.5 32 58"
+                    stroke="#fff"
+                    strokeWidth="3.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeDasharray="5.5 4.5"
                   />
                 </svg>
               </span>
