@@ -170,24 +170,24 @@ input[type="number"]::-webkit-outer-spin-button {
   color: #fff;
   border: 0;
   border-radius: 16px 16px 0 0;
-  padding: 14px
-    calc(16px + env(safe-area-inset-right, 0px))
-    calc(14px + env(safe-area-inset-bottom, 0px))
-    calc(16px + env(safe-area-inset-left, 0px));
+  padding: 18px
+    calc(18px + env(safe-area-inset-right, 0px))
+    calc(16px + env(safe-area-inset-bottom, 0px))
+    calc(18px + env(safe-area-inset-left, 0px));
   max-width: none;
   width: 100%;
   overflow: hidden;
   text-align: left;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
+  justify-content: space-between;
   box-sizing: border-box;
 }
 
 .ts-pwa-ios-guide .ts-pwa-ios-title {
-  margin: 0 0 10px;
-  font-size: 18px;
-  line-height: 1.2;
+  margin: 0;
+  font-size: clamp(22px, 6.2vw, 28px);
+  line-height: 1.15;
   font-weight: 800;
   text-align: left;
   color: #fff;
@@ -195,24 +195,23 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 
 .ts-pwa-ios-guide .ts-pwa-ios-steps {
-  margin: 0 0 12px;
-  padding: 0 0 0 1.25em;
+  margin: 0;
+  padding: 0 0 0 1.3em;
   list-style: decimal;
-  font-size: 15px;
+  font-size: clamp(17px, 4.6vw, 22px);
   line-height: 1.35;
-  font-weight: 600;
+  font-weight: 700;
   color: #f3f4f6;
   overflow: visible;
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
 }
 
 .ts-pwa-ios-guide .ts-pwa-ios-steps li {
-  margin: 0 0 8px;
+  margin: 0;
   padding-left: 0.1em;
-}
-
-.ts-pwa-ios-guide .ts-pwa-ios-steps li:last-child {
-  margin-bottom: 0;
 }
 
 .ts-pwa-ios-guide .ts-pwa-step-share {
@@ -220,18 +219,20 @@ input[type="number"]::-webkit-outer-spin-button {
   vertical-align: -0.15em;
   color: #34d399;
   margin-left: 0.15em;
+  width: 1.2em;
+  height: 1.2em;
 }
 
 .ts-pwa-ios-guide .ts-pwa-ios-ok {
   width: 100%;
   border: 0;
-  border-radius: 10px;
-  padding: 12px 14px;
-  font-size: 16px;
+  border-radius: 12px;
+  padding: 16px 14px;
+  font-size: 18px;
   font-weight: 700;
   background: #34d399;
   color: #1a1a1a;
   cursor: pointer;
-  margin-top: auto;
+  margin-top: 0;
   flex-shrink: 0;
 }
