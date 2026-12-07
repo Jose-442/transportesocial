@@ -450,20 +450,6 @@ export default async function HomePage() {
               <p className="portada-hint">Anuncia tu espacio y asientos libres</p>
               <div className="portada-acciones">
                 <ButtonLink
-                  href="/rutas/nueva"
-                  variant="primary"
-                  fullWidth
-                  className="portada-btn-viaje"
-                >
-                  <span className="portada-icon" aria-hidden>
-                    🚚
-                  </span>
-                  Publicar viaje de una localidad a otra
-                </ButtonLink>
-                <p className="portada-hint-soft">
-                  Podrás editar el viaje mientras no haya reservas.
-                </p>
-                <ButtonLink
                   href="/ciudad/nueva"
                   variant="secondary"
                   fullWidth
@@ -474,6 +460,56 @@ export default async function HomePage() {
                   </span>
                   PUBLICAR ruta dentro de mi ciudad
                 </ButtonLink>
+                <ButtonLink
+                  href="/rutas/nueva"
+                  variant="primary"
+                  fullWidth
+                  className="portada-btn-viaje"
+                >
+                  <span className="portada-icon portada-icon-carretera" aria-hidden>
+                    <svg
+                      width="1.9em"
+                      height="1.9em"
+                      viewBox="0 0 64 64"
+                      fill="none"
+                      aria-hidden
+                    >
+                      <path
+                        d="M32 4C48 14 48 24 32 34C16 44 16 54 32 60"
+                        stroke="currentColor"
+                        strokeWidth="20"
+                        strokeLinecap="butt"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M25 4C41 14 41 24 25 34C9 44 9 54 25 60"
+                        stroke="#fff"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M39 4C55 14 55 24 39 34C23 44 23 54 39 60"
+                        stroke="#fff"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M32 6C46 15.5 46 24.5 32 34C18 43.5 18 52.5 32 58"
+                        stroke="#fff"
+                        strokeWidth="2.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeDasharray="5 4"
+                      />
+                    </svg>
+                  </span>
+                  PUBLICAR viaje por carretera
+                </ButtonLink>
+                <p className="portada-hint-soft">
+                  Podrás editar el viaje mientras no haya reservas.
+                </p>
                 <ButtonLink
                   href="/bultos/nuevo?entrada=portada"
                   variant="secondary"
@@ -551,31 +587,31 @@ export default async function HomePage() {
                   <path
                     d="M32 4C48 14 48 24 32 34C16 44 16 54 32 60"
                     stroke="currentColor"
-                    strokeWidth="22"
+                    strokeWidth="20"
                     strokeLinecap="butt"
                     strokeLinejoin="round"
                   />
                   <path
-                    d="M21 4C37 14 37 24 21 34C5 44 5 54 21 60"
+                    d="M25 4C41 14 41 24 25 34C9 44 9 54 25 60"
                     stroke="#fff"
-                    strokeWidth="3"
+                    strokeWidth="2.4"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                   <path
-                    d="M43 4C59 14 59 24 43 34C27 44 27 54 43 60"
+                    d="M39 4C55 14 55 24 39 34C23 44 23 54 39 60"
                     stroke="#fff"
-                    strokeWidth="3"
+                    strokeWidth="2.4"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                   <path
-                    d="M32 6C47 15.5 47 24.5 32 34C17 43.5 17 52.5 32 58"
+                    d="M32 6C46 15.5 46 24.5 32 34C18 43.5 18 52.5 32 58"
                     stroke="#fff"
-                    strokeWidth="3.2"
+                    strokeWidth="2.8"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeDasharray="5.5 4.5"
+                    strokeDasharray="5 4"
                   />
                 </svg>
               </span>
