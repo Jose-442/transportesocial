@@ -18,7 +18,11 @@ async function comisionStripeDelIntent(intentId: string): Promise<number> {
     expand: ["balance_transaction"],
   });
   const bt = cargo.balance_transaction;
-  if (!bt || typeof bt === "string") return 0;
+  if (!bt) return 0;
+  if (typeof bt === "string") {
+    const completa = await stripe.balanceTransactions.retrieve(bt);
+    return Math.max(0, completa.fee ?? 0);
+  }
   return Math.max(0, bt.fee ?? 0);
 }
 

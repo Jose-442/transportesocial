@@ -111,7 +111,12 @@ async function comisionStripeDelIntent(intentId: string): Promise<number> {
     expand: ["balance_transaction"],
   });
   const bt = cargo.balance_transaction;
-  if (!bt || typeof bt === "string") return 0;
+  if (!bt) return 0;
+  // A veces expand deja solo el id: hay que leer la transacción.
+  if (typeof bt === "string") {
+    const completa = await stripe.balanceTransactions.retrieve(bt);
+    return Math.max(0, completa.fee ?? 0);
+  }
   return Math.max(0, bt.fee ?? 0);
 }
 
@@ -363,6 +368,7 @@ export async function aplicarCancelacionPagada(
     console.error("[cancelar] guardar", errorAdmin.message);
   }
   // Una sola cifra en la reserva principal (si no, Pagos sumaría dos veces).
+  // Se guarda también en hermanas del lote para que la ficha muestre la cifra real.
   const idReembolso = ids[0];
   if (idReembolso && reembolsoEurGuardar > 0) {
     const { error: errorReembolso } = await admin

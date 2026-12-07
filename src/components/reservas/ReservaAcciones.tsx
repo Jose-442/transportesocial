@@ -67,6 +67,17 @@ function fraseReembolsoEnViaje(
     reserva,
     filas.length > 0 ? filas : [reserva]
   );
+  // Cifra real guardada al cancelar (p. ej. viaje menos comisión Stripe).
+  // No inventar el total pagado: eso engaña en «viaje_menos_banco».
+  const guardado = [reserva, ...grupo]
+    .map((fila) => Number(fila.reembolso_eur ?? 0))
+    .find((euros) => Number.isFinite(euros) && euros > 0);
+  if (guardado != null) {
+    return `El reembolso de ${formatEur(guardado)} ya está hecho. Lo que tarde tu banco.`;
+  }
+  if (tipo === "viaje_menos_banco") {
+    return "El reembolso del viaje (menos la tarifa del banco) ya está hecho. Lo que tarde tu banco.";
+  }
   const reparto = repartoCancelacion(grupo, tipo);
   if (reparto.reembolsoCents < 1) {
     return "El reembolso ya está hecho. Lo que tarde tu banco.";
