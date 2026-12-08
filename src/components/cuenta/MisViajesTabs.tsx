@@ -15,6 +15,7 @@ import {
 } from "@/lib/reservas/labels";
 import type { ApartadoViajes } from "@/lib/reservas/categorias";
 import { formatEur } from "@/lib/pricing";
+import { formatFechaCortaEs, formatHoraEs } from "@/lib/datetime-form";
 import { marcarVolverMisViajes } from "@/lib/cuenta-mis-viajes-volver";
 import type { EstadoReserva } from "@/types/database";
 
@@ -57,6 +58,8 @@ export type PublicacionViajeItem = {
   salidaEn?: string | null;
   /** Cuándo se publicó el anuncio (created_at). */
   publicadoEn: string;
+  /** Primer cobro de este anuncio (pagada_en), si lo hay. */
+  pagadoEn?: string | null;
   estado: "publicado" | "cancelado";
   badge?: string;
   lineas?: string[];
@@ -107,13 +110,8 @@ function ReservaCard({ item }: { item: ReservaViajeItem }) {
             {item.titulo}
           </p>
           <p className="text-xs text-zinc-500">
-            {item.queIncluye} · Reservado el{" "}
-            {new Date(item.fecha).toLocaleDateString("es-ES", {
-              timeZone: "Europe/Madrid",
-              day: "2-digit",
-              month: "2-digit",
-              year: "numeric",
-            })}
+            {item.queIncluye} · Reservado el {formatFechaCortaEs(item.fecha)}
+            {formatHoraEs(item.fecha) ? ` · ${formatHoraEs(item.fecha)}` : ""}
           </p>
           {item.notaTramo || item.notaRebajaHecha ? (
             <p className="mt-1 text-sm font-medium text-zinc-800">
@@ -197,34 +195,6 @@ function OfertaCard({ item }: { item: OfertaViajeItem }) {
   );
 }
 
-function horaEnTarjeta(salidaEn: string | null | undefined): string {
-  if (!salidaEn || /^\d{4}-\d{2}-\d{2}$/.test(salidaEn.trim())) return "";
-  const d = new Date(salidaEn);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleTimeString("es-ES", {
-    timeZone: "Europe/Madrid",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-/** Día en España; si solo viene YYYY-MM-DD no se desplaza al día anterior. */
-function fechaEnTarjeta(iso: string): string {
-  const t = iso.trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) {
-    const [y, m, d] = t.split("-");
-    return `${d}/${m}/${y}`;
-  }
-  const d = new Date(t);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString("es-ES", {
-    timeZone: "Europe/Madrid",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-}
-
 function estadoPublicacionTarjeta(item: PublicacionViajeItem): {
   etiqueta: string;
   tone: "green" | "amber" | "zinc";
@@ -244,29 +214,36 @@ function estadoPublicacionTarjeta(item: PublicacionViajeItem): {
   return { etiqueta: item.badge ?? "Publicado", tone: "green" };
 }
 
+function lineaFecha(etiqueta: string, iso: string, conHora: boolean) {
+  const dia = formatFechaCortaEs(iso);
+  const hora = conHora ? formatHoraEs(iso) : "";
+  return `${etiqueta} ${dia}${hora ? ` · ${hora}` : ""}`;
+}
+
 function PublicacionCard({ item }: { item: PublicacionViajeItem }) {
   const href = item.tipo === "ruta" ? `/rutas/${item.id}` : `/bultos/${item.id}`;
-  const hora = horaEnTarjeta(item.salidaEn);
+  const horaSalida = item.salidaEn ? formatHoraEs(item.salidaEn) : "";
   const estado = estadoPublicacionTarjeta(item);
   const tienePrecios =
     (item.precioBulto != null && item.precioBulto > 0) ||
     (item.precioPlaza != null && item.precioPlaza > 0);
-  const publicadoEl = fechaEnTarjeta(item.publicadoEn);
-  const horaPublicado = horaEnTarjeta(item.publicadoEn);
-  const salidaEl = fechaEnTarjeta(item.fecha);
   return (
     <Card className="space-y-2">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="font-semibold text-emerald-700">{item.titulo}</p>
           <p className="mt-1 text-sm font-semibold text-zinc-900">
-            Publicado el {publicadoEl}
-            {horaPublicado ? ` · ${horaPublicado}` : ""}
+            {lineaFecha("Publicado el", item.publicadoEn, true)}
           </p>
+          {item.pagadoEn ? (
+            <p className="text-sm font-semibold text-zinc-900">
+              {lineaFecha("Pagado el", item.pagadoEn, true)}
+            </p>
+          ) : null}
           <p className="text-xs text-zinc-500">
             {item.tipo === "ruta" ? "Como conductor" : "Como pasajero"} · Salida{" "}
-            {salidaEl}
-            {hora ? ` · ${hora}` : ""}
+            {formatFechaCortaEs(item.fecha)}
+            {horaSalida ? ` · ${horaSalida}` : ""}
           </p>
         </div>
         <Badge tone={estado.tone}>{estado.etiqueta}</Badge>

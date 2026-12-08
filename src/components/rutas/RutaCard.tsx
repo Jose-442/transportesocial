@@ -1,7 +1,7 @@
 import { CardLink } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { AsientosLibresDots } from "@/components/capacidad/AsientosLibresDots";
-import { formatHoraEs } from "@/lib/datetime-form";
+import { formatFechaDiaEs, formatHoraEs } from "@/lib/datetime-form";
 import { formatEur } from "@/lib/pricing";
 import { tituloTrayectoCiudad } from "@/lib/ciudad/zonas-burgos";
 import { formatCiudad } from "@/lib/format-ciudad";
@@ -23,12 +23,7 @@ export function RutaCard({
   listadoSearch?: string | null;
   variant?: "listado" | "cuenta";
 }) {
-  const fecha = new Date(ruta.fecha_salida).toLocaleDateString("es-ES", {
-    timeZone: "Europe/Madrid",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
+  const fecha = formatFechaDiaEs(String(ruta.fecha_salida));
   const horaSalida = formatHoraEs(String(ruta.fecha_llegada_prevista));
 
   const item = ruta as RutaListadoItem;

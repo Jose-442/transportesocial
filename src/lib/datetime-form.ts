@@ -158,8 +158,41 @@ export function formatHoraEs(value: string): string {
   });
 }
 
+/**
+ * Día corto dd/mm/aaaa en España.
+ * Si solo viene YYYY-MM-DD, es ese día de calendario (no se corre al anterior).
+ */
+export function formatFechaCortaEs(value: string): string {
+  const t = value.trim();
+  const solo = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (solo) return `${solo[3]}/${solo[2]}/${solo[1]}`;
+  const d = new Date(t);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("es-ES", {
+    timeZone: ZONA_ESPANA,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
+/** Instante a mediodía UTC del día YYYY-MM-DD → mismo día civil en España. */
+function diaCalendarioComoDate(yyyyMmDd: string): Date {
+  const [y, m, d] = yyyyMmDd.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+}
+
 export function formatFechaDiaEs(value: string): string {
-  const d = new Date(value);
+  const t = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) {
+    return diaCalendarioComoDate(t).toLocaleDateString("es-ES", {
+      timeZone: ZONA_ESPANA,
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    });
+  }
+  const d = new Date(t);
   if (Number.isNaN(d.getTime())) return value;
   return d.toLocaleDateString("es-ES", {
     timeZone: ZONA_ESPANA,

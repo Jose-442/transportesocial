@@ -1,10 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
   combineDateAndTime,
+  formatFechaCortaEs,
   formatFechaHoraEs,
   formatHoraEs,
   horaEnMadrid,
 } from "@/lib/datetime-form";
+
+describe("formatFechaCortaEs", () => {
+  it("no mueve el día si solo viene YYYY-MM-DD", () => {
+    expect(formatFechaCortaEs("2026-12-06")).toBe("06/12/2026");
+    expect(formatFechaCortaEs("2026-12-04")).toBe("04/12/2026");
+  });
+
+  it("usa hora de España en timestamps", () => {
+    expect(formatFechaCortaEs("2026-12-06T18:25:00.000Z")).toBe("06/12/2026");
+  });
+});
 
 describe("formatFechaHoraEs", () => {
   it("deja solo el día si el valor es una fecha sin hora", () => {

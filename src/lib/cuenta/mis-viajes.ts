@@ -210,12 +210,27 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
 
   const pendientesAceptacionPorRuta = new Set<string>();
   const pendientesAceptacionPorBulto = new Set<string>();
+  const pagadoEnPorRuta = new Map<string, string>();
+  const pagadoEnPorBulto = new Map<string, string>();
   for (const r of lista) {
-    if (r.transportista_id !== userId || r.estado !== "pendiente_aprobacion") {
-      continue;
+    if (r.transportista_id === userId && r.estado === "pendiente_aprobacion") {
+      if (r.ruta_conductor_id) {
+        pendientesAceptacionPorRuta.add(r.ruta_conductor_id);
+      }
+      if (r.anuncio_bulto_id) {
+        pendientesAceptacionPorBulto.add(r.anuncio_bulto_id);
+      }
     }
-    if (r.ruta_conductor_id) pendientesAceptacionPorRuta.add(r.ruta_conductor_id);
-    if (r.anuncio_bulto_id) pendientesAceptacionPorBulto.add(r.anuncio_bulto_id);
+    const pagada = r.pagada_en ? String(r.pagada_en) : "";
+    if (!pagada || r.transportista_id !== userId) continue;
+    if (r.ruta_conductor_id) {
+      const prev = pagadoEnPorRuta.get(r.ruta_conductor_id);
+      if (!prev || pagada < prev) pagadoEnPorRuta.set(r.ruta_conductor_id, pagada);
+    }
+    if (r.anuncio_bulto_id) {
+      const prev = pagadoEnPorBulto.get(r.anuncio_bulto_id);
+      if (!prev || pagada < prev) pagadoEnPorBulto.set(r.anuncio_bulto_id, pagada);
+    }
   }
 
   const rutaIds = lista
@@ -270,6 +285,7 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
         plazasOcupadas: ocupacion?.plazasOcupadas ?? 0,
       }),
       pendienteAceptacion: pendientesAceptacionPorRuta.has(ruta.id),
+      pagadoEn: pagadoEnPorRuta.get(ruta.id) ?? null,
       precioBulto: ofreceBulto ? Number(ruta.precio_publicado) : null,
       precioPlaza: asiento ? Number(asiento.precio_publicado) : null,
       repetible: !ruta.en_ciudad,
@@ -290,6 +306,7 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
         `${formatCiudad(ruta.origen)} → ${formatCiudad(ruta.destino)}`,
       fecha: ruta.created_at,
       publicadoEn: ruta.created_at,
+      pagadoEn: pagadoEnPorRuta.get(ruta.id) ?? null,
       estado: "cancelado",
     });
   }
@@ -304,6 +321,7 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
       fecha: bulto.fecha_limite || bulto.created_at,
       salidaEn: bulto.fecha_limite || null,
       publicadoEn: bulto.created_at,
+      pagadoEn: pagadoEnPorBulto.get(bulto.id) ?? null,
       estado: "publicado",
       pendienteAceptacion: pendientesAceptacionPorBulto.has(bulto.id),
     };
@@ -320,6 +338,7 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
       titulo: `${formatCiudad(bulto.origen)} → ${formatCiudad(bulto.destino)}`,
       fecha: bulto.created_at,
       publicadoEn: bulto.created_at,
+      pagadoEn: pagadoEnPorBulto.get(bulto.id) ?? null,
       estado: "cancelado",
     });
   }
