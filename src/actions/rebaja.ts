@@ -75,7 +75,7 @@ export async function guardarRebajaReserva(formData: FormData) {
         : "No se ha podido leer el porte.",
     };
   }
-  let reserva = fila as Reserva | null;
+  const reserva = fila as Reserva | null;
   if (!reserva || reserva.transportista_id !== user.id) {
     return { error: "No autorizado." };
   }
