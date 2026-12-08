@@ -193,8 +193,7 @@ describe("estadoSiPagoNoCompletado", () => {
       })
     ).toEqual({
       etiqueta: "Anulado",
-      aclaracion:
-        "No se cobró nada. Pasó el tiempo de pago y la plaza o el bulto quedaron libres.",
+      aclaracion: "No se cobró nada. Pasó el tiempo de pago.",
     });
   });
 
