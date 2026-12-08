@@ -2,6 +2,8 @@
 -- Supabase → SQL Editor → pega TODO → Run.
 -- Al final tienen que salir filas de avisos nuevos (si había reservas sin aviso).
 
+DROP FUNCTION IF EXISTS public.asegurar_avisos_conductor();
+
 CREATE OR REPLACE FUNCTION public.asegurar_avisos_conductor()
 RETURNS integer
 LANGUAGE plpgsql
