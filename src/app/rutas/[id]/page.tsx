@@ -17,6 +17,7 @@ import { EDITAR_RESERVA_COOKIE } from "@/lib/form-draft";
 import { EditarViajePublicado } from "@/components/rutas/EditarViajePublicado";
 import {
   extractDateFromDatetime,
+  formatFechaCortaEs,
   formatFechaDiaEs,
   formatHoraEs,
   horaEnMadrid,
@@ -127,6 +128,7 @@ export default async function RutaDetallePage({
 
   let reservaPendienteId: string | null = null;
   let reservaMiaId: string | null = null;
+  let pagadoEnFicha: string | null = null;
   let faltaIdentidad = false;
   let identidadInicial = { telefono: "", documento: "" };
   let reservaMiaEsTramo = false;
@@ -145,7 +147,7 @@ export default async function RutaDetallePage({
     const { data: reservasMias } = await supabase
       .from("reservas")
       .select(
-        "id, estado, es_tramo, pide_rebaja, rebaja_en, rebaja_rechazada_en"
+        "id, estado, es_tramo, pide_rebaja, rebaja_en, rebaja_rechazada_en, pagada_en"
       )
       .eq("ruta_conductor_id", id)
       .eq("cliente_id", user.id)
@@ -160,6 +162,7 @@ export default async function RutaDetallePage({
         | "pide_rebaja"
         | "rebaja_en"
         | "rebaja_rechazada_en"
+        | "pagada_en"
       >[]) ?? [];
     const reservaMia = listaMias[0] ?? null;
     reservaMiaId = reservaMia?.id ?? null;
@@ -167,6 +170,11 @@ export default async function RutaDetallePage({
       reservaMia?.estado === "pendiente_pago" ? reservaMia.id : null;
     reservaMiaEsTramo = listaMias.some((r) => Boolean(r.es_tramo));
     rebajaTramoPendienteMia = listaMias.some((r) => rebajaTramoPendiente(r));
+    const pagoMio = listaMias
+      .map((r) => r.pagada_en)
+      .filter((p): p is string => Boolean(p))
+      .sort()[0];
+    if (pagoMio) pagadoEnFicha = pagoMio;
   }
 
   let formInicial:
@@ -235,22 +243,84 @@ export default async function RutaDetallePage({
   const comentarioConductor = proponente?.sobre_ti?.trim() || "";
   const datosVehiculo = proponente ? datosVehiculoVisibles(proponente) : [];
 
-  let reservasConChat: Pick<Reserva, "id" | "estado">[] = [];
+  let reservasConChat: {
+    id: string;
+    estado: Reserva["estado"];
+    nombre: string;
+  }[] = [];
+  let quienesReservaron: { id: string; nombre: string; estado: string }[] = [];
   let hayBajaYSubeEnViaje = false;
   let puedeAnadirCapacidad = false;
   if (esPropio) {
     const { data: reservasRuta } = await supabase
       .from("reservas")
-      .select("id, estado, es_tramo, tramo_origen, tramo_destino")
+      .select(
+        "id, estado, cliente_id, es_tramo, tramo_origen, tramo_destino, pagada_en"
+      )
       .eq("ruta_conductor_id", id)
       .eq("transportista_id", user!.id)
       .order("created_at", { ascending: false });
     const listaRuta =
       (reservasRuta as Pick<
         Reserva,
-        "id" | "estado" | "es_tramo" | "tramo_origen" | "tramo_destino"
+        | "id"
+        | "estado"
+        | "cliente_id"
+        | "es_tramo"
+        | "tramo_origen"
+        | "tramo_destino"
+        | "pagada_en"
       >[]) ?? [];
-    reservasConChat = listaRuta.filter((r) => chatPermitido(r.estado));
+    if (!pagadoEnFicha) {
+      const pagoRuta = listaRuta
+        .map((r) => r.pagada_en)
+        .filter((p): p is string => Boolean(p))
+        .sort()[0];
+      if (pagoRuta) pagadoEnFicha = pagoRuta;
+    }
+    const idsClientes = [
+      ...new Set(listaRuta.map((r) => r.cliente_id).filter(Boolean)),
+    ];
+    const nombresClientes: Record<string, string> = {};
+    if (idsClientes.length > 0) {
+      const { data: perfilesCli } = await supabase
+        .from("profiles")
+        .select("id, display_name")
+        .in("id", idsClientes);
+      for (const p of perfilesCli ?? []) {
+        const n = String(p.display_name ?? "").trim();
+        if (n) nombresClientes[p.id] = n;
+      }
+    }
+    const activas = listaRuta.filter((r) =>
+      [
+        "pendiente_pago",
+        "pendiente_aprobacion",
+        "confirmada",
+        "pagado_escrow",
+        "en_transito",
+        "entregado",
+        "disputa",
+      ].includes(r.estado)
+    );
+    // Una persona puede tener plaza+bulto: un solo nombre en la lista.
+    const vistos = new Set<string>();
+    for (const r of activas) {
+      if (vistos.has(r.cliente_id)) continue;
+      vistos.add(r.cliente_id);
+      quienesReservaron.push({
+        id: r.cliente_id,
+        nombre: nombresClientes[r.cliente_id] || "Usuario",
+        estado: r.estado,
+      });
+    }
+    reservasConChat = listaRuta
+      .filter((r) => chatPermitido(r.estado))
+      .map((r) => ({
+        id: r.id,
+        estado: r.estado,
+        nombre: nombresClientes[r.cliente_id] || "Usuario",
+      }));
     hayBajaYSubeEnViaje = hayCoincidenciaBajaYSube(
       puntosRuta(ruta.origen, ruta.destino, paradas),
       listaRuta
@@ -331,6 +401,10 @@ export default async function RutaDetallePage({
 
   const dia = formatFechaDiaEs(String(ruta.fecha_salida));
   const horaSalida = formatHoraEs(String(ruta.fecha_llegada_prevista));
+  const publicadoEl = formatFechaCortaEs(String(ruta.created_at));
+  const horaPublicado = formatHoraEs(String(ruta.created_at));
+  const pagadoEl = pagadoEnFicha ? formatFechaCortaEs(pagadoEnFicha) : null;
+  const horaPagado = pagadoEnFicha ? formatHoraEs(pagadoEnFicha) : "";
 
   const ofreceBultoAnuncio = rutaOfreceBulto(ruta.espacio_disponible);
   const ofertaAsiento = ofertas.find((o) => o.tipo === "asiento");
@@ -479,7 +553,7 @@ export default async function RutaDetallePage({
           </p>
           {reservasConChat.map((r) => (
             <ButtonLink key={r.id} href={`/reservas/${r.id}/chat`} fullWidth>
-              Abrir chat
+              Chat con {r.nombre}
             </ButtonLink>
           ))}
         </Card>
@@ -603,6 +677,51 @@ export default async function RutaDetallePage({
           El punto exacto lo concretareis por el chat interno al aceptar la
           propuesta.
         </p>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1 md:gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+              Fecha de publicación
+            </p>
+            <p className="mt-0.5 text-sm font-medium text-zinc-900 md:mt-1">
+              {publicadoEl}
+              {horaPublicado ? ` · ${horaPublicado}` : ""}
+            </p>
+          </div>
+          {pagadoEl ? (
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                Fecha de pago
+              </p>
+              <p className="mt-0.5 text-sm font-medium text-zinc-900 md:mt-1">
+                {pagadoEl}
+                {horaPagado ? ` · ${horaPagado}` : ""}
+              </p>
+            </div>
+          ) : (
+            <div />
+          )}
+        </div>
+        {esPropio && quienesReservaron.length > 0 ? (
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+              {quienesReservaron.length === 1
+                ? "Quién reservó"
+                : "Quiénes reservaron"}
+            </p>
+            <ul className="mt-0.5 space-y-0.5 md:mt-1">
+              {quienesReservaron.map((p) => (
+                <li key={p.id} className="text-sm font-medium text-zinc-900">
+                  <Link
+                    href={`/perfil/${p.id}`}
+                    className="text-emerald-700 hover:text-emerald-800"
+                  >
+                    {p.nombre}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         <div className="grid grid-cols-2 gap-x-3 gap-y-1 md:gap-4">
           <div>
             <p className="text-xs uppercase tracking-wide text-zinc-500">Día</p>
