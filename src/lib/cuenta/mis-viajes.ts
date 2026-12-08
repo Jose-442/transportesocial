@@ -56,6 +56,24 @@ function tituloReserva(
     : "Reserva";
 }
 
+async function nombresPorIds(
+  supabase: DbClient,
+  ids: string[]
+): Promise<Record<string, string>> {
+  const unicos = [...new Set(ids.filter(Boolean))];
+  if (unicos.length === 0) return {};
+  const { data } = await supabase
+    .from("profiles")
+    .select("id, display_name")
+    .in("id", unicos);
+  const mapa: Record<string, string> = {};
+  for (const fila of data ?? []) {
+    const nombre = String(fila.display_name ?? "").trim();
+    if (nombre) mapa[fila.id] = nombre;
+  }
+  return mapa;
+}
+
 function tituloOferta(oferta: OfertaConBulto): string {
   const b = oferta.anuncios_bultos;
   if (b) {
@@ -147,6 +165,10 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
     ]);
 
   const lista = (reservas ?? []) as Reserva[];
+  const nombresConductorPromise = nombresPorIds(
+    supabase,
+    lista.map((r) => r.transportista_id)
+  );
   const avisosPromise = asegurarAvisosConductor(supabase, userId, lista);
   const bultos = (misBultos ?? []) as Pick<
     AnuncioBulto,
@@ -300,6 +322,8 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
     }
   }
 
+  const nombresConductor = await nombresConductorPromise;
+
   const grupos = new Map<string, Reserva[]>();
   const gruposSinPagar = new Map<string, Reserva[]>();
   for (const r of lista) {
@@ -340,6 +364,7 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
       esCliente: true,
       queIncluye: fraseQueIncluyeReservas(grupo),
       fecha: principal.created_at,
+      nombreConductor: nombresConductor[principal.transportista_id] ?? null,
       motivoCancelacion: principal.motivo_cancelacion ?? null,
     });
   }
@@ -364,6 +389,7 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
       esCliente,
       queIncluye: fraseQueIncluyeReservas(grupo),
       fecha: principal.created_at,
+      nombreConductor: nombresConductor[principal.transportista_id] ?? null,
       motivoCancelacion: principal.motivo_cancelacion ?? null,
       notaTramo: nota?.tramo ?? null,
       notaRebajaHecha: nota?.rebajaHecha ?? false,
@@ -677,6 +703,11 @@ export async function cargarHistorialPagina(
     );
   }
 
+  const nombresConductor = await nombresPorIds(
+    supabase,
+    reservasLista.map((r) => r.transportista_id)
+  );
+
   const grupos = new Map<string, Reserva[]>();
   for (const reserva of reservasLista) {
     const normalizada = reserva.oferta_precio_id
@@ -709,6 +740,7 @@ export async function cargarHistorialPagina(
       esCliente: principal.cliente_id === userId,
       queIncluye: fraseQueIncluyeReservas(grupo),
       fecha: principal.created_at,
+      nombreConductor: nombresConductor[principal.transportista_id] ?? null,
       motivoCancelacion: principal.motivo_cancelacion ?? null,
     });
   }

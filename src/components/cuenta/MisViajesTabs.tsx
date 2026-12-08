@@ -26,6 +26,8 @@ export type ReservaViajeItem = {
   esCliente: boolean;
   queIncluye: string;
   fecha: string;
+  /** Quien publicó el viaje (conductor). */
+  nombreConductor?: string | null;
   /** Motivo si está cancelada/anulada (p. ej. pago no completado). */
   motivoCancelacion?: string | null;
   /** «Tramo:» en verde + ciudades; y/o rebaja aceptada. */
@@ -89,7 +91,12 @@ function ReservaCard({ item }: { item: ReservaViajeItem }) {
     <Card className="space-y-2">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="font-semibold text-emerald-700">{item.titulo}</p>
+          <p className="font-semibold text-emerald-700">
+            {item.titulo}
+            {item.nombreConductor?.trim()
+              ? ` · ${item.nombreConductor.trim()}`
+              : ""}
+          </p>
           <p className="text-xs text-zinc-500">
             {item.queIncluye} ·{" "}
             {new Date(item.fecha).toLocaleDateString("es-ES")}
