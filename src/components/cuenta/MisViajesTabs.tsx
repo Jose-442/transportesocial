@@ -208,6 +208,23 @@ function horaEnTarjeta(salidaEn: string | null | undefined): string {
   });
 }
 
+/** Día en España; si solo viene YYYY-MM-DD no se desplaza al día anterior. */
+function fechaEnTarjeta(iso: string): string {
+  const t = iso.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) {
+    const [y, m, d] = t.split("-");
+    return `${d}/${m}/${y}`;
+  }
+  const d = new Date(t);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("es-ES", {
+    timeZone: "Europe/Madrid",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
 function estadoPublicacionTarjeta(item: PublicacionViajeItem): {
   etiqueta: string;
   tone: "green" | "amber" | "zinc";
@@ -234,18 +251,9 @@ function PublicacionCard({ item }: { item: PublicacionViajeItem }) {
   const tienePrecios =
     (item.precioBulto != null && item.precioBulto > 0) ||
     (item.precioPlaza != null && item.precioPlaza > 0);
-  const publicadoEl = new Date(item.publicadoEn).toLocaleDateString("es-ES", {
-    timeZone: "Europe/Madrid",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-  const salidaEl = new Date(item.fecha).toLocaleDateString("es-ES", {
-    timeZone: "Europe/Madrid",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  const publicadoEl = fechaEnTarjeta(item.publicadoEn);
+  const horaPublicado = horaEnTarjeta(item.publicadoEn);
+  const salidaEl = fechaEnTarjeta(item.fecha);
   return (
     <Card className="space-y-2">
       <div className="flex items-start justify-between gap-2">
@@ -253,6 +261,7 @@ function PublicacionCard({ item }: { item: PublicacionViajeItem }) {
           <p className="font-semibold text-emerald-700">{item.titulo}</p>
           <p className="mt-1 text-sm font-semibold text-zinc-900">
             Publicado el {publicadoEl}
+            {horaPublicado ? ` · ${horaPublicado}` : ""}
           </p>
           <p className="text-xs text-zinc-500">
             {item.tipo === "ruta" ? "Como conductor" : "Como pasajero"} · Salida{" "}
