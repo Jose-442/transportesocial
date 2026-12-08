@@ -140,7 +140,7 @@ export function resumenVehiculoPublico(profile: {
   return `${marca} ${modelo} (${anio}) · ${distintivo}`;
 }
 
-/** Lo que se puede enseñar del vehículo. La matrícula no entra. */
+/** Lo que se puede enseñar del vehículo en listados / ficha pública. La matrícula no entra. */
 export function datosVehiculoVisibles(profile: {
   vehiculo_tipo?: string | null;
   vehiculo_marca?: string | null;
@@ -175,6 +175,36 @@ export function datosVehiculoVisibles(profile: {
       label: "Distintivo ambiental",
       valor: DISTINTIVO_AMBIENTAL_LABELS[profile.distintivo_ambiental],
     });
+  }
+  return lineas;
+}
+
+/**
+ * Ficha de un viaje publicado por el conductor:
+ * tipo, marca/modelo y matrícula. Sin año ni distintivo.
+ */
+export function datosVehiculoFichaPublicacion(profile: {
+  vehiculo_tipo?: string | null;
+  vehiculo_marca?: string | null;
+  vehiculo_modelo?: string | null;
+  vehiculo_matricula?: string | null;
+}): { label: string; valor: string }[] {
+  const lineas: { label: string; valor: string }[] = [];
+  if (profile.vehiculo_tipo && isTipoVehiculo(profile.vehiculo_tipo)) {
+    lineas.push({
+      label: "Tipo de vehículo",
+      valor: TIPO_VEHICULO_LABELS[profile.vehiculo_tipo],
+    });
+  }
+  const marca = profile.vehiculo_marca?.trim() ?? "";
+  const modelo = profile.vehiculo_modelo?.trim() ?? "";
+  const marcaModelo = [marca, modelo].filter(Boolean).join(" ");
+  if (marcaModelo) {
+    lineas.push({ label: "Marca y modelo", valor: marcaModelo });
+  }
+  const matricula = normalizarMatricula(profile.vehiculo_matricula ?? "");
+  if (matricula) {
+    lineas.push({ label: "Matrícula", valor: matricula });
   }
   return lineas;
 }

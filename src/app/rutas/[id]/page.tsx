@@ -42,7 +42,11 @@ import { filtrosToSearchQuery, hrefVolverListado, parseFiltros } from "@/lib/lis
 import { hrefLoginConVuelta } from "@/lib/safe-redirect";
 import { UserAvatar } from "@/components/profile/UserAvatar";
 import { loadPerfilPublico } from "@/lib/profile";
-import { datosVehiculoVisibles } from "@/lib/vehiculo";
+import {
+  datosVehiculoFichaPublicacion,
+  normalizarMatricula,
+} from "@/lib/vehiculo";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { chatPermitido } from "@/lib/reservas/labels";
 import { fraseQuedaLibre, fraseReservado } from "@/lib/oferta-ruta-labels";
 import {
@@ -241,7 +245,25 @@ export default async function RutaDetallePage({
   }
   const nombreProponente = proponente?.display_name?.trim() || "Usuario";
   const comentarioConductor = proponente?.sobre_ti?.trim() || "";
-  const datosVehiculo = proponente ? datosVehiculoVisibles(proponente) : [];
+  let matriculaConductor: string | null = null;
+  {
+    const admin = createAdminClient();
+    const lectorMatricula = admin ?? supabase;
+    const { data: filaMatricula } = await lectorMatricula
+      .from("profiles")
+      .select("vehiculo_matricula")
+      .eq("id", ruta.user_id)
+      .maybeSingle();
+    matriculaConductor = normalizarMatricula(
+      filaMatricula?.vehiculo_matricula ?? ""
+    );
+  }
+  const datosVehiculo = proponente
+    ? datosVehiculoFichaPublicacion({
+        ...proponente,
+        vehiculo_matricula: matriculaConductor,
+      })
+    : [];
 
   let reservasConChat: {
     id: string;

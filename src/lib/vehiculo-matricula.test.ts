@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  datosVehiculoFichaPublicacion,
   datosVehiculoVisibles,
   normalizarMatricula,
   perfilVehiculoIncompleto,
@@ -55,7 +56,7 @@ describe("matrícula", () => {
     ).toBe(false);
   });
 
-  it("en el viaje se ven los datos del vehículo y no la matrícula", () => {
+  it("en listados se ven año y distintivo, no la matrícula", () => {
     expect(
       datosVehiculoVisibles({
         ...vehiculoBase,
@@ -66,6 +67,20 @@ describe("matrícula", () => {
       { label: "Marca y modelo", valor: "Ford Transit" },
       { label: "Año de matriculación", valor: "2018" },
       { label: "Distintivo ambiental", valor: "C (verde)" },
+    ]);
+  });
+
+  it("en la ficha del anuncio: matrícula sí; año y distintivo no", () => {
+    expect(
+      datosVehiculoFichaPublicacion({
+        ...vehiculoBase,
+        vehiculo_tipo: "pickup",
+        vehiculo_matricula: "1234BCD",
+      })
+    ).toEqual([
+      { label: "Tipo de vehículo", valor: "Pickup" },
+      { label: "Marca y modelo", valor: "Ford Transit" },
+      { label: "Matrícula", valor: "1234BCD" },
     ]);
   });
 
