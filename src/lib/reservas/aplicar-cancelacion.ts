@@ -305,6 +305,8 @@ export async function aplicarCancelacionPagada(
         Boolean(reservaIdClave);
 
       let transferido = false;
+      // Solo si llegamos a llamar a Stripe: si falla, no sumar saldo (reintento idempotente).
+      let intentoTransferencia = false;
       if (bancoListo) {
         try {
           const {
@@ -316,6 +318,7 @@ export async function aplicarCancelacionPagada(
             perfil!.stripe_connect_account_id!
           );
           if (connectPayoutsActivos(account)) {
+            intentoTransferencia = true;
             await transferirAlConductor({
               amountEur: conductorEur,
               destinationAccountId: perfil!.stripe_connect_account_id!,
@@ -328,14 +331,12 @@ export async function aplicarCancelacionPagada(
           }
         } catch (err) {
           console.error("[cancelar] transfer mitad conductor", err);
-          // Banco listo pero falló/timeout: NO sumar saldo (si el envío
-          // sí salió, pagaríamos dos veces). Misma clave = reintento seguro.
           transferido = false;
         }
       }
 
-      if (!transferido && !bancoListo) {
-        // Sin banco: queda en saldo (como antes), atómico.
+      if (!transferido && !intentoTransferencia) {
+        // Sin banco o cuenta Stripe aún no lista: saldo atómico.
         const { sumarSaldoAcumulado } = await import("@/lib/cuenta/sumar-saldo");
         await sumarSaldoAcumulado(admin, conductorId, conductorEur);
       }

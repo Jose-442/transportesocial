@@ -819,11 +819,13 @@ export async function reembolsarReserva(
     null;
 
   if (tx?.stripe_payment_intent_id && tx.estado_escrow === "retenido") {
+    // Solo este payment_intent (no marcar otros cobros de la misma reserva).
     const { data: cogidas } = await admin
       .from("transacciones")
       .update({ estado_escrow: "reembolsado" })
       .eq("reserva_id", reservaId)
       .eq("tipo", "cobro_viaje")
+      .eq("stripe_payment_intent_id", tx.stripe_payment_intent_id)
       .eq("estado_escrow", "retenido")
       .select("id");
     const cogido = (cogidas ?? [])[0];
@@ -863,6 +865,7 @@ export async function reembolsarReserva(
             .update({ estado_escrow: "retenido" })
             .eq("reserva_id", reservaId)
             .eq("tipo", "cobro_viaje")
+            .eq("stripe_payment_intent_id", tx.stripe_payment_intent_id)
             .eq("estado_escrow", "reembolsado");
           throw err;
         }
