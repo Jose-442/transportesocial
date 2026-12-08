@@ -235,14 +235,8 @@ function PublicacionCard({ item }: { item: PublicacionViajeItem }) {
           <p className="mt-1 text-sm font-semibold text-zinc-900">
             {lineaFecha("Publicado el", item.publicadoEn, true)}
           </p>
-          {item.pagadoEn ? (
-            <p className="text-sm font-semibold text-zinc-900">
-              {lineaFecha("Pagado el", item.pagadoEn, true)}
-            </p>
-          ) : null}
-          <p className="text-xs text-zinc-500">
-            {item.tipo === "ruta" ? "Como conductor" : "Como pasajero"} · Salida{" "}
-            {formatFechaCortaEs(item.fecha)}
+          <p className="text-sm font-semibold text-zinc-900">
+            Salida {formatFechaCortaEs(item.fecha)}
             {horaSalida ? ` · ${horaSalida}` : ""}
           </p>
         </div>
