@@ -8,7 +8,11 @@ import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { CompletarPagoBoton } from "@/components/reservas/CompletarPagoBoton";
 import { CUENTA_BTN_SECONDARY, CUENTA_TAB_ACTIVE, CUENTA_TAB_INACTIVE, CUENTA_TABS_LIST } from "@/components/cuenta/cuenta-ui";
-import { ESTADO_RESERVA_LABELS, chatPermitido } from "@/lib/reservas/labels";
+import {
+  ESTADO_RESERVA_LABELS,
+  chatPermitido,
+  estadoSiPagoNoCompletado,
+} from "@/lib/reservas/labels";
 import type { ApartadoViajes } from "@/lib/reservas/categorias";
 import { formatEur } from "@/lib/pricing";
 import type { EstadoReserva } from "@/types/database";
@@ -22,6 +26,8 @@ export type ReservaViajeItem = {
   esCliente: boolean;
   queIncluye: string;
   fecha: string;
+  /** Motivo si está cancelada/anulada (p. ej. pago no completado). */
+  motivoCancelacion?: string | null;
   /** «Tramo:» en verde + ciudades; y/o rebaja aceptada. */
   notaTramo?: string | null;
   notaRebajaHecha?: boolean;
@@ -70,6 +76,15 @@ const TABS: { id: ApartadoViajes; label: string }[] = [
 ];
 
 function ReservaCard({ item }: { item: ReservaViajeItem }) {
+  const pagoNoCompletado = estadoSiPagoNoCompletado({
+    estado: item.estado,
+    motivo: item.motivoCancelacion,
+  });
+  const etiqueta =
+    pagoNoCompletado?.etiqueta ??
+    (item.estado === "pendiente_aprobacion" && !item.esCliente
+      ? "Me toca aceptar o rechazar"
+      : ESTADO_RESERVA_LABELS[item.estado]);
   return (
     <Card className="space-y-2">
       <div className="flex items-start justify-between gap-2">
@@ -92,12 +107,19 @@ function ReservaCard({ item }: { item: ReservaViajeItem }) {
             </p>
           ) : null}
         </div>
-        <Badge tone={item.estado === "pendiente_pago" ? "amber" : "green"}>
-          {item.estado === "pendiente_aprobacion" && !item.esCliente
-            ? "Me toca aceptar o rechazar"
-            : ESTADO_RESERVA_LABELS[item.estado]}
+        <Badge
+          tone={
+            pagoNoCompletado || item.estado === "pendiente_pago"
+              ? "amber"
+              : "green"
+          }
+        >
+          {etiqueta}
         </Badge>
       </div>
+      {pagoNoCompletado?.aclaracion ? (
+        <p className="text-sm text-zinc-800">{pagoNoCompletado.aclaracion}</p>
+      ) : null}
       <p className="text-sm font-medium text-emerald-700">
         {formatEur(item.precioTotal)}
       </p>

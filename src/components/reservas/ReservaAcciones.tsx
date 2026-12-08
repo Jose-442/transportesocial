@@ -18,6 +18,7 @@ import {
 import {
   chatPermitido,
   estadoSiCanceloQuienReservo,
+  estadoSiPagoNoCompletado,
   ESTADO_RESERVA_LABELS,
   fraseEspacioReservado,
   puedeReclamar,
@@ -116,6 +117,10 @@ export function ReservaAcciones({
   avisoBajaYSube?: boolean;
 }) {
   const estado = disputa ? "disputa" : reserva.estado;
+  const pagoNoCompletado = estadoSiPagoNoCompletado({
+    estado,
+    motivo: reserva.motivo_cancelacion,
+  });
   const canceloQuienReservo = estadoSiCanceloQuienReservo({
     estado,
     motivo: reserva.motivo_cancelacion,
@@ -135,15 +140,17 @@ export function ReservaAcciones({
   const filasEspacio = relacionadas.length > 0 ? relacionadas : [reserva];
   const mostrarGloboRebaja =
     estado === "pendiente_aprobacion" && esConductor && pideRebajaPendiente;
-  const etiquetaEstado = canceloQuienReservo
-    ? canceloQuienReservo.etiqueta
-    : estado === "confirmada"
-      ? "Confirmado"
-      : mostrarGloboRebaja
-        ? fraseEspacioReservado(filasEspacio)
-        : estado === "pendiente_aprobacion" && esConductor
-          ? "Me toca aceptar o rechazar"
-          : ESTADO_RESERVA_LABELS[estado];
+  const etiquetaEstado = pagoNoCompletado
+    ? pagoNoCompletado.etiqueta
+    : canceloQuienReservo
+      ? canceloQuienReservo.etiqueta
+      : estado === "confirmada"
+        ? "Confirmado"
+        : mostrarGloboRebaja
+          ? fraseEspacioReservado(filasEspacio)
+          : estado === "pendiente_aprobacion" && esConductor
+            ? "Me toca aceptar o rechazar"
+            : ESTADO_RESERVA_LABELS[estado];
   const filasPrecio = filtrarMismoLoteDePago(
     reserva,
     relacionadas.length > 0 ? relacionadas : [reserva]
@@ -186,7 +193,9 @@ export function ReservaAcciones({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 md:gap-x-4 md:gap-y-1">
         <span className="inline-flex flex-wrap items-center gap-2 text-sm text-zinc-900">
           <span className="font-semibold">Estado del viaje:</span>
-          <Badge tone="green">{etiquetaEstado}</Badge>
+          <Badge tone={pagoNoCompletado ? "amber" : "green"}>
+            {etiquetaEstado}
+          </Badge>
           {mostrarGloboRebaja ? (
             <Badge tone="green">Solicitud de rebaja</Badge>
           ) : null}
@@ -199,6 +208,12 @@ export function ReservaAcciones({
           </span>
         ) : null}
       </div>
+
+      {pagoNoCompletado?.aclaracion ? (
+        <p className="text-sm font-medium text-zinc-900">
+          {pagoNoCompletado.aclaracion}
+        </p>
+      ) : null}
 
       {canceloQuienReservo?.aclaracion ? (
         <p className="text-sm font-medium text-zinc-900">

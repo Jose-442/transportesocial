@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   chatPermitido,
   estadoSiCanceloQuienReservo,
+  estadoSiPagoNoCompletado,
   fraseQueHasReservado,
   fraseQueIncluyeReservas,
   resumenChatViaje,
@@ -179,6 +180,31 @@ describe("resumenChatViaje", () => {
         { origen: "Burgos", destino: "Madrid" }
       )
     ).toBe("Burgos → Madrid, 1 bulto 2 plazas");
+  });
+});
+
+describe("estadoSiPagoNoCompletado", () => {
+  it("caducó sin pagar → Anulado, no Cancelado", () => {
+    expect(
+      estadoSiPagoNoCompletado({
+        estado: "cancelado",
+        motivo:
+          "No se completó el pago a tiempo (unos 30 minutos). La plaza o el bulto vuelven a estar libres.",
+      })
+    ).toEqual({
+      etiqueta: "Anulado",
+      aclaracion:
+        "No se cobró nada. Pasó el tiempo de pago y la plaza o el bulto quedaron libres.",
+    });
+  });
+
+  it("cancelación de persona → no es Anulado", () => {
+    expect(
+      estadoSiPagoNoCompletado({
+        estado: "cancelado",
+        motivo: MOTIVO_CANCELACION_CLIENTE,
+      })
+    ).toBeNull();
   });
 });
 

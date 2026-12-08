@@ -41,6 +41,34 @@ export const MOTIVOS_DISPUTA_CONDUCTOR: MotivoDisputa[] = [
   "otro",
 ];
 
+/** Prefijo del motivo cuando el cron anula un pendiente_pago sin cobro. */
+export const MOTIVO_PAGO_NO_COMPLETADO_PREFIJO =
+  "No se completó el pago a tiempo";
+
+export function esMotivoPagoNoCompletado(
+  motivo: string | null | undefined
+): boolean {
+  return (motivo ?? "").startsWith(MOTIVO_PAGO_NO_COMPLETADO_PREFIJO);
+}
+
+/**
+ * Caducó sin pagar: no es una cancelación de persona.
+ * Distinto de «Cancelado» (alguien canceló o el conductor rechazó).
+ * «Anulado»: ya no se puede cobrar; no confundir con pendiente de pago.
+ */
+export function estadoSiPagoNoCompletado(opts: {
+  estado: EstadoReserva;
+  motivo: string | null | undefined;
+}): { etiqueta: string; aclaracion: string } | null {
+  if (opts.estado !== "cancelado") return null;
+  if (!esMotivoPagoNoCompletado(opts.motivo)) return null;
+  return {
+    etiqueta: "Anulado",
+    aclaracion:
+      "No se cobró nada. Pasó el tiempo de pago y la plaza o el bulto quedaron libres.",
+  };
+}
+
 /** Quien reservó canceló su hueco. El viaje del conductor sigue publicado. */
 export function estadoSiCanceloQuienReservo(opts: {
   estado: EstadoReserva;

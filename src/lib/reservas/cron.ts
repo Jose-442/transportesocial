@@ -11,6 +11,7 @@ import {
   plazoReclamacionDesdeLlegada,
 } from "@/lib/reservas/timing";
 import { sincronizarOcupacionRuta } from "@/lib/capacidad/ocupacion";
+import { MOTIVO_PAGO_NO_COMPLETADO_PREFIJO } from "@/lib/reservas/labels";
 import type { Reserva } from "@/types/database";
 
 type AdminClient = SupabaseClient;
@@ -207,7 +208,7 @@ async function caducarPendientesDePago(admin: AdminClient): Promise<number> {
         .from("reservas")
         .update({
           estado: "cancelado",
-          motivo_cancelacion: `No se completó el pago a tiempo (unos ${PENDIENTE_PAGO_MINUTOS} minutos). La plaza o el bulto vuelven a estar libres.`,
+          motivo_cancelacion: `${MOTIVO_PAGO_NO_COMPLETADO_PREFIJO} (unos ${PENDIENTE_PAGO_MINUTOS} minutos). La plaza o el bulto vuelven a estar libres.`,
         })
         .in("id", idsViejas)
         .eq("estado", "pendiente_pago");
