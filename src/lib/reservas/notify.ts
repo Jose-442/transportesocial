@@ -107,7 +107,7 @@ export async function asegurarAvisosConductor(
     const pideRebaja = Boolean(r.pide_rebaja);
     const esTramo =
       Boolean(r.es_tramo) || grupo.some((item) => Boolean(item.es_tramo));
-    await crearNotificacion(db, {
+    const creada = await crearNotificacion(db, {
       user_id: userId,
       tipo: pendiente ? "reserva_pendiente_aprobacion" : "reserva_confirmada",
       titulo: pendiente
@@ -124,6 +124,10 @@ export async function asegurarAvisosConductor(
       }${sufijoTramo(r)}`,
       enlace: pendiente ? enlace : `/reservas/${idAviso}/chat`,
     });
+    if (creada.error) {
+      console.error("[avisos] conductor", userId, enlace, creada.error);
+      continue;
+    }
     for (const item of grupo) vistos.add(`/reservas/${item.id}`);
   }
 }
