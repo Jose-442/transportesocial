@@ -496,8 +496,8 @@ export async function procesarCronsReservas(admin: AdminClient) {
 
       if (disputa) continue;
 
-      await liberarPagoConductor(admin, reserva);
-      resultados.pagosLiberados++;
+      const liberado = await liberarPagoConductor(admin, reserva);
+      if (liberado) resultados.pagosLiberados++;
     } catch (err) {
       console.error("[cron] liberar pago", (raw as Reserva).id, err);
     }

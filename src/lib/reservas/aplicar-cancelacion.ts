@@ -117,6 +117,42 @@ async function reabrirSiQuedaLibre(admin: AdminClient, filas: Reserva[]) {
   }
 }
 
+function metaDe(valor: unknown): Record<string, unknown> {
+  return valor && typeof valor === "object" && !Array.isArray(valor)
+    ? (valor as Record<string, unknown>)
+    : {};
+}
+
+async function leerMetaCobros(
+  admin: AdminClient,
+  intentIds: string[],
+  reservaIds: string[]
+) {
+  if (intentIds.length === 0 || reservaIds.length === 0) return [];
+  const { data } = await admin
+    .from("transacciones")
+    .select("id, stripe_payment_intent_id, metadata")
+    .in("stripe_payment_intent_id", intentIds)
+    .in("reserva_id", reservaIds)
+    .eq("tipo", "cobro_viaje");
+  return data ?? [];
+}
+
+async function anotarMetaCobros(
+  admin: AdminClient,
+  intentIds: string[],
+  reservaIds: string[],
+  patch: Record<string, unknown>
+) {
+  const filas = await leerMetaCobros(admin, intentIds, reservaIds);
+  for (const fila of filas) {
+    await admin
+      .from("transacciones")
+      .update({ metadata: { ...metaDe(fila.metadata), ...patch } })
+      .eq("id", fila.id);
+  }
+}
+
 function escrowTrasCancelacion(
   tipo: TipoRepartoCancelacion
 ): "reembolsado" | "liberado" {
@@ -278,8 +314,30 @@ export async function aplicarCancelacionPagada(
     conductorEur: number;
     msg: string | null;
   } | null = null;
+
+  // Antes de Stripe: si el reembolso falla, el cron debe saber el tipo real.
+  const intentIdsLote = [...porIntent.keys()];
+  const metasPrevias = await leerMetaCobros(admin, intentIdsLote, ids);
+  const yaDevueltoPorIntent = new Map<string, number>();
+  for (const fila of metasPrevias) {
+    const meta = metaDe(fila.metadata);
+    const intent = String(fila.stripe_payment_intent_id ?? "").trim();
+    if (intent && meta.reembolso_hecho_en) {
+      yaDevueltoPorIntent.set(intent, Number(meta.reembolso_cents) || 0);
+    }
+  }
+  await anotarMetaCobros(admin, intentIdsLote, ids, {
+    cancelacion_tipo: opts.tipo,
+    pagar_al_conductor: Boolean(opts.pagarAlConductor),
+  });
+
   let reembolsoHechoCents = 0;
   for (const [intent, grupo] of porIntent) {
+    // Reintento: el reembolso de este cobro ya se hizo (no devolver dos veces).
+    if (yaDevueltoPorIntent.has(intent)) {
+      reembolsoHechoCents += yaDevueltoPorIntent.get(intent) ?? 0;
+      continue;
+    }
     const amountCents = Math.min(grupo.reembolsoCents, grupo.cobradoCents);
     if (amountCents < 1) continue;
     const esTotal = amountCents >= grupo.cobradoCents;
@@ -293,6 +351,10 @@ export async function aplicarCancelacionPagada(
       if (!reembolsoYaHecho(err)) throw err;
       reembolsoHechoCents += amountCents;
     }
+    await anotarMetaCobros(admin, [intent], ids, {
+      reembolso_hecho_en: new Date().toISOString(),
+      reembolso_cents: amountCents,
+    });
     if (
       (opts.tipo === "viaje_sin_gastos" || opts.tipo === "viaje_menos_banco") &&
       !esTotal
@@ -395,44 +457,7 @@ export async function aplicarCancelacionPagada(
       : { transfer_mitad_pendiente: false }),
   };
 
-  // Guardar tipo de cancelación en metadata (el cron debe reintentar con el mismo tipo).
-  if (txIds.length > 0) {
-    const { data: txsMeta } = await admin
-      .from("transacciones")
-      .select("id, metadata")
-      .in("id", txIds);
-    for (const fila of txsMeta ?? []) {
-      const prev =
-        fila.metadata &&
-        typeof fila.metadata === "object" &&
-        !Array.isArray(fila.metadata)
-          ? (fila.metadata as Record<string, unknown>)
-          : {};
-      await admin
-        .from("transacciones")
-        .update({ metadata: { ...prev, ...metaCancel } })
-        .eq("id", fila.id);
-    }
-  } else if (intentIds.length > 0 && ids.length > 0) {
-    const { data: txsMeta } = await admin
-      .from("transacciones")
-      .select("id, metadata")
-      .in("stripe_payment_intent_id", intentIds)
-      .in("reserva_id", ids)
-      .eq("tipo", "cobro_viaje");
-    for (const fila of txsMeta ?? []) {
-      const prev =
-        fila.metadata &&
-        typeof fila.metadata === "object" &&
-        !Array.isArray(fila.metadata)
-          ? (fila.metadata as Record<string, unknown>)
-          : {};
-      await admin
-        .from("transacciones")
-        .update({ metadata: { ...prev, ...metaCancel } })
-        .eq("id", fila.id);
-    }
-  }
+  await anotarMetaCobros(admin, intentIds, ids, metaCancel);
 
   // Si la mitad al conductor falló: dejar retenido para reintento (no marcar liberado).
   const escrow = transferMitadPendiente
@@ -477,40 +502,46 @@ export async function aplicarCancelacionPagada(
     }
   }
 
-  const { createClient } = await import("@/lib/supabase/server");
-  const usuario = await createClient();
-  const { data: vistas } = await usuario
-    .from("reservas")
-    .select("id, estado")
-    .in("id", ids);
-  const faltan = ids.filter(
-    (id) =>
-      !(vistas ?? []).some(
-        (fila) => fila.id === id && fila.estado === "cancelado"
-      )
-  );
-  if (faltan.length > 0) {
-    const { error: errorUsuario } = await usuario
-      .from("reservas")
-      .update(cambios)
-      .in("id", faltan);
-    if (errorUsuario) {
-      console.error("[cancelar] guardar usuario", errorUsuario.message);
-    }
-  }
+  const todasCanceladas = (vistas: { id: string; estado: string }[] | null) =>
+    ids.every((id) =>
+      (vistas ?? []).some((fila) => fila.id === id && fila.estado === "cancelado")
+    );
 
-  const { data: despues } = await usuario
+  // Primero con la clave de servicio: el cron no tiene sesión de usuario.
+  const { data: vistasAdmin } = await admin
     .from("reservas")
     .select("id, estado")
     .in("id", ids);
-  const sinCancelar = ids.filter(
-    (id) =>
-      !(despues ?? []).some(
-        (fila) => fila.id === id && fila.estado === "cancelado"
-      )
-  );
-  if (sinCancelar.length > 0) {
-    throw new Error("No se ha podido cancelar la reserva. Prueba otra vez.");
+  if (!todasCanceladas(vistasAdmin)) {
+    const { createClient } = await import("@/lib/supabase/server");
+    const usuario = await createClient();
+    const { data: vistas } = await usuario
+      .from("reservas")
+      .select("id, estado")
+      .in("id", ids);
+    const faltan = ids.filter(
+      (id) =>
+        !(vistas ?? []).some(
+          (fila) => fila.id === id && fila.estado === "cancelado"
+        )
+    );
+    if (faltan.length > 0) {
+      const { error: errorUsuario } = await usuario
+        .from("reservas")
+        .update(cambios)
+        .in("id", faltan);
+      if (errorUsuario) {
+        console.error("[cancelar] guardar usuario", errorUsuario.message);
+      }
+    }
+
+    const { data: despues } = await usuario
+      .from("reservas")
+      .select("id, estado")
+      .in("id", ids);
+    if (!todasCanceladas(despues)) {
+      throw new Error("No se ha podido cancelar la reserva. Prueba otra vez.");
+    }
   }
 
   for (const fila of filas) {

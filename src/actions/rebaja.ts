@@ -94,6 +94,38 @@ export async function guardarRebajaReserva(formData: FormData) {
   ) {
     return { error: "Esta reserva ya no admite rebaja." };
   }
+  if (!reserva.ruta_conductor_id) {
+    return { error: "No se ha encontrado el viaje." };
+  }
+
+  // Validar el precio ANTES de aceptar: si no, queda aceptada sin avisos.
+  const neto = precioEntero(formData.get("precio_neto"));
+  if (neto == null) {
+    return { error: MENSAJE_PRECIO_ENTERO };
+  }
+  const visible = calcPrecioConComision(neto);
+  if (
+    !rebajaTramoPendiente(reserva) &&
+    eurosACentimos(Number(reserva.precio_total)) - eurosACentimos(visible) < 1
+  ) {
+    return { error: "El precio nuevo tiene que ser más bajo." };
+  }
+  {
+    const { data: rutaPrevia } = await supabase
+      .from("rutas_conductores")
+      .select("origen, destino")
+      .eq("id", reserva.ruta_conductor_id)
+      .maybeSingle();
+    if (rutaPrevia?.origen && rutaPrevia.destino) {
+      const bajoMinimoPrevio = await errorSiPrecioBajoMinimo({
+        origen: rutaPrevia.origen,
+        destino: rutaPrevia.destino,
+        preciosVisibles: [visible],
+      });
+      if (bajoMinimoPrevio) return { error: bajoMinimoPrevio };
+    }
+  }
+
   const aceptada = await aceptarReservaSiPendiente(reserva);
   if (aceptada.error) return { error: aceptada.error };
   let reservaOk = aceptada.reserva;
@@ -101,12 +133,6 @@ export async function guardarRebajaReserva(formData: FormData) {
     return { error: "No se ha encontrado el viaje." };
   }
   const rutaId = reservaOk.ruta_conductor_id;
-
-  const neto = precioEntero(formData.get("precio_neto"));
-  if (neto == null) {
-    return { error: MENSAJE_PRECIO_ENTERO };
-  }
-  const visible = calcPrecioConComision(neto);
 
   const admin = createAdminClient();
   if (!admin) return { error: "No se ha podido devolver la diferencia." };
