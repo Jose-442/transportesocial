@@ -146,68 +146,9 @@ export default async function HomePage() {
               .portada-logo-row {
                 flex-direction: row;
                 gap: 16px;
-                align-items: center;
+                align-items: flex-start;
                 text-align: left;
               }
-            }
-
-            /* Logo + raya CONDUCTOR / PASAJERO */
-            .portada-cartel {
-              display: flex;
-              flex-direction: row;
-              align-items: center;
-              gap: 10px;
-              flex-shrink: 0;
-            }
-            .portada-raya-roles {
-              display: flex;
-              flex-direction: column;
-              justify-content: center;
-              align-items: flex-start;
-              gap: 6px;
-              position: relative;
-              padding-left: 4px;
-              min-width: 7.5rem;
-            }
-            .portada-raya-roles strong {
-              display: block;
-              font-size: clamp(0.85rem, 1.6vw, 1.05rem);
-              font-weight: 800;
-              letter-spacing: 0.04em;
-              color: #ecfdf5;
-              line-height: 1;
-            }
-            .portada-raya {
-              position: absolute;
-              left: -4.5rem;
-              right: 0;
-              top: 50%;
-              height: 3px;
-              margin-top: -1.5px;
-              background: #6ee7b7;
-              border-radius: 2px;
-              pointer-events: none;
-              z-index: 3;
-            }
-            @media (min-width: 768px) {
-              .portada-raya {
-                left: -5.5rem;
-              }
-              .portada-raya-roles {
-                min-width: 9rem;
-              }
-            }
-            /* Tapa mano + furgoneta + sofá del centro; deja el aro del logo */
-            .portada-logo-tapal {
-              position: absolute;
-              left: 18%;
-              right: 18%;
-              top: 22%;
-              bottom: 22%;
-              border-radius: 50%;
-              background: #f3faf6;
-              z-index: 1;
-              pointer-events: none;
             }
 
             /* Solo aviso + 3 botones (NO logo ni título) */
@@ -239,8 +180,6 @@ export default async function HomePage() {
             }
             .portada-logo img {
               display: block;
-              position: relative;
-              z-index: 0;
               width: 100%;
               max-width: 100%;
               height: auto;
@@ -585,22 +524,14 @@ export default async function HomePage() {
         <section className="portada-hero">
           <div className="portada-hero-izq">
             <div className="portada-logo-row">
-              <div className="portada-cartel">
-                <div className="portada-logo">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={BRAND.logo}
-                    alt="Transporte Social"
-                    width={265}
-                    height={265}
-                  />
-                  <span className="portada-logo-tapal" aria-hidden />
-                </div>
-                <div className="portada-raya-roles">
-                  <strong>CONDUCTOR</strong>
-                  <span className="portada-raya" aria-hidden />
-                  <strong>PASAJERO</strong>
-                </div>
+              <div className="portada-logo">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={BRAND.logo}
+                  alt="Transporte Social"
+                  width={265}
+                  height={265}
+                />
               </div>
               <div className="portada-titulos">
                 <h1>
