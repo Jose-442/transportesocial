@@ -45,11 +45,17 @@ function NavLink({
   active: boolean;
   className: string;
 }) {
-  const destino =
-    href === "/cuenta" && hayVolverMisViajes() ? "/cuenta#mis-viajes" : href;
+  const aMisViajes = href === "/cuenta" && hayVolverMisViajes();
+  const destino = aMisViajes ? "/cuenta#mis-viajes" : href;
   return (
     <Link
       href={destino}
+      onClick={(e) => {
+        if (!aMisViajes) return;
+        // Navegación completa: el scroll de Next no se come el ancla.
+        e.preventDefault();
+        window.location.assign("/cuenta#mis-viajes");
+      }}
       className={[
         "flex w-full flex-col items-center justify-center gap-0.5 text-center font-semibold leading-tight",
         active ? "text-emerald-200" : "text-white",
