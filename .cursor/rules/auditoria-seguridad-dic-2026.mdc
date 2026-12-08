@@ -49,10 +49,18 @@ alwaysApply: true
 - saldo_acumulado: RPC `sumar_saldo_acumulado` (SQL **092** — pegar en Supabase).
 - Admin: muestra Anulado cuando caducó sin cobro.
 
+## Hecho noche 8-dic (revisión a fondo)
+- Mitad conductor: si falla Stripe, queda retenido y el cron reintenta (no se pierde).
+- Cron pillados: respeta el tipo original (no siempre 100 %).
+- Chat: cada mensaje refresca el aviso; SQL **093**.
+- Sync: no duplicar aviso plaza+bulto; viaje ya salido en plazas; created_at al reutilizar.
+- Completar pago mira si el viaje salió; disputa no cierra si no liberó; historial conductor sin Anulado; vuelta pago caduca 40 min; admin chat Anulado.
+- Pegar SQL **093** en Supabase.
+
 ## Queda comprobar con José
 1. Pago real → vuelve al viaje sin mensaje de error falso.
 2. Campanita al conductor al pagar.
-3. Pegar SQL **092** en Supabase.
+3. Pegar SQL **092** y **093** en Supabase.
 4. Push móvil; holds (cron diario).
 
 ### Nota del pago de esta noche (7-dic ~20:53)

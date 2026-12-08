@@ -233,8 +233,7 @@ export async function ejecutarDecisionConductor(opts: {
         omitirAvisos: Boolean(omitirAvisos),
       }).catch((err) => console.error("[aceptar] aviso", err));
     } else {
-      // Primero el dinero. Si Stripe falla, la reserva sigue pendiente
-      // (aplicarCancelacionPagada no cancela si el reembolso lanza error).
+      // Primero el dinero. Si Stripe falla a medias, el cron reintenta el reembolso.
       const dinero = await devolverEntero(filas, motivo, {
         conductorId: reserva.transportista_id,
         reservaIdAviso: principal.id,
@@ -242,7 +241,8 @@ export async function ejecutarDecisionConductor(opts: {
       if (!dinero.ok) {
         return {
           error:
-            "No se ha podido devolver el dinero. La reserva sigue pendiente de tu respuesta. Prueba otra vez.",
+            dinero.error ||
+            "No se ha podido devolver el dinero. Se reintentará solo. Prueba otra vez si sigue pendiente.",
         };
       }
       await persistirRechazoReserva(supabase, reserva, motivo);

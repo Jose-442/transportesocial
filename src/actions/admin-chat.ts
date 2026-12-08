@@ -128,6 +128,7 @@ export type AdminChatMensaje = {
 export type AdminChatVista = {
   reservaId: string;
   estado: EstadoReserva | null;
+  motivoCancelacion: string | null;
   clienteNombre: string;
   conductorNombre: string;
   quienCancelo: string | null;
@@ -231,6 +232,7 @@ export async function loadAdminChat(
   return {
     reservaId,
     estado: (reserva?.estado as EstadoReserva | undefined) ?? null,
+    motivoCancelacion: reserva?.motivo_cancelacion ?? null,
     clienteNombre: reserva
       ? (nombres.get(reserva.cliente_id) ?? "Usuario")
       : "Usuario",

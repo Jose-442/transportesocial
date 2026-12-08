@@ -63,6 +63,32 @@ export async function createTripCheckoutSession(
     return { ok: false, error: "Esta reserva ya no está pendiente de pago." };
   }
 
+  if (reserva.ruta_conductor_id) {
+    const { data: rutaPago } = await supabase
+      .from("rutas_conductores")
+      .select("estado, fecha_salida, fecha_llegada_prevista")
+      .eq("id", reserva.ruta_conductor_id)
+      .maybeSingle();
+    if (
+      rutaPago &&
+      rutaPago.estado !== "activa" &&
+      rutaPago.estado !== "reservada"
+    ) {
+      return {
+        ok: false,
+        error: "Este viaje ya no acepta pagos. La reserva ha caducado.",
+      };
+    }
+    const marca =
+      rutaPago?.fecha_llegada_prevista || rutaPago?.fecha_salida || "";
+    if (marca && new Date(String(marca)).getTime() < Date.now()) {
+      return {
+        ok: false,
+        error: "Este viaje ya ha salido. No se puede completar el pago.",
+      };
+    }
+  }
+
   type Cobro = FilaDesglosePago & {
     id: string;
     oferta_precio_id: string | null;

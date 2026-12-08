@@ -26,15 +26,40 @@ async function liberarPlazasOferta(
     "tipo" | "oferta_capacidad_id" | "cantidad" | "estado"
   >
 ) {
-  if (
-    reserva.tipo !== "capacidad_extra" ||
-    !reserva.oferta_capacidad_id ||
-    !ESTADOS_CON_PLAZAS.includes(
-      reserva.estado as (typeof ESTADOS_CON_PLAZAS)[number]
-    )
-  ) {
+  if (reserva.tipo !== "capacidad_extra" || !reserva.oferta_capacidad_id) {
     return;
   }
+
+  const ocupaba = ESTADOS_CON_PLAZAS.includes(
+    reserva.estado as (typeof ESTADOS_CON_PLAZAS)[number]
+  );
+  // Reintento (cron): la fila ya está cancelado; reabrir oferta si nadie más la ocupa.
+  if (!ocupaba && reserva.estado === "cancelado") {
+    const { data: otras } = await admin
+      .from("reservas")
+      .select("id")
+      .eq("oferta_capacidad_id", reserva.oferta_capacidad_id)
+      .in("estado", [...ESTADOS_CON_PLAZAS])
+      .limit(1);
+    if ((otras ?? []).length > 0) return;
+    const { data: oferta } = await admin
+      .from("ofertas_capacidad")
+      .select("plazas_totales, tipo")
+      .eq("id", reserva.oferta_capacidad_id)
+      .single();
+    if (!oferta) return;
+    await admin
+      .from("ofertas_capacidad")
+      .update({
+        plazas_ocupadas: 0,
+        estado: "disponible",
+      })
+      .eq("id", reserva.oferta_capacidad_id)
+      .eq("estado", "agotado");
+    return;
+  }
+
+  if (!ocupaba) return;
 
   const { data: oferta } = await admin
     .from("ofertas_capacidad")
@@ -249,6 +274,10 @@ export async function aplicarCancelacionPagada(
     "@/lib/stripe/refund"
   );
 
+  let transferMitadPendiente: {
+    conductorEur: number;
+    msg: string | null;
+  } | null = null;
   let reembolsoHechoCents = 0;
   for (const [intent, grupo] of porIntent) {
     const amountCents = Math.min(grupo.reembolsoCents, grupo.cobradoCents);
@@ -305,8 +334,9 @@ export async function aplicarCancelacionPagada(
         Boolean(reservaIdClave);
 
       let transferido = false;
-      // Solo si llegamos a llamar a Stripe: si falla, no sumar saldo (reintento idempotente).
+      // Si Stripe falla tras intentar: dejar retenido para el cron (no perder la mitad).
       let intentoTransferencia = false;
+      let transferFallidoMsg: string | null = null;
       if (bancoListo) {
         try {
           const {
@@ -332,6 +362,8 @@ export async function aplicarCancelacionPagada(
         } catch (err) {
           console.error("[cancelar] transfer mitad conductor", err);
           transferido = false;
+          transferFallidoMsg =
+            err instanceof Error ? err.message.slice(0, 200) : "error";
         }
       }
 
@@ -339,12 +371,73 @@ export async function aplicarCancelacionPagada(
         // Sin banco o cuenta Stripe aún no lista: saldo atómico.
         const { sumarSaldoAcumulado } = await import("@/lib/cuenta/sumar-saldo");
         await sumarSaldoAcumulado(admin, conductorId, conductorEur);
+      } else if (!transferido && intentoTransferencia) {
+        transferMitadPendiente = {
+          conductorEur,
+          msg: transferFallidoMsg,
+        };
       }
     }
   }
 
-  const escrow = escrowTrasCancelacion(opts.tipo);
   const txIds = [...porIntent.values()].flatMap((grupo) => grupo.txIds);
+  const intentIds = [...porIntent.keys()];
+  const metaCancel = {
+    cancelacion_tipo: opts.tipo,
+    pagar_al_conductor: Boolean(opts.pagarAlConductor),
+    ...(transferMitadPendiente
+      ? {
+          transfer_mitad_pendiente: true,
+          transfer_fallido_en: new Date().toISOString(),
+          transfer_fallido_msg: transferMitadPendiente.msg,
+          conductor_eur_pendiente: transferMitadPendiente.conductorEur,
+        }
+      : { transfer_mitad_pendiente: false }),
+  };
+
+  // Guardar tipo de cancelación en metadata (el cron debe reintentar con el mismo tipo).
+  if (txIds.length > 0) {
+    const { data: txsMeta } = await admin
+      .from("transacciones")
+      .select("id, metadata")
+      .in("id", txIds);
+    for (const fila of txsMeta ?? []) {
+      const prev =
+        fila.metadata &&
+        typeof fila.metadata === "object" &&
+        !Array.isArray(fila.metadata)
+          ? (fila.metadata as Record<string, unknown>)
+          : {};
+      await admin
+        .from("transacciones")
+        .update({ metadata: { ...prev, ...metaCancel } })
+        .eq("id", fila.id);
+    }
+  } else if (intentIds.length > 0 && ids.length > 0) {
+    const { data: txsMeta } = await admin
+      .from("transacciones")
+      .select("id, metadata")
+      .in("stripe_payment_intent_id", intentIds)
+      .in("reserva_id", ids)
+      .eq("tipo", "cobro_viaje");
+    for (const fila of txsMeta ?? []) {
+      const prev =
+        fila.metadata &&
+        typeof fila.metadata === "object" &&
+        !Array.isArray(fila.metadata)
+          ? (fila.metadata as Record<string, unknown>)
+          : {};
+      await admin
+        .from("transacciones")
+        .update({ metadata: { ...prev, ...metaCancel } })
+        .eq("id", fila.id);
+    }
+  }
+
+  // Si la mitad al conductor falló: dejar retenido para reintento (no marcar liberado).
+  const escrow = transferMitadPendiente
+    ? ("retenido" as const)
+    : escrowTrasCancelacion(opts.tipo);
   if (txIds.length > 0) {
     await admin
       .from("transacciones")
@@ -352,7 +445,6 @@ export async function aplicarCancelacionPagada(
       .in("id", txIds);
   }
   // Solo las transacciones de ESTE lote (no todo el PI si hubiera otra reserva).
-  const intentIds = [...porIntent.keys()];
   if (intentIds.length > 0 && ids.length > 0) {
     await admin
       .from("transacciones")

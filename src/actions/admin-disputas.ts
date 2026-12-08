@@ -172,7 +172,13 @@ export async function resolverDisputaFavorConductor(
   const reserva = reservaData as Reserva;
 
   await restaurarEscrowRetenido(admin, reserva.id);
-  await liberarPagoConductor(admin, reserva);
+  const pagado = await liberarPagoConductor(admin, reserva);
+  if (!pagado) {
+    return {
+      error:
+        "No se ha podido liberar el pago al conductor. Prueba otra vez; la disputa sigue abierta.",
+    };
+  }
 
   await admin
     .from("disputas")

@@ -4,6 +4,7 @@ import { LiberarRevisionChatBoton } from "@/components/admin/LiberarRevisionChat
 import { MarcarNotificacionesEnlaceLeida } from "@/components/notifications/MarcarNotificacionesEnlaceLeida";
 import { Card } from "@/components/ui/Card";
 import { ESTADO_RESERVA_LABELS } from "@/lib/admin/labels";
+import { estadoSiPagoNoCompletado } from "@/lib/reservas/labels";
 import { enlaceChatAdmin } from "@/lib/reservas/segunda-cancelacion";
 
 export const metadata = { title: "Chat — Administración" };
@@ -38,7 +39,14 @@ export default async function AdminReservaChatPage({
         <p className="mt-1 text-sm text-zinc-600">
           Solo lo ves tú. No pueden escribirte desde aquí.
           {vista.estado
-            ? ` Estado: ${ESTADO_RESERVA_LABELS[vista.estado] ?? vista.estado}.`
+            ? ` Estado: ${
+                estadoSiPagoNoCompletado({
+                  estado: vista.estado,
+                  motivo: vista.motivoCancelacion,
+                })?.etiqueta ??
+                ESTADO_RESERVA_LABELS[vista.estado] ??
+                vista.estado
+              }.`
             : ""}
         </p>
         <p className="mt-1 text-sm text-zinc-700">

@@ -488,7 +488,7 @@ const COLUMNAS_RUTA =
 const COLUMNAS_BULTO =
   "id, origen, destino, created_at, fecha_limite, estado";
 const COLUMNAS_RESERVA =
-  "id, tipo, ruta_conductor_id, anuncio_bulto_id, oferta_precio_id, cantidad, transportista_id, cliente_id, precio_total, estado, bulto_descripcion, motivo_cancelacion, created_at";
+  "id, tipo, ruta_conductor_id, anuncio_bulto_id, oferta_precio_id, cantidad, transportista_id, cliente_id, precio_total, estado, bulto_descripcion, motivo_cancelacion, pagada_en, created_at";
 
 function filasSinCuboCortado(filas: Reserva[], truncado: boolean): Reserva[] {
   if (!truncado || filas.length < 2) return filas;
@@ -735,6 +735,14 @@ export async function cargarHistorialPagina(
       grupo.find((item) => item.tipo === "ruta_directa") ?? grupo[0];
     if (!principal) continue;
     const esCliente = principal.cliente_id === userId;
+    // Conductor: no ver en historial reservas que nunca se pagaron (Anulado / duplicada).
+    if (
+      !esCliente &&
+      principal.estado === "cancelado" &&
+      !principal.pagada_en
+    ) {
+      continue;
+    }
     const idNombre = esCliente
       ? principal.transportista_id
       : principal.cliente_id;

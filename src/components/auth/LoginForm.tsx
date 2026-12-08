@@ -82,6 +82,15 @@ export function LoginForm() {
     }
 
     clearDraft(DRAFT_KEYS.login);
+    // Si el login ya trae vuelta a una reserva (p. ej. con session_id), no pisarla.
+    const redirectEsReserva =
+      typeof redirect === "string" && redirect.startsWith("/reservas/");
+    if (redirectEsReserva) {
+      const { consumirVueltaPago } = await import("@/lib/pago-vuelta");
+      consumirVueltaPago();
+      window.location.href = redirect;
+      return;
+    }
     const { consumirVueltaPago } = await import("@/lib/pago-vuelta");
     const vueltaPago = consumirVueltaPago();
     window.location.href = vueltaPago || redirect;

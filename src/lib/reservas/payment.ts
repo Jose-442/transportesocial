@@ -165,6 +165,17 @@ export async function confirmarPagoReservas(
       reservas.every((item) => item.estado === "cancelado");
     if (todasCanceladas) {
       try {
+        // Si ya hubo cobro_viaje guardado, no devolver a ciegas el 100 %
+        // (pudo cancelarse con retención 18 % / mitad conductor).
+        const { data: txsPrevias } = await admin
+          .from("transacciones")
+          .select("id, estado_escrow")
+          .eq("stripe_payment_intent_id", paymentIntentId)
+          .eq("tipo", "cobro_viaje")
+          .limit(3);
+        if ((txsPrevias ?? []).length > 0) {
+          return {};
+        }
         const { reembolsarPaymentIntent, reembolsoYaHecho } = await import(
           "@/lib/stripe/refund"
         );
@@ -841,16 +852,17 @@ export async function reembolsarReserva(
           .select("reserva_id, estado_escrow")
           .eq("stripe_payment_intent_id", tx.stripe_payment_intent_id)
           .eq("tipo", "cobro_viaje");
-        const otrasRetenidas = (hermanasTx ?? []).filter(
+        // No solo «retenido»: si la hermana ya está liberada, no devolver su parte.
+        const otrasPendientes = (hermanasTx ?? []).filter(
           (h) =>
             h.reserva_id &&
             h.reserva_id !== reservaId &&
-            h.estado_escrow === "retenido"
+            h.estado_escrow !== "reembolsado"
         );
         const amountCents = await centimosReembolsoUnaReserva(
           tx.stripe_payment_intent_id,
           Number(reservaAntes?.precio_total ?? 0),
-          otrasRetenidas.length === 0
+          otrasPendientes.length === 0
         );
         if (amountCents >= 1) {
           await reembolsarPaymentIntent(tx.stripe_payment_intent_id, {
@@ -921,12 +933,73 @@ export async function reembolsarReserva(
         .eq("id", reservaAntes.oferta_capacidad_id);
     }
   }
+
+  if (cancelada) {
+    const { data: fila } = await admin
+      .from("reservas")
+      .select("ruta_conductor_id, anuncio_bulto_id")
+      .eq("id", reservaId)
+      .maybeSingle();
+    if (fila?.ruta_conductor_id) {
+      const { sincronizarOcupacionRuta } = await import(
+        "@/lib/capacidad/ocupacion"
+      );
+      await sincronizarOcupacionRuta(admin, fila.ruta_conductor_id);
+      const { data: otrasRuta } = await admin
+        .from("reservas")
+        .select("id")
+        .eq("ruta_conductor_id", fila.ruta_conductor_id)
+        .in("estado", [
+          "pendiente_pago",
+          "pendiente_aprobacion",
+          "confirmada",
+          "pagado_escrow",
+          "en_transito",
+          "entregado",
+          "disputa",
+        ])
+        .limit(1);
+      if ((otrasRuta ?? []).length === 0) {
+        await admin
+          .from("rutas_conductores")
+          .update({ estado: "activa" })
+          .eq("id", fila.ruta_conductor_id)
+          .eq("estado", "reservada");
+      }
+    }
+    if (fila?.anuncio_bulto_id) {
+      const { data: otrasBulto } = await admin
+        .from("reservas")
+        .select("id")
+        .eq("anuncio_bulto_id", fila.anuncio_bulto_id)
+        .in("estado", [
+          "pendiente_pago",
+          "pendiente_aprobacion",
+          "confirmada",
+          "pagado_escrow",
+          "en_transito",
+          "entregado",
+          "disputa",
+        ])
+        .limit(1);
+      if ((otrasBulto ?? []).length === 0) {
+        await admin
+          .from("anuncios_bultos")
+          .update({ estado: "activo" })
+          .eq("id", fila.anuncio_bulto_id)
+          .eq("estado", "reservado");
+      }
+    }
+    const { cerrarChatsReservas } = await import("@/lib/reservas/chat");
+    await cerrarChatsReservas(admin, [reservaId]);
+  }
 }
 
+/** true = liberado (o ya estaba); false = falló la transferencia y sigue retenido. */
 export async function liberarPagoConductor(
   admin: AdminClient,
   reserva: Reserva
-) {
+): Promise<boolean> {
   const { data: txsLib } = await admin
     .from("transacciones")
     .select("id, estado_escrow, stripe_payment_intent_id, metadata")
@@ -937,7 +1010,7 @@ export async function liberarPagoConductor(
   const tx =
     (txsLib ?? []).find((fila) => fila.estado_escrow === "retenido") ?? null;
 
-  if (!tx || tx.estado_escrow !== "retenido") return;
+  if (!tx || tx.estado_escrow !== "retenido") return true;
 
   const { data: perfil } = await admin
     .from("profiles")
@@ -1015,7 +1088,7 @@ export async function liberarPagoConductor(
         })
         .eq("id", tx.id)
         .eq("estado_escrow", "retenido");
-      return;
+      return false;
     }
   }
 
@@ -1037,7 +1110,7 @@ export async function liberarPagoConductor(
     .select("id")
     .maybeSingle();
 
-  if (!cogido) return;
+  if (!cogido) return false;
 
   const { sumarSaldoAcumulado } = await import("@/lib/cuenta/sumar-saldo");
   if (transferId) {
@@ -1103,4 +1176,5 @@ export async function liberarPagoConductor(
       enlace: `/reservas/${reserva.id}`,
     });
   }
+  return true;
 }

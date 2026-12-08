@@ -39,12 +39,16 @@ export async function cargarComisionStripeAlConductor(
     motivo: "rechazo" | "expiracion";
   }
 ): Promise<{ cobradoEur: number }> {
-  const { data: tx } = await admin
+  const { data: txsCargo } = await admin
     .from("transacciones")
     .select("id, stripe_payment_intent_id, metadata")
     .eq("reserva_id", opts.reservaId)
     .eq("tipo", "cobro_viaje")
-    .maybeSingle();
+    .order("created_at", { ascending: false })
+    .limit(5);
+  const tx =
+    (txsCargo ?? []).find((fila) => Boolean(fila.stripe_payment_intent_id)) ??
+    null;
 
   if (!tx?.stripe_payment_intent_id) return { cobradoEur: 0 };
 

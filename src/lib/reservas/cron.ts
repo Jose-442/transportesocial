@@ -204,14 +204,18 @@ async function caducarPendientesDePago(admin: AdminClient): Promise<number> {
 
       if (hayCobroSinConfirmar) continue;
 
-      await admin
+      const { data: anuladas } = await admin
         .from("reservas")
         .update({
           estado: "cancelado",
           motivo_cancelacion: `${MOTIVO_PAGO_NO_COMPLETADO_PREFIJO} (unos ${PENDIENTE_PAGO_MINUTOS} minutos). La plaza o el bulto vuelven a estar libres.`,
         })
         .in("id", idsViejas)
-        .eq("estado", "pendiente_pago");
+        .eq("estado", "pendiente_pago")
+        .select("id");
+
+      // Carrera con el webhook: si ya no estaba pendiente, no avisar ni liberar.
+      if (!anuladas || anuladas.length === 0) continue;
 
       for (const v of viejas) {
         if (v.anuncio_bulto_id) {
@@ -344,6 +348,38 @@ export async function procesarCronsReservas(admin: AdminClient) {
           continue;
         }
 
+        const { data: txsMeta } = await admin
+          .from("transacciones")
+          .select("metadata")
+          .eq("stripe_payment_intent_id", pi)
+          .eq("tipo", "cobro_viaje")
+          .limit(5);
+        let tipoReintento:
+          | "total"
+          | "viaje_sin_gastos"
+          | "mitad"
+          | "viaje_menos_banco" = "total";
+        let pagarAlConductor = false;
+        for (const fila of txsMeta ?? []) {
+          const m =
+            fila.metadata &&
+            typeof fila.metadata === "object" &&
+            !Array.isArray(fila.metadata)
+              ? (fila.metadata as Record<string, unknown>)
+              : {};
+          const t = String(m.cancelacion_tipo ?? "");
+          if (
+            t === "total" ||
+            t === "viaje_sin_gastos" ||
+            t === "mitad" ||
+            t === "viaje_menos_banco"
+          ) {
+            tipoReintento = t;
+            pagarAlConductor = Boolean(m.pagar_al_conductor);
+            break;
+          }
+        }
+
         const { aplicarCancelacionPagada } = await import(
           "@/lib/reservas/aplicar-cancelacion"
         );
@@ -351,8 +387,8 @@ export async function procesarCronsReservas(admin: AdminClient) {
           motivo:
             reservas[0]?.motivo_cancelacion ||
             "Reembolso pendiente reintentado.",
-          tipo: "total",
-          pagarAlConductor: false,
+          tipo: tipoReintento,
+          pagarAlConductor,
         });
       } catch (err) {
         console.error("[cron] reembolso pillado", pi, err);
