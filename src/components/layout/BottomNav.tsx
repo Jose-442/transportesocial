@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { hayVolverMisViajes } from "@/lib/cuenta-mis-viajes-volver";
 
 type NavItem = {
   href: string;
@@ -44,9 +45,11 @@ function NavLink({
   active: boolean;
   className: string;
 }) {
+  const destino =
+    href === "/cuenta" && hayVolverMisViajes() ? "/cuenta#mis-viajes" : href;
   return (
     <Link
-      href={href}
+      href={destino}
       className={[
         "flex w-full flex-col items-center justify-center gap-0.5 text-center font-semibold leading-tight",
         active ? "text-emerald-200" : "text-white",

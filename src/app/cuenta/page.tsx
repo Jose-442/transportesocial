@@ -10,6 +10,7 @@ import { ProfilePhotoEditor } from "@/components/profile/ProfilePhotoEditor";
 import { AceptacionAutomaticaToggle } from "@/components/reservas/AceptacionAutomaticaToggle";
 import { CuentaAvisosPedidos } from "@/components/cuenta/CuentaAvisosPedidos";
 import { CuentaMisViajes } from "@/components/cuenta/CuentaMisViajes";
+import { ScrollAMisViajes } from "@/components/cuenta/ScrollAMisViajes";
 import { CuentaPagos } from "@/components/cuenta/CuentaPagos";
 import { CuentaPrivacidadSection } from "@/components/cuenta/CuentaPrivacidadSection";
 import { EditarSobreTiForm } from "@/components/cuenta/EditarSobreTiForm";
@@ -87,6 +88,7 @@ export default async function CuentaPage({
 
   return (
     <div className={perfilCompactPc ? "space-y-2" : "space-y-4"}>
+      <ScrollAMisViajes />
       {!perfilCompactPc && (
         <h1 className="text-2xl font-bold text-zinc-900">Mi cuenta</h1>
       )}

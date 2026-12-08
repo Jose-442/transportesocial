@@ -15,6 +15,7 @@ import {
 } from "@/lib/reservas/labels";
 import type { ApartadoViajes } from "@/lib/reservas/categorias";
 import { formatEur } from "@/lib/pricing";
+import { marcarVolverMisViajes } from "@/lib/cuenta-mis-viajes-volver";
 import type { EstadoReserva } from "@/types/database";
 
 export type ReservaViajeItem = {
@@ -144,6 +145,7 @@ function ReservaCard({ item }: { item: ReservaViajeItem }) {
         fullWidth
         variant="secondary"
         className={CUENTA_BTN_SECONDARY}
+        onClick={marcarVolverMisViajes}
       >
         {item.estado === "liberado"
           ? "Valorar viaje"
@@ -177,6 +179,7 @@ function OfertaCard({ item }: { item: OfertaViajeItem }) {
         fullWidth
         variant="secondary"
         className={CUENTA_BTN_SECONDARY}
+        onClick={marcarVolverMisViajes}
       >
         VER PROPUESTA
       </ButtonLink>
@@ -253,6 +256,7 @@ function PublicacionCard({ item }: { item: PublicacionViajeItem }) {
         fullWidth
         variant="secondary"
         className={CUENTA_BTN_SECONDARY}
+        onClick={marcarVolverMisViajes}
       >
         Ver anuncio
       </ButtonLink>
@@ -262,6 +266,7 @@ function PublicacionCard({ item }: { item: PublicacionViajeItem }) {
           fullWidth
           variant="secondary"
           className={CUENTA_BTN_SECONDARY}
+          onClick={marcarVolverMisViajes}
         >
           Repetir este viaje en otra fecha
         </ButtonLink>

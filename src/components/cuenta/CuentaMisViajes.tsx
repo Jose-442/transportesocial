@@ -23,7 +23,7 @@ async function MisViajesContenido({ userId }: { userId: string }) {
 
 export function CuentaMisViajes({ userId }: { userId: string }) {
   return (
-    <Card className="space-y-4">
+    <Card id="mis-viajes" className="scroll-mt-4 space-y-4">
       <div>
         <h2 className="font-semibold text-zinc-900">Mis viajes</h2>
         <p className="mt-1 text-base text-zinc-600">
