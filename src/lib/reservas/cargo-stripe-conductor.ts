@@ -87,20 +87,14 @@ export async function cargarComisionStripeAlConductor(
 
   const cobradoEur = centimosAEuros(feeCents);
 
-  const { data: perfil } = await admin
-    .from("profiles")
-    .select("saldo_acumulado")
-    .eq("id", opts.conductorId)
-    .single();
-  const saldoActual = Number(perfil?.saldo_acumulado ?? 0);
-  const nuevoSaldo = Math.round((saldoActual - cobradoEur) * 100) / 100;
-
-  const { error: errorSaldo } = await admin
-    .from("profiles")
-    .update({ saldo_acumulado: nuevoSaldo })
-    .eq("id", opts.conductorId);
-  if (errorSaldo) {
-    console.error("[cargo-stripe-conductor] saldo", errorSaldo.message);
+  const { sumarSaldoAcumulado } = await import("@/lib/cuenta/sumar-saldo");
+  const saldo = await sumarSaldoAcumulado(
+    admin,
+    opts.conductorId,
+    -cobradoEur
+  );
+  if (saldo.error) {
+    console.error("[cargo-stripe-conductor] saldo", saldo.error);
     return { cobradoEur: 0 };
   }
 

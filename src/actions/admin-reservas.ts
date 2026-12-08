@@ -13,6 +13,7 @@ export type ReservaAdminItem = {
   conductor_nombre: string;
   created_at: string;
   fecha_llegada_prevista: string;
+  motivo_cancelacion: string | null;
 };
 
 export async function loadAdminReservas(options?: {
@@ -26,7 +27,7 @@ export async function loadAdminReservas(options?: {
   let query = admin
     .from("reservas")
     .select(
-      "id, estado, precio_total, cliente_id, transportista_id, created_at, fecha_llegada_prevista"
+      "id, estado, precio_total, cliente_id, transportista_id, created_at, fecha_llegada_prevista, motivo_cancelacion"
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -54,6 +55,7 @@ export async function loadAdminReservas(options?: {
     | "transportista_id"
     | "created_at"
     | "fecha_llegada_prevista"
+    | "motivo_cancelacion"
   >[];
 
   const userIds = [
@@ -80,5 +82,6 @@ export async function loadAdminReservas(options?: {
     conductor_nombre: nombres.get(r.transportista_id) ?? "—",
     created_at: r.created_at,
     fecha_llegada_prevista: r.fecha_llegada_prevista,
+    motivo_cancelacion: r.motivo_cancelacion ?? null,
   }));
 }

@@ -17,20 +17,49 @@ alwaysApply: true
 - Mis pagos no finge 100 % en primera hora sin cifra; textos «unos 30 min»
 - **086–090** + commits `3982d15`…`71d39f3`: reservas baratas, reintentos, ampliar, perfil, fuera_web, disputa, reseñas, chat/correos
 
-## Queda (7-dic tarde) — medio / comprobar
+## Hecho noche 7-dic (subido)
 
-### Medio
-1. Cancelación: marcar BD antes de Stripe → **hecho** (pillados reintentan).
-2. Webhook siempre mira importe → **hecho**.
-3. saldo_acumulado / cargo comisión Stripe sin bloqueo atómico.
-4. Holds: reloj ~15 min con tráfico; si la web está quieta, hasta el cron diario.
-5. Importe «no válido» → reembolsa y libera → **hecho**.
-6. Sobreventa OK → ya no 500 en webhook → **hecho**.
-7. Escrow solo filas del lote → **hecho**.
-8. «Editar reserva» sync ocupación → **hecho**.
+### Portada / botones
+- Texto «ciudad» en botones; icono carretera (S) en buscar ruta; casitas más grandes; colores de buscar intercambiados.
+- Commit `5a51aca`.
 
-### Comprobar con José
-- Pago real + rechazo; push móvil.
+### PWA iPhone
+- Guía a pantalla completa → media hoja al logo; sin overlay oscuro; Safari obligatorio.
+- Título: «PON EL ICONO…»; subtítulo con «…LAS NOTIFICACIONES».
+- Push solo si entra por el icono (standalone); aviso push tras cerrar la guía.
+- Sin icono: solo «Cómo».
+
+### Admin anuncios
+- Nombre del anunciante en la misma línea que la ruta.
+
+### Términos
+- Fecha dejada en **20-nov** (no tocar salvo que José lo pida).
+
+### Vuelta tras pagar (commit `e255657`)
+- Problema José: pagó/autorizó en BBVA → Stripe → web le mandó a **Mi cuenta**, no al viaje; la búsqueda no recordaba salida/destino/día.
+- Arreglo: `pago-vuelta.ts` + `VueltaPagoGuard` + guardado antes de ir a Checkout (ReservarRutaForm, OfertasCapacidadReserva, OfertaAcciones) + LoginForm usa la vuelta.
+- Búsqueda: `ListadoFiltros` no pisa un borrador bueno con vacío; copia en sessionStorage.
+- **Comprobar mañana** con un pago que sí pase (otra tarjeta o liberada en el banco): tras Stripe debe abrir `/reservas/{id}`, no Mi cuenta; y al buscar de nuevo deben estar los datos.
+
+## Hecho 8-dic
+- Etiqueta **Anulado** ≠ **Cancelado**. Nombre en tarjetas Mis viajes.
+- Vuelta pago: sin `revalidatePath` en render (error falso tras Stripe).
+- Avisos: relleno sin metadata rota (091/092); no duplicar `/chat`.
+- Reembolso: no cancelar a ciegas si hay varias tx `cobro_viaje`.
+- saldo_acumulado: RPC `sumar_saldo_acumulado` (SQL **092** — pegar en Supabase).
+- Admin: muestra Anulado cuando caducó sin cobro.
+
+## Queda comprobar con José
+1. Pago real → vuelve al viaje sin mensaje de error falso.
+2. Campanita al conductor al pagar.
+3. Pegar SQL **092** en Supabase.
+4. Push móvil; holds (cron diario).
+
+### Nota del pago de esta noche (7-dic ~20:53)
+- Stripe: 1,18 € Visa …0522 (`randyroad@hotmail.es`).
+- Uno en **Error** («Tu tarjeta no admite este tipo de compra» — lo corta BBVA, no la web).
+- Había otro **Completado** y uno **Parcialmente anulado** (0,91 € vuelven; 0,27 € Stripe).
+- En el listado de Pagos a veces no se ve la columna Fecha: entrar al pago o activar columna Fecha/Creado.
 
 ## Regla
 Uno a uno con José. SQL completo pegable en chat. No tocamos el cron de Vercel salvo que José lo pida.

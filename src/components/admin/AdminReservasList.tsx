@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { ReservaAdminItem } from "@/actions/admin-reservas";
 import { Card } from "@/components/ui/Card";
 import { ESTADO_RESERVA_LABELS } from "@/lib/admin/labels";
+import { estadoSiPagoNoCompletado } from "@/lib/reservas/labels";
 import { formatEur } from "@/lib/pricing";
 import type { EstadoReserva } from "@/types/database";
 
@@ -15,8 +16,17 @@ const ESTADOS: { id: string; label: string }[] = [
   { id: "en_transito", label: "En camino" },
   { id: "entregado", label: "Entregadas" },
   { id: "disputa", label: "En disputa" },
-  { id: "cancelado", label: "Canceladas" },
+  { id: "cancelado", label: "Canceladas / anuladas" },
 ];
+
+function etiquetaAdminReserva(r: ReservaAdminItem): string {
+  const anulado = estadoSiPagoNoCompletado({
+    estado: r.estado,
+    motivo: r.motivo_cancelacion,
+  });
+  if (anulado) return anulado.etiqueta;
+  return ESTADO_RESERVA_LABELS[r.estado as EstadoReserva] ?? r.estado;
+}
 
 export function AdminReservasList({
   reservas,
@@ -104,9 +114,7 @@ export function AdminReservasList({
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="font-semibold text-zinc-900">
-                    {ESTADO_RESERVA_LABELS[r.estado as EstadoReserva] ??
-                      r.estado}{" "}
-                    · {formatEur(r.precio_total)}
+                    {etiquetaAdminReserva(r)} · {formatEur(r.precio_total)}
                   </p>
                   <p className="text-xs text-zinc-500">
                     {new Date(r.created_at).toLocaleString("es-ES")}

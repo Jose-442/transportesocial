@@ -87,19 +87,26 @@ export async function asegurarAvisosConductor(
   const enlaces = [
     ...new Set(grupos.map((grupo) => `/reservas/${idReservaDelAviso(grupo)}`)),
   ];
+  const enlacesChat = mias.map((r) => `/reservas/${r.id}/chat`);
   const { data: ya } = await db
     .from("notificaciones")
     .select("enlace")
     .eq("user_id", userId)
     .in("enlace", [
       ...enlaces,
+      ...enlacesChat,
       ...mias.map((r) => `/reservas/${r.id}`),
     ]);
   const vistos = new Set((ya ?? []).map((n) => n.enlace).filter(Boolean));
 
   for (const grupo of grupos) {
     const idAviso = idReservaDelAviso(grupo);
-    if (grupo.some((r) => vistos.has(`/reservas/${r.id}`))) continue;
+    const yaTieneAviso = grupo.some(
+      (r) =>
+        vistos.has(`/reservas/${r.id}`) ||
+        vistos.has(`/reservas/${r.id}/chat`)
+    );
+    if (yaTieneAviso) continue;
     const r = grupo.find((item) => item.id === idAviso) ?? grupo[0];
     if (!r) continue;
     const enlace = `/reservas/${idAviso}`;
@@ -128,6 +135,9 @@ export async function asegurarAvisosConductor(
       console.error("[avisos] conductor", userId, enlace, creada.error);
       continue;
     }
-    for (const item of grupo) vistos.add(`/reservas/${item.id}`);
+    for (const item of grupo) {
+      vistos.add(`/reservas/${item.id}`);
+      vistos.add(`/reservas/${item.id}/chat`);
+    }
   }
 }

@@ -1,5 +1,4 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CONDUCTOR_APPROVAL_HOURS, REVIEW_WINDOW_DAYS } from "@/lib/constants";
@@ -391,10 +390,7 @@ export async function confirmarPagoViajeDesdeIntent(
         await asegurarAvisosConductor(admin, conductorId, lista);
       }
     }
-    revalidatePath(`/reservas/${reservaId}`);
-    revalidatePath(`/reservas/${reservaId}/chat`);
-    revalidatePath("/cuenta/viajes");
-    revalidatePath("/cuenta");
+    // Sin revalidatePath: esta función se llama al renderizar la vuelta de Stripe.
     return {};
   }
 
@@ -453,18 +449,8 @@ export async function confirmarPagoViajeDesdeIntent(
     await sincronizarOcupacionRuta(supabase, principal.ruta_conductor_id);
   }
 
-  revalidatePath(`/reservas/${reservaId}`);
-  revalidatePath(`/reservas/${reservaId}/chat`);
-  revalidatePath("/cuenta/viajes");
-  revalidatePath("/cuenta");
-  if (principal.anuncio_bulto_id) {
-    revalidatePath(`/bultos/${principal.anuncio_bulto_id}`);
-    revalidatePath("/bultos");
-  }
-  if (principal.ruta_conductor_id) {
-    revalidatePath(`/rutas/${principal.ruta_conductor_id}`);
-  }
-  revalidatePath("/rutas");
+  // Sin revalidatePath aquí: al volver de Stripe se llama en el render de la página.
+  // El redirect a /reservas/{id} ya carga datos frescos.
   return {};
 }
 
@@ -472,21 +458,23 @@ async function avisarReservaBulto(
   admin: AdminClient,
   r: Reserva
 ): Promise<{ error?: string }> {
-  await crearNotificacion(admin, {
+  const a = await crearNotificacion(admin, {
     user_id: r.transportista_id,
     tipo: "reserva_confirmada",
     titulo: "Propuesta pagada",
     mensaje: "Han pagado tu propuesta. Coordina los detalles por el chat.",
     enlace: `/reservas/${r.id}/chat`,
   });
+  if (a.error) return a;
 
-  await crearNotificacion(admin, {
+  const b = await crearNotificacion(admin, {
     user_id: r.cliente_id,
     tipo: "reserva_confirmada",
     titulo: "Reserva confirmada",
     mensaje: "Pago recibido. Coordina los detalles por el chat.",
     enlace: `/reservas/${r.id}/chat`,
   });
+  if (b.error) return b;
 
   return {};
 }
@@ -612,35 +600,39 @@ async function avisarReservaCapacidad(
   if (yaAvisadoConElBulto) return {};
 
   if (confirmada) {
-    await crearNotificacion(admin, {
+    const a = await crearNotificacion(admin, {
       user_id: r.transportista_id,
       tipo: "reserva_confirmada",
       titulo: "Han reservado una plaza en tu viaje",
       mensaje: "Alguien ha reservado una plaza o hueco más en tu viaje.",
       enlace: `/reservas/${r.id}`,
     });
-    await crearNotificacion(admin, {
+    if (a.error) return a;
+    const b = await crearNotificacion(admin, {
       user_id: r.cliente_id,
       tipo: "reserva_confirmada",
       titulo: "Reserva confirmada",
       mensaje: "Tu reserva extra está confirmada. Coordina por el chat.",
       enlace: `/reservas/${r.id}`,
     });
+    if (b.error) return b;
   } else {
-    await crearNotificacion(admin, {
+    const a = await crearNotificacion(admin, {
       user_id: r.transportista_id,
       tipo: "reserva_pendiente_aprobacion",
       titulo: "Han pedido una plaza en tu viaje",
       mensaje: mensajeAvisoConductorPendiente(false),
       enlace: `/reservas/${r.id}`,
     });
-    await crearNotificacion(admin, {
+    if (a.error) return a;
+    const b = await crearNotificacion(admin, {
       user_id: r.cliente_id,
       tipo: "nueva_reserva",
       titulo: "Reserva enviada",
       mensaje: "Pago recibido. Esperando confirmación del conductor.",
       enlace: `/reservas/${r.id}`,
     });
+    if (b.error) return b;
   }
 
   return {};
@@ -721,7 +713,7 @@ async function avisarReservaRuta(
     if (r.ruta_conductor_id) {
       await sincronizarOcupacionRuta(admin, r.ruta_conductor_id);
     }
-    await crearNotificacion(admin, {
+    const a = await crearNotificacion(admin, {
       user_id: r.transportista_id,
       tipo: "reserva_confirmada",
       titulo: ampliaRebajaTramo
@@ -737,15 +729,17 @@ async function avisarReservaRuta(
           ),
       enlace: `/reservas/${r.id}/chat`,
     });
-    await crearNotificacion(admin, {
+    if (a.error) return a;
+    const b = await crearNotificacion(admin, {
       user_id: r.cliente_id,
       tipo: "reserva_confirmada",
       titulo: "Reserva confirmada",
       mensaje: "Tu reserva está confirmada. Coordina por el chat interno.",
       enlace: `/reservas/${r.id}/chat`,
     });
+    if (b.error) return b;
   } else {
-    await crearNotificacion(admin, {
+    const a = await crearNotificacion(admin, {
       user_id: r.transportista_id,
       tipo: "reserva_pendiente_aprobacion",
       titulo: ampliaRebajaTramo
@@ -763,13 +757,15 @@ async function avisarReservaRuta(
           ),
       enlace: `/reservas/${r.id}`,
     });
-    await crearNotificacion(admin, {
+    if (a.error) return a;
+    const b = await crearNotificacion(admin, {
       user_id: r.cliente_id,
       tipo: "nueva_reserva",
       titulo: "Reserva enviada",
       mensaje: "Pago recibido. Esperando confirmación del conductor.",
       enlace: `/reservas/${r.id}`,
     });
+    if (b.error) return b;
   }
 
   return {};
@@ -809,22 +805,28 @@ export async function reembolsarReserva(
     .eq("id", reservaId)
     .single();
 
-  const { data: tx } = await admin
+  // Varias filas cobro_viaje: maybeSingle fallaba y se cancelaba SIN devolver.
+  const { data: txs } = await admin
     .from("transacciones")
-    .select("stripe_payment_intent_id, estado_escrow")
+    .select("id, stripe_payment_intent_id, estado_escrow")
     .eq("reserva_id", reservaId)
     .eq("tipo", "cobro_viaje")
-    .maybeSingle();
+    .order("created_at", { ascending: false })
+    .limit(5);
+  const tx =
+    (txs ?? []).find((fila) => fila.estado_escrow === "retenido") ??
+    (txs ?? [])[0] ??
+    null;
 
   if (tx?.stripe_payment_intent_id && tx.estado_escrow === "retenido") {
-    const { data: cogido } = await admin
+    const { data: cogidas } = await admin
       .from("transacciones")
       .update({ estado_escrow: "reembolsado" })
       .eq("reserva_id", reservaId)
       .eq("tipo", "cobro_viaje")
       .eq("estado_escrow", "retenido")
-      .select("id")
-      .maybeSingle();
+      .select("id");
+    const cogido = (cogidas ?? [])[0];
 
     if (cogido) {
       const { reembolsarPaymentIntent, reembolsoYaHecho } = await import(
@@ -922,12 +924,15 @@ export async function liberarPagoConductor(
   admin: AdminClient,
   reserva: Reserva
 ) {
-  const { data: tx } = await admin
+  const { data: txsLib } = await admin
     .from("transacciones")
     .select("id, estado_escrow, stripe_payment_intent_id, metadata")
     .eq("reserva_id", reserva.id)
     .eq("tipo", "cobro_viaje")
-    .maybeSingle();
+    .order("created_at", { ascending: false })
+    .limit(5);
+  const tx =
+    (txsLib ?? []).find((fila) => fila.estado_escrow === "retenido") ?? null;
 
   if (!tx || tx.estado_escrow !== "retenido") return;
 
@@ -1031,36 +1036,37 @@ export async function liberarPagoConductor(
 
   if (!cogido) return;
 
+  const { sumarSaldoAcumulado } = await import("@/lib/cuenta/sumar-saldo");
   if (transferId) {
     // Transferencia hecha: solo se salda la parte de deuda descontada.
-    const nuevoSaldo = Math.round((saldoActual + descuentoDeudaEur) * 100) / 100;
-    if (descuentoDeudaEur > 0 || saldoActual !== nuevoSaldo) {
-      await admin
-        .from("profiles")
-        .update({ saldo_acumulado: nuevoSaldo })
-        .eq("id", reserva.transportista_id);
+    if (descuentoDeudaEur !== 0) {
+      await sumarSaldoAcumulado(
+        admin,
+        reserva.transportista_id,
+        descuentoDeudaEur
+      );
     }
   } else {
     // Sin Connect (o banco aún no listo en Stripe): el neto entra en saldo.
-    await admin
-      .from("profiles")
-      .update({
-        saldo_acumulado: Math.round((saldoActual + neto) * 100) / 100,
-      })
-      .eq("id", reserva.transportista_id);
+    await sumarSaldoAcumulado(admin, reserva.transportista_id, neto);
   }
 
   const ahora = new Date();
   const plazoResena = plazoResenaDesde(ahora);
 
-  await admin
+  const { data: liberada, error: errLib } = await admin
     .from("reservas")
     .update({
       estado: "liberado",
       fecha_liberacion_escrow: ahora.toISOString(),
       plazo_resena_hasta: plazoResena.toISOString(),
     })
-    .eq("id", reserva.id);
+    .eq("id", reserva.id)
+    .select("id")
+    .maybeSingle();
+  if (errLib || !liberada) {
+    console.error("[liberar] reserva no pasó a liberado", reserva.id, errLib);
+  }
 
   if (reserva.ruta_conductor_id && reserva.tipo === "ruta_directa") {
     await admin

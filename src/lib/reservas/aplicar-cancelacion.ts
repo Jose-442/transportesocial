@@ -335,15 +335,9 @@ export async function aplicarCancelacionPagada(
       }
 
       if (!transferido && !bancoListo) {
-        // Sin banco: queda en saldo (como antes).
-        const saldoActual = Number(perfil?.saldo_acumulado ?? 0);
-        await admin
-          .from("profiles")
-          .update({
-            saldo_acumulado:
-              Math.round((saldoActual + conductorEur) * 100) / 100,
-          })
-          .eq("id", conductorId);
+        // Sin banco: queda en saldo (como antes), atómico.
+        const { sumarSaldoAcumulado } = await import("@/lib/cuenta/sumar-saldo");
+        await sumarSaldoAcumulado(admin, conductorId, conductorEur);
       }
     }
   }
