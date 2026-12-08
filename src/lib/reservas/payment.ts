@@ -21,6 +21,16 @@ import type { Reserva } from "@/types/database";
 
 type AdminClient = SupabaseClient;
 
+/** Estados en los que el conductor debe ver aviso tras el cobro. */
+const ESTADOS_AVISO_TRAS_PAGO: Reserva["estado"][] = [
+  "pendiente_aprobacion",
+  "confirmada",
+  "pagado_escrow",
+  "en_transito",
+  "entregado",
+  "disputa",
+];
+
 type FilaPagoViaje = {
   id: string;
   estado: Reserva["estado"];
@@ -133,13 +143,19 @@ export async function confirmarPagoReservas(
   }
 
   const { data: filas } = await admin.from("reservas").select("*").in("id", ids);
-  const reservas = (filas ?? []) as Reserva[];
+  let reservas = (filas ?? []) as Reserva[];
   if (reservas.length === 0) {
     // La clave de servicio no lee la tabla (va sin Authorization). El cobro sí:
     // la función va con el rol de servicio y guarda el pago igual.
     const aplicado = await aplicarConfirmarPagoViaje(admin, ids, paymentIntentId);
     if (aplicado.error) return { error: aplicado.error };
-    return {};
+    // Releer para avisar: sin esto el cobro queda hecho y el conductor sin campanita.
+    const { data: tras } = await admin.from("reservas").select("*").in("id", ids);
+    reservas = (tras ?? []) as Reserva[];
+    if (reservas.length === 0) {
+      console.error("[pago] confirmado sin filas para avisar", ids);
+      return {};
+    }
   }
 
   const pendientes = reservas.filter((item) => item.estado === "pendiente_pago");
@@ -169,6 +185,18 @@ export async function confirmarPagoReservas(
       }
     } else {
       await reembolsarSiCobroDuplicado(admin, paymentIntentId, ids);
+      // Ya estaba confirmado (p. ej. webhook antes): asegurar campanita del conductor.
+      const porConductor = new Map<string, Reserva[]>();
+      for (const r of reservas) {
+        if (!ESTADOS_AVISO_TRAS_PAGO.includes(r.estado)) continue;
+        const lista = porConductor.get(r.transportista_id) ?? [];
+        lista.push(r);
+        porConductor.set(r.transportista_id, lista);
+      }
+      const { asegurarAvisosConductor } = await import("@/lib/reservas/notify");
+      for (const [conductorId, lista] of porConductor) {
+        await asegurarAvisosConductor(admin, conductorId, lista);
+      }
     }
     return {};
   }
@@ -345,6 +373,23 @@ export async function confirmarPagoViajeDesdeIntent(
     // Ya aplicada (webhook u otra pestaña): si este cobro es otro, devolverlo.
     if (admin) {
       await reembolsarSiCobroDuplicado(admin, paymentIntentId, idsGrupo);
+      // Por si el primer camino confirmó sin crear la campanita del conductor.
+      const { data: yaPagadas } = await admin
+        .from("reservas")
+        .select("*")
+        .in("id", [...new Set(idsGrupo)]);
+      const filas = (yaPagadas ?? []) as Reserva[];
+      const porConductor = new Map<string, Reserva[]>();
+      for (const r of filas) {
+        if (!ESTADOS_AVISO_TRAS_PAGO.includes(r.estado)) continue;
+        const lista = porConductor.get(r.transportista_id) ?? [];
+        lista.push(r);
+        porConductor.set(r.transportista_id, lista);
+      }
+      const { asegurarAvisosConductor } = await import("@/lib/reservas/notify");
+      for (const [conductorId, lista] of porConductor) {
+        await asegurarAvisosConductor(admin, conductorId, lista);
+      }
     }
     revalidatePath(`/reservas/${reservaId}`);
     revalidatePath(`/reservas/${reservaId}/chat`);
