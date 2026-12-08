@@ -208,6 +208,16 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
     }
   }
 
+  const pendientesAceptacionPorRuta = new Set<string>();
+  const pendientesAceptacionPorBulto = new Set<string>();
+  for (const r of lista) {
+    if (r.transportista_id !== userId || r.estado !== "pendiente_aprobacion") {
+      continue;
+    }
+    if (r.ruta_conductor_id) pendientesAceptacionPorRuta.add(r.ruta_conductor_id);
+    if (r.anuncio_bulto_id) pendientesAceptacionPorBulto.add(r.anuncio_bulto_id);
+  }
+
   const rutaIds = lista
     .map((r) => r.ruta_conductor_id)
     .filter(Boolean) as string[];
@@ -249,6 +259,7 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
         `${formatCiudad(ruta.origen)} → ${formatCiudad(ruta.destino)}`,
       fecha: ruta.fecha_salida || ruta.created_at,
       salidaEn: ruta.fecha_llegada_prevista || null,
+      publicadoEn: ruta.created_at,
       estado: "publicado",
       badge: badgeOfertaRuta(original),
       lineas: lineasOfertaRuta(original),
@@ -258,6 +269,7 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
         plazasOfrecidas: plazasTotales,
         plazasOcupadas: ocupacion?.plazasOcupadas ?? 0,
       }),
+      pendienteAceptacion: pendientesAceptacionPorRuta.has(ruta.id),
       precioBulto: ofreceBulto ? Number(ruta.precio_publicado) : null,
       precioPlaza: asiento ? Number(asiento.precio_publicado) : null,
       repetible: !ruta.en_ciudad,
@@ -277,6 +289,7 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
         tituloTrayectoCiudad(ruta) ||
         `${formatCiudad(ruta.origen)} → ${formatCiudad(ruta.destino)}`,
       fecha: ruta.created_at,
+      publicadoEn: ruta.created_at,
       estado: "cancelado",
     });
   }
@@ -290,7 +303,9 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
       titulo: `${formatCiudad(bulto.origen)} → ${formatCiudad(bulto.destino)}`,
       fecha: bulto.fecha_limite || bulto.created_at,
       salidaEn: bulto.fecha_limite || null,
+      publicadoEn: bulto.created_at,
       estado: "publicado",
+      pendienteAceptacion: pendientesAceptacionPorBulto.has(bulto.id),
     };
     if (bulto.fecha_limite && salidaYaPasada(bulto.fecha_limite)) continue;
     propuestos.push(item);
@@ -304,6 +319,7 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
       tipo: "bulto",
       titulo: `${formatCiudad(bulto.origen)} → ${formatCiudad(bulto.destino)}`,
       fecha: bulto.created_at,
+      publicadoEn: bulto.created_at,
       estado: "cancelado",
     });
   }
@@ -611,9 +627,11 @@ export async function cargarHistorialPagina(
         `${formatCiudad(ruta.origen)} → ${formatCiudad(ruta.destino)}`,
       fecha: ruta.fecha_salida || ruta.created_at,
       salidaEn: ruta.fecha_llegada_prevista || null,
+      publicadoEn: ruta.created_at,
       estado: "publicado",
       badge: badgeOfertaRuta(original),
       lineas: lineasOfertaRuta(original),
+      quedaLibre: "No queda nada libre",
       precioBulto: rutaOfreceBulto(ruta.espacio_disponible)
         ? Number(ruta.precio_publicado)
         : null,
@@ -640,6 +658,7 @@ export async function cargarHistorialPagina(
         tituloTrayectoCiudad(ruta) ||
         `${formatCiudad(ruta.origen)} → ${formatCiudad(ruta.destino)}`,
       fecha: ruta.created_at,
+      publicadoEn: ruta.created_at,
       estado: "cancelado",
       repetible: !ruta.en_ciudad,
     });
@@ -657,7 +676,9 @@ export async function cargarHistorialPagina(
       titulo: `${formatCiudad(bulto.origen)} → ${formatCiudad(bulto.destino)}`,
       fecha: bulto.fecha_limite || bulto.created_at,
       salidaEn: bulto.fecha_limite || null,
+      publicadoEn: bulto.created_at,
       estado: "publicado",
+      quedaLibre: "No queda nada libre",
     });
   }
 
@@ -671,6 +692,7 @@ export async function cargarHistorialPagina(
       tipo: "bulto",
       titulo: `${formatCiudad(bulto.origen)} → ${formatCiudad(bulto.destino)}`,
       fecha: bulto.created_at,
+      publicadoEn: bulto.created_at,
       estado: "cancelado",
     });
   }

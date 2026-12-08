@@ -51,14 +51,19 @@ export type PublicacionViajeItem = {
   id: string;
   tipo: "ruta" | "bulto";
   titulo: string;
+  /** Día/hora del viaje (salida). */
   fecha: string;
   /** Momento de salida, con hora. El día de la tarjeta sigue siendo `fecha`. */
   salidaEn?: string | null;
+  /** Cuándo se publicó el anuncio (created_at). */
+  publicadoEn: string;
   estado: "publicado" | "cancelado";
   badge?: string;
   lineas?: string[];
   /** Lo que aún se puede reservar (bulto / plazas). */
   quedaLibre?: string | null;
+  /** Hay reserva(s) esperando que el conductor acepte. */
+  pendienteAceptacion?: boolean;
   precioBulto?: number | null;
   precioPlaza?: number | null;
   /** Ruta de carretera propia: se puede publicar otra vez cambiando la fecha. */
@@ -102,8 +107,13 @@ function ReservaCard({ item }: { item: ReservaViajeItem }) {
             {item.titulo}
           </p>
           <p className="text-xs text-zinc-500">
-            {item.queIncluye} ·{" "}
-            {new Date(item.fecha).toLocaleDateString("es-ES")}
+            {item.queIncluye} · Reservado el{" "}
+            {new Date(item.fecha).toLocaleDateString("es-ES", {
+              timeZone: "Europe/Madrid",
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+            })}
           </p>
           {item.notaTramo || item.notaRebajaHecha ? (
             <p className="mt-1 text-sm font-medium text-zinc-800">
@@ -198,28 +208,59 @@ function horaEnTarjeta(salidaEn: string | null | undefined): string {
   });
 }
 
+function estadoPublicacionTarjeta(item: PublicacionViajeItem): {
+  etiqueta: string;
+  tone: "green" | "amber" | "zinc";
+} {
+  if (item.estado === "cancelado") {
+    return { etiqueta: "Cancelado", tone: "zinc" };
+  }
+  if (item.pendienteAceptacion) {
+    return { etiqueta: "Pendiente de aceptación", tone: "amber" };
+  }
+  if (item.quedaLibre === "No queda nada libre") {
+    return { etiqueta: "Completo", tone: "zinc" };
+  }
+  if (item.quedaLibre?.startsWith("Queda libre")) {
+    return { etiqueta: "Queda hueco", tone: "green" };
+  }
+  return { etiqueta: item.badge ?? "Publicado", tone: "green" };
+}
+
 function PublicacionCard({ item }: { item: PublicacionViajeItem }) {
   const href = item.tipo === "ruta" ? `/rutas/${item.id}` : `/bultos/${item.id}`;
   const hora = horaEnTarjeta(item.salidaEn);
+  const estado = estadoPublicacionTarjeta(item);
   const tienePrecios =
     (item.precioBulto != null && item.precioBulto > 0) ||
     (item.precioPlaza != null && item.precioPlaza > 0);
+  const publicadoEl = new Date(item.publicadoEn).toLocaleDateString("es-ES", {
+    timeZone: "Europe/Madrid",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+  const salidaEl = new Date(item.fecha).toLocaleDateString("es-ES", {
+    timeZone: "Europe/Madrid",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
   return (
     <Card className="space-y-2">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="font-semibold text-emerald-700">{item.titulo}</p>
+          <p className="mt-1 text-sm font-semibold text-zinc-900">
+            Publicado el {publicadoEl}
+          </p>
           <p className="text-xs text-zinc-500">
-            {item.tipo === "ruta" ? "Como conductor" : "Como pasajero"} ·{" "}
-            {new Date(item.fecha).toLocaleDateString("es-ES")}
+            {item.tipo === "ruta" ? "Como conductor" : "Como pasajero"} · Salida{" "}
+            {salidaEl}
             {hora ? ` · ${hora}` : ""}
           </p>
         </div>
-        <Badge tone={item.estado === "cancelado" ? "zinc" : "green"}>
-          {item.estado === "cancelado"
-            ? "Cancelado"
-            : item.badge ?? "Publicado"}
-        </Badge>
+        <Badge tone={estado.tone}>{estado.etiqueta}</Badge>
       </div>
       {item.lineas && item.lineas.length > 0 && (
         <div className="space-y-0.5 text-sm font-medium text-emerald-800">
