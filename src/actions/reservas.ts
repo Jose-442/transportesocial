@@ -6,7 +6,10 @@ import { createClient } from "@/lib/supabase/server";
 import { supabaseErrorMessage } from "@/lib/supabase/errors";
 import { rutaOfreceBulto } from "@/lib/espacio-opciones";
 import { crearNotificacion } from "@/lib/reservas/notify";
-import { plazoReclamacionDesdeLlegada } from "@/lib/reservas/timing";
+import {
+  HORAS_ANTES_EN_CAMINO,
+  plazoReclamacionDesdeLlegada,
+} from "@/lib/reservas/timing";
 import { cookies } from "next/headers";
 import { EDITAR_RESERVA_COOKIE } from "@/lib/form-draft";
 import {
@@ -684,12 +687,35 @@ export async function cancelarReservaPendiente(reservaId: string): Promise<void>
   }
 }
 
+async function msSalidaDeReserva(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  reserva: Reserva
+): Promise<number> {
+  let salida = reserva.fecha_llegada_prevista;
+  if (reserva.ruta_conductor_id) {
+    const { data } = await supabase
+      .from("rutas_conductores")
+      .select("fecha_llegada_prevista")
+      .eq("id", reserva.ruta_conductor_id)
+      .maybeSingle();
+    if (data?.fecha_llegada_prevista) salida = String(data.fecha_llegada_prevista);
+  }
+  return new Date(salida).getTime();
+}
+
 export async function marcarEnTransito(reservaId: string): Promise<void> {
   const ctx = await getReservaParticipante(reservaId);
   if (!ctx) return;
 
   const { reserva, user, supabase } = ctx;
   if (reserva.transportista_id !== user.id) return;
+  const salida = await msSalidaDeReserva(supabase, reserva);
+  if (
+    Number.isFinite(salida) &&
+    Date.now() < salida - HORAS_ANTES_EN_CAMINO * 60 * 60 * 1000
+  ) {
+    return;
+  }
 
   const filas = await reservasMismoViaje(supabase, reserva);
   const ids = filas
@@ -729,6 +755,8 @@ export async function marcarEntregado(reservaId: string): Promise<void> {
 
   const { reserva, user, supabase } = ctx;
   if (reserva.transportista_id !== user.id) return;
+  const salida = await msSalidaDeReserva(supabase, reserva);
+  if (Number.isFinite(salida) && Date.now() < salida) return;
 
   const filas = await reservasMismoViaje(supabase, reserva);
   const ids = filas
@@ -782,6 +810,13 @@ export async function toggleAceptacionAutomatica(activa: boolean) {
 }
 
 export async function prepararReservaBulto(ofertaId: string) {
+  // Los anuncios de «necesito ir» ya no se aceptan ni se pagan.
+  if (ofertaId) {
+    return {
+      error:
+        "Este anuncio ya no se puede aceptar. Busca un viaje publicado por un conductor y reserva ahí.",
+    };
+  }
   const supabase = await createClient();
   const {
     data: { user },

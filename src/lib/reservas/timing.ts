@@ -5,6 +5,9 @@ import {
 } from "@/lib/constants";
 import { horasHasta } from "@/lib/reservas/cancelacion";
 
+/** «En camino» como pronto 12 h antes de la salida; «entregado» solo tras la salida (la BD aplica la misma regla). */
+export const HORAS_ANTES_EN_CAMINO = 12;
+
 export function horasDesdeAhora(horas: number): Date {
   return new Date(Date.now() + horas * 60 * 60 * 1000);
 }

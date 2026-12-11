@@ -167,6 +167,13 @@ export async function crearRuta(formData: FormData) {
   const destino = etiquetaMunicipio(destinoResuelto.municipio!);
   const fechaSalida = String(formData.get("fecha_salida"));
   const fechaLlegada = String(formData.get("fecha_llegada_prevista"));
+  const instanteSalida = new Date(fechaLlegada).getTime();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaSalida) || Number.isNaN(instanteSalida)) {
+    return { error: "Indica el día y la hora de salida." };
+  }
+  if (instanteSalida <= Date.now()) {
+    return { error: "Elige una fecha y hora que aún no hayan pasado." };
+  }
   const horaSalidaForm =
     String(formData.get("hora_salida") ?? "").trim() ||
     horaEnMadrid(fechaLlegada);

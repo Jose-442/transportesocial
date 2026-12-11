@@ -75,6 +75,9 @@ export async function crearRutaCiudad(formData: FormData) {
   const horaSalida = String(formData.get("hora_salida") ?? "").trim();
   const fechaLlegada = combineDateAndTime(fechaSalida, horaSalida);
   if (!fechaLlegada) return { error: "Indica el día y la hora de salida." };
+  if (new Date(fechaLlegada).getTime() <= Date.now()) {
+    return { error: "Elige una fecha y hora que aún no hayan pasado." };
+  }
 
   const tipoOferta = parseTipoOfertaRuta(formData.get("tipo_oferta"));
   if (!tipoOferta) {

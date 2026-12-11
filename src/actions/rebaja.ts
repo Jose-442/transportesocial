@@ -289,7 +289,7 @@ export async function guardarRebajaReserva(formData: FormData) {
   }));
 
   for (const parte of partes) {
-    const { data: guardada, error: errorGuardar } = await supabase
+    const { data: guardada, error: errorGuardar } = await admin
       .from("reservas")
       .update({
         precio_neto: parte.netoParte,
@@ -325,6 +325,21 @@ export async function guardarRebajaReserva(formData: FormData) {
       };
     }
     if (!guardada || guardada.length === 0) {
+      // Deshacer las partes que ya se bajaron en esta misma petición.
+      for (const prev of previos) {
+        await admin
+          .from("reservas")
+          .update({
+            precio_neto: prev.precio_neto,
+            precio_total: prev.precio_total,
+            comision_plataforma: prev.comision_plataforma,
+            rebaja_en: null,
+            rebaja_eur: null,
+          })
+          .eq("id", prev.id)
+          .eq("transportista_id", user.id)
+          .eq("rebaja_en", ahora);
+      }
       return { error: "El precio nuevo ya está guardado." };
     }
   }

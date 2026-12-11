@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { ADMIN_EMAILS } from "@/lib/admin";
 import { idsUsuariosAdmin } from "@/lib/admin/ids-admin";
 import { formatEur } from "@/lib/pricing";
+import { HORAS_ANTES_EN_CAMINO } from "@/lib/reservas/timing";
 import { aplicarCancelacionPagada } from "@/lib/reservas/aplicar-cancelacion";
 import { politicaCancelacionConductor } from "@/lib/reservas/cancelacion";
 import { crearNotificacion } from "@/lib/reservas/notify";
@@ -81,6 +82,16 @@ export async function confirmarRecogida(
   if (ids.length === 0) {
     if (reserva.estado === "en_transito") return { ok: true };
     return { error: "Esta reserva ya no está pendiente de recogida." };
+  }
+
+  const salida = new Date(await fechaSalida(supabase, reserva)).getTime();
+  if (
+    Number.isFinite(salida) &&
+    Date.now() < salida - HORAS_ANTES_EN_CAMINO * 60 * 60 * 1000
+  ) {
+    return {
+      error: `Todavía no puedes confirmar la recogida: se puede como pronto ${HORAS_ANTES_EN_CAMINO} horas antes de la salida.`,
+    };
   }
 
   const ahora = new Date().toISOString();
