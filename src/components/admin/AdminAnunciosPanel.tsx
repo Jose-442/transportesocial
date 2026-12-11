@@ -112,7 +112,7 @@ export function AdminAnunciosPanel({
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          onClick={() => cambiar("viajes", estado)}
+          onClick={() => cambiar("viajes", "todas")}
           className={[
             "rounded-xl px-4 py-2 text-sm font-semibold",
             tab === "viajes"
@@ -124,7 +124,7 @@ export function AdminAnunciosPanel({
         </button>
         <button
           type="button"
-          onClick={() => cambiar("bultos", estado)}
+          onClick={() => cambiar("bultos", "todas")}
           className={[
             "rounded-xl px-4 py-2 text-sm font-semibold",
             tab === "bultos"

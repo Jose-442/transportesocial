@@ -45,9 +45,11 @@ async function fechaSalida(
   if (reserva.ruta_conductor_id) {
     const { data } = await supabase
       .from("rutas_conductores")
-      .select("fecha_salida")
+      .select("fecha_salida, fecha_llegada_prevista")
       .eq("id", reserva.ruta_conductor_id)
       .maybeSingle();
+    // fecha_salida es solo el día (DATE); la hora de salida está en fecha_llegada_prevista
+    if (data?.fecha_llegada_prevista) return String(data.fecha_llegada_prevista);
     if (data?.fecha_salida) return String(data.fecha_salida);
   }
   return reserva.fecha_llegada_prevista;

@@ -9,6 +9,15 @@ export function parseSafeInternalRedirect(
   if (trimmed.startsWith("//")) return null;
   if (/^https?:/i.test(trimmed)) return null;
   if (trimmed.includes("\\")) return null;
+  // El navegador quita tabuladores y saltos de línea: "/\t/evil.com" acabaría en "//evil.com"
+  if (/[\u0000-\u001f\u007f]/.test(trimmed)) return null;
+
+  try {
+    const base = "https://www.transportesocial.es";
+    if (new URL(trimmed, base).origin !== base) return null;
+  } catch {
+    return null;
+  }
 
   return trimmed;
 }

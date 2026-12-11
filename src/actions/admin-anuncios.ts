@@ -65,7 +65,9 @@ export async function loadAdminViajes(
 
   // en_curso = lo mismo que el resumen «Viajes propuestos activos»
   if (estado === "en_curso") {
-    query = query.in("estado", ["activa", "reservada"]);
+    query = query
+      .in("estado", ["activa", "reservada"])
+      .gte("fecha_llegada_prevista", new Date().toISOString());
   } else if (estado && estado !== "todas") {
     query = query.eq("estado", estado);
   }

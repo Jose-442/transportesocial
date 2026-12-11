@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
-import { ButtonLink } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { CerrarSesionButton } from "@/components/cuenta/CerrarSesionButton";
 import { createClient } from "@/lib/supabase/server";
 import { isAdminUser } from "@/lib/admin";
