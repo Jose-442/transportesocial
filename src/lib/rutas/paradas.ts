@@ -1,4 +1,8 @@
-import { combineDateAndTime } from "@/lib/datetime-form";
+import {
+  combineDateAndTime,
+  combineDateAndTimeTrasAnterior,
+  horaEnMadrid,
+} from "@/lib/datetime-form";
 import {
   coincideFechaListado,
   type FiltrosListado,
@@ -256,17 +260,22 @@ export function prepararParadasParaGuardar(
     }
     vistas.add(clave);
 
-    const horaPaso = combineDateAndTime(ctx.fechaSalida, fila.hora);
+    // Misma hora de reloj = error. Si baja (23:00 → 01:00), pasa al día siguiente.
+    if (fila.hora === horaEnMadrid(anteriorIso)) {
+      return {
+        ok: false,
+        error: `La hora de la parada ${i + 1} debe ser posterior a la anterior.`,
+      };
+    }
+    const horaPaso = combineDateAndTimeTrasAnterior(
+      ctx.fechaSalida,
+      fila.hora,
+      anteriorIso
+    );
     if (!horaPaso) {
       return {
         ok: false,
         error: `Hora no válida en la parada ${i + 1}.`,
-      };
-    }
-    if (new Date(horaPaso).getTime() <= new Date(anteriorIso).getTime()) {
-      return {
-        ok: false,
-        error: `La hora de la parada ${i + 1} debe ser posterior a la anterior.`,
       };
     }
 

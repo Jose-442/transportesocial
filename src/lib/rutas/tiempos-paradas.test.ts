@@ -70,17 +70,13 @@ describe("avisosHoraNoPosterior", () => {
     expect(avisos.map((a) => a.paradaIndex)).toEqual([1]);
   });
 
-  it("avisa si la hora va hacia atrás", () => {
+  it("no avisa si la hora baja: se entiende el día siguiente", () => {
     const avisos = avisosHoraNoPosterior({
       origen: "Madrid (Madrid)",
-      horaSalida: "08:00",
-      paradas: [
-        { municipio: "Zaragoza (Zaragoza)", hora: "12:00" },
-        { municipio: "Lleida (Lleida)", hora: "11:00" },
-      ],
+      horaSalida: "22:00",
+      paradas: [{ municipio: "Zaragoza (Zaragoza)", hora: "01:00" }],
     });
-    expect(avisos[0]?.aviso).toContain("hacia atrás");
-    expect(avisos[0]?.paradaIndex).toBe(1);
+    expect(avisos).toEqual([]);
   });
 
   it("no avisa si cada parada va más tarde", () => {

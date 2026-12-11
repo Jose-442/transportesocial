@@ -1,7 +1,11 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { formatFechaDiaEs, formatHoraEs } from "@/lib/datetime-form";
+import {
+  formatFechaDiaEs,
+  formatHoraEs,
+  formatHoraParadaEs,
+} from "@/lib/datetime-form";
 import { formatCiudad } from "@/lib/format-ciudad";
 import { tituloTrayectoCiudad } from "@/lib/ciudad/zonas-burgos";
 import {
@@ -35,14 +39,25 @@ export async function avisarAlertasDeRuta(ruta: {
   const admin = createAdminClient();
   if (!admin) return;
 
-  const { data, error } = await admin
-    .from("alertas_viaje")
-    .select("id, user_id, origen, destino, fecha");
+  const [{ data, error }, { data: paradasRaw }] = await Promise.all([
+    admin.from("alertas_viaje").select("id, user_id, origen, destino, fecha"),
+    admin
+      .from("ruta_paradas")
+      .select("orden, municipio")
+      .eq("ruta_conductor_id", ruta.id)
+      .order("orden", { ascending: true }),
+  ]);
   if (error || !data) return;
+
+  const paradas = (paradasRaw ?? []).map((p) => ({
+    orden: Number(p.orden),
+    municipio: String(p.municipio ?? ""),
+  }));
 
   const coinciden = (data as AlertaViaje[]).filter(
     (alerta) =>
-      alerta.user_id !== ruta.user_id && alertaCoincideConRuta(alerta, ruta)
+      alerta.user_id !== ruta.user_id &&
+      alertaCoincideConRuta(alerta, ruta, paradas)
   );
   if (coinciden.length === 0) return;
 
@@ -187,7 +202,10 @@ async function lineasDelViaje(
     .map((parada) => {
       const sitio = formatCiudad(String(parada.municipio ?? ""));
       const horaParada = parada.hora_paso
-        ? formatHoraEs(String(parada.hora_paso))
+        ? formatHoraParadaEs(
+            String(parada.hora_paso),
+            String(fila?.fecha_salida || ruta.fecha_salida)
+          )
         : "";
       return horaParada ? `${sitio} · ${horaParada}` : sitio;
     })

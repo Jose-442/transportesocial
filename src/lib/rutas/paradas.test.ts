@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { combineDateAndTime } from "@/lib/datetime-form";
 import {
   esBusquedaDeTramo,
   esTramoElegido,
@@ -98,9 +99,9 @@ describe("prepararParadasParaGuardar", () => {
     expect(r.ok).toBe(false);
   });
 
-  it("exige hora posterior a la salida", () => {
+  it("rechaza la misma hora que la salida", () => {
     const r = prepararParadasParaGuardar(
-      [{ municipio: "Zaragoza", hora: "07:00" }],
+      [{ municipio: "Zaragoza", hora: "08:00" }],
       ctx
     );
     expect(r.ok).toBe(false);
@@ -116,6 +117,23 @@ describe("prepararParadasParaGuardar", () => {
     expect(r.paradas).toHaveLength(1);
     expect(r.paradas[0].orden).toBe(1);
     expect(r.paradas[0].municipio).toContain("Zaragoza");
+  });
+
+  it("acepta parada después de medianoche", () => {
+    const r = prepararParadasParaGuardar(
+      [{ municipio: "Zaragoza", hora: "01:00" }],
+      {
+        ...ctx,
+        horaSalida: "22:00",
+      }
+    );
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.paradas).toHaveLength(1);
+    const paso = new Date(r.paradas[0].hora_paso).getTime();
+    const salidaIso = combineDateAndTime("2026-11-20", "22:00");
+    expect(salidaIso).toBeTruthy();
+    expect(paso).toBeGreaterThan(new Date(salidaIso!).getTime());
   });
 });
 

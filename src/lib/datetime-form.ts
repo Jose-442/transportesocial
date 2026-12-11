@@ -97,6 +97,19 @@ function minutosDeMadrid(instant: Date): number {
   return Math.round((comoUtc - instant.getTime()) / 60000);
 }
 
+/** Suma días a un YYYY-MM-DD de calendario. */
+export function sumarDiasCalendario(date: string, dias: number): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isInteger(dias)) return null;
+  const [y, m, d] = date.split("-").map(Number);
+  const utc = Date.UTC(y, m - 1, d + dias);
+  const out = new Date(utc);
+  if (Number.isNaN(out.getTime())) return null;
+  const yy = out.getUTCFullYear();
+  const mm = String(out.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(out.getUTCDate()).padStart(2, "0");
+  return `${yy}-${mm}-${dd}`;
+}
+
 /** Día y hora tal como se eligen en España, aunque el servidor vaya en otra hora. */
 export function combineDateAndTime(date: string, time: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null;
@@ -109,6 +122,64 @@ export function combineDateAndTime(date: string, time: string): string | null {
   const d = new Date(instante);
   if (Number.isNaN(d.getTime())) return null;
   return d.toISOString();
+}
+
+/**
+ * Misma hora de reloj, pero si cae antes que el punto anterior
+ * (p. ej. salida 23:00 y parada 01:00) pasa al día siguiente.
+ */
+export function combineDateAndTimeTrasAnterior(
+  date: string,
+  time: string,
+  anteriorIso: string,
+  maxDias = 2
+): string | null {
+  for (let d = 0; d <= maxDias; d++) {
+    const fecha = d === 0 ? date : sumarDiasCalendario(date, d);
+    if (!fecha) return null;
+    const iso = combineDateAndTime(fecha, time);
+    if (!iso) return null;
+    if (new Date(iso).getTime() > new Date(anteriorIso).getTime()) return iso;
+  }
+  return null;
+}
+
+/** YYYY-MM-DD del instante en España. */
+export function fechaEnMadrid(value: string): string {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: ZONA_ESPANA,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(d);
+  const y = partes.find((p) => p.type === "year")?.value ?? "";
+  const m = partes.find((p) => p.type === "month")?.value ?? "";
+  const day = partes.find((p) => p.type === "day")?.value ?? "";
+  if (!y || !m || !day) return "";
+  return `${y}-${m}-${day}`;
+}
+
+/** Hora de parada; si es otro día que la salida, añade «(+1 día)». */
+export function formatHoraParadaEs(
+  horaPaso: string,
+  fechaSalida: string
+): string {
+  const hora = formatHoraEs(horaPaso);
+  if (!hora) return "";
+  const diaParada = fechaEnMadrid(horaPaso);
+  const diaSalida = /^\d{4}-\d{2}-\d{2}$/.test(fechaSalida.trim())
+    ? fechaSalida.trim().slice(0, 10)
+    : fechaEnMadrid(fechaSalida);
+  if (!diaParada || !diaSalida || diaParada === diaSalida) return hora;
+  const a = Date.parse(`${diaSalida}T12:00:00Z`);
+  const b = Date.parse(`${diaParada}T12:00:00Z`);
+  if (Number.isNaN(a) || Number.isNaN(b) || b <= a) return hora;
+  const dias = Math.round((b - a) / 86400000);
+  if (dias === 1) return `${hora} (+1 día)`;
+  if (dias > 1) return `${hora} (+${dias} días)`;
+  return hora;
 }
 
 /** Hora HH:mm en España, para que el formulario coincida con el reloj del viaje. */

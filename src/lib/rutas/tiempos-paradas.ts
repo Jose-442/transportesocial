@@ -1,4 +1,7 @@
-import { combineDateAndTime } from "@/lib/datetime-form";
+import {
+  combineDateAndTime,
+  combineDateAndTimeTrasAnterior,
+} from "@/lib/datetime-form";
 import { tramosPorCarretera } from "@/lib/km-carretera";
 import {
   coordenadasMunicipio,
@@ -157,12 +160,13 @@ export function avisosHoraNoPosterior(opts: {
     const minutos = minutosDeReloj(hora);
     if (minutos == null) continue;
     const nombre = nombrePunto(municipio, `la parada ${i + 1}`);
-    if (anteriorMin != null && anteriorNombre && minutos <= anteriorMin) {
+    // Misma hora = error. Si el reloj baja (23:00 → 01:00), es el día siguiente.
+    if (anteriorMin != null && anteriorNombre && minutos === anteriorMin) {
       avisos.push({
         aviso: mensajeHoraNoPosterior({
           anterior: anteriorNombre,
           actual: nombre,
-          misma: minutos === anteriorMin,
+          misma: true,
         }),
         paradaIndex: i,
         nivel: "duro",
@@ -227,7 +231,9 @@ export function avisosTiempoAprox(opts: {
     if (minutos == null) continue;
     const nombre = nombrePunto(municipio, `la parada ${i + 1}`);
     if (anteriorMin != null && anteriorNombre && anteriorTexto) {
-      const puestos = minutos - anteriorMin;
+      // Si el reloj baja, cuenta el tramo pasando de medianoche.
+      let puestos = minutos - anteriorMin;
+      if (puestos <= 0) puestos += 24 * 60;
       const estimados = minutosEnCocheAprox(anteriorTexto, municipio);
       if (
         puestos > 0 &&
@@ -318,13 +324,17 @@ export async function avisoTiemposParadas(opts: {
     return { ok: false, avisos: [] };
   }
 
-  const horasIso = [
-    salidaIso,
-    ...paradasConDatos.map((p) =>
-      combineDateAndTime(opts.fechaSalida, p.hora)
-    ),
-  ];
-  if (horasIso.some((h) => !h)) return { ok: false, avisos: [] };
+  const horasIso: string[] = [salidaIso];
+  for (const p of paradasConDatos) {
+    const anterior = horasIso[horasIso.length - 1]!;
+    const iso = combineDateAndTimeTrasAnterior(
+      opts.fechaSalida,
+      p.hora,
+      anterior
+    );
+    if (!iso) return { ok: false, avisos: [] };
+    horasIso.push(iso);
+  }
 
   const avisos: AvisoTiempoParada[] = [];
 

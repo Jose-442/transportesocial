@@ -20,6 +20,7 @@ import {
   formatFechaCortaEs,
   formatFechaDiaEs,
   formatHoraEs,
+  formatHoraParadaEs,
   horaEnMadrid,
 } from "@/lib/datetime-form";
 import {
@@ -697,7 +698,10 @@ export default async function RutaDetallePage({
                 <li key={`${p.orden}-${p.municipio}`}>
                   {formatCiudad(p.municipio)}
                   {p.hora_paso
-                    ? ` · ${formatHoraEs(String(p.hora_paso))}`
+                    ? ` · ${formatHoraParadaEs(
+                        String(p.hora_paso),
+                        String(ruta.fecha_salida)
+                      )}`
                     : ""}
                 </li>
               ))}

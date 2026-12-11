@@ -35,4 +35,46 @@ describe("alerta de viaje", () => {
       )
     ).toBe(false);
   });
+
+  it("coincide si el aviso es un tramo entre paradas del viaje", () => {
+    expect(
+      alertaCoincideConRuta(
+        {
+          origen: "Zaragoza",
+          destino: "Lleida",
+          fecha: "2026-10-20",
+        },
+        {
+          origen: "Madrid",
+          destino: "Barcelona",
+          fecha_salida: "2026-10-20",
+        },
+        [
+          { orden: 1, municipio: "Zaragoza" },
+          { orden: 2, municipio: "Lleida" },
+        ]
+      )
+    ).toBe(true);
+  });
+
+  it("no coincide si el tramo va al revés", () => {
+    expect(
+      alertaCoincideConRuta(
+        {
+          origen: "Lleida",
+          destino: "Zaragoza",
+          fecha: "2026-10-20",
+        },
+        {
+          origen: "Madrid",
+          destino: "Barcelona",
+          fecha_salida: "2026-10-20",
+        },
+        [
+          { orden: 1, municipio: "Zaragoza" },
+          { orden: 2, municipio: "Lleida" },
+        ]
+      )
+    ).toBe(false);
+  });
 });
