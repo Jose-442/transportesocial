@@ -177,11 +177,9 @@ export async function loadAdminChat(
     .eq("id", reservaId)
     .maybeSingle();
 
-  // Primero service_role (no depende del correo de la sesión).
+  // Solo con la llave del servidor: la función no se abre a sesiones normales.
   let filas: FilaRpc[] = [];
-  let falloLectura = false;
-  let errorLectura: string | null = null;
-
+  let falloLectura = !admin;
   if (admin) {
     const { data: otras, error: otrasError } = await admin.rpc(
       "admin_leer_chat",
@@ -191,22 +189,6 @@ export async function loadAdminChat(
       filas = otras as FilaRpc[];
     } else {
       falloLectura = true;
-      errorLectura = otrasError?.message ?? null;
-    }
-  }
-
-  if (filas.length === 0) {
-    const { data: rpcFilas, error: rpcError } = await supabase.rpc(
-      "admin_leer_chat",
-      { p_reserva_id: reservaId }
-    );
-    if (!rpcError && Array.isArray(rpcFilas)) {
-      filas = rpcFilas as FilaRpc[];
-      falloLectura = false;
-      errorLectura = null;
-    } else if (rpcError) {
-      falloLectura = true;
-      errorLectura = rpcError.message;
     }
   }
 
@@ -267,9 +249,7 @@ export async function loadAdminChat(
     })),
     aviso:
       falloLectura && filas.length === 0
-        ? errorLectura?.toLowerCase().includes("no autorizado")
-          ? "No autorizado a leer este chat con esta cuenta. Usa el correo de administración o pega el SQL 076_admin_leer_chat_ambos_correos."
-          : "Aún no se pueden leer. Pega en Supabase el SQL 076_admin_leer_chat_ambos_correos (o 039 si aún no lo pegaste)."
+        ? "No se han podido leer los mensajes. Vuelve a intentarlo en un momento."
         : null,
   };
 }

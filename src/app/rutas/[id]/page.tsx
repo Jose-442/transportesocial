@@ -277,7 +277,7 @@ export default async function RutaDetallePage({
     const { data: reservasRuta } = await supabase
       .from("reservas")
       .select(
-        "id, estado, cliente_id, es_tramo, tramo_origen, tramo_destino, pagada_en"
+        "id, tipo, estado, cliente_id, es_tramo, tramo_origen, tramo_destino, pagada_en"
       )
       .eq("ruta_conductor_id", id)
       .eq("transportista_id", user!.id)
@@ -286,6 +286,7 @@ export default async function RutaDetallePage({
       (reservasRuta as Pick<
         Reserva,
         | "id"
+        | "tipo"
         | "estado"
         | "cliente_id"
         | "es_tramo"
@@ -347,18 +348,14 @@ export default async function RutaDetallePage({
       puntosRuta(ruta.origen, ruta.destino, paradas),
       listaRuta
     );
-    // También con reserva ya pagada esperando respuesta (aún no «reservada»).
     puedeAnadirCapacidad =
-      ruta.estado === "reservada" ||
-      listaRuta.some((r) =>
-        [
-          "pendiente_aprobacion",
-          "confirmada",
-          "pagado_escrow",
-          "en_transito",
-          "entregado",
-          "disputa",
-        ].includes(r.estado)
+      ruta.estado === "reservada" &&
+      listaRuta.some(
+        (r) =>
+          r.tipo === "ruta_directa" &&
+          ["confirmada", "en_transito", "entregado", "disputa", "liberado"].includes(
+            r.estado
+          )
       );
   }
 
@@ -397,9 +394,10 @@ export default async function RutaDetallePage({
     .some(ofertaDisponible);
   const mostrarFormulario =
     Boolean(!esPropio && user && !reservaMiaId) &&
-    ruta.estado === "activa" &&
+    (ruta.estado === "activa" || ruta.estado === "reservada") &&
     conductorAceptaReservas &&
-    (ofreceBulto || plazasAsientoLibres);
+    (ofreceBultoOriginal || plazasAsientoLibres);
+  const bultoExtraLibre = ofertasDisponibles.some((o) => o.tipo === "bulto");
 
   const ampliarMuestraPlaza =
     (ampliar === "plaza" || ampliar === "ambos") &&
@@ -917,10 +915,10 @@ export default async function RutaDetallePage({
       {mostrarFormulario && (
         <ReservarRutaForm
           rutaId={ruta.id}
-          ofreceBulto={ofreceBulto}
-          precioBulto={ofreceBulto ? Number(ruta.precio_publicado) : null}
-          precioNetoBulto={ofreceBulto ? Number(ruta.precio_neto) : null}
-          ofertas={ofertas}
+          ofreceBulto={ofreceBultoOriginal}
+          precioBulto={ofreceBultoOriginal ? Number(ruta.precio_publicado) : null}
+          precioNetoBulto={ofreceBultoOriginal ? Number(ruta.precio_neto) : null}
+          ofertas={ofertas.filter((o) => o.tipo === "asiento")}
           inicial={formInicial}
           resumenAsientos={
             tieneAsientos
@@ -957,11 +955,12 @@ export default async function RutaDetallePage({
         !reservaMiaId &&
         ruta.estado === "reservada" &&
         conductorAceptaReservas &&
-        ofertasDisponibles.length > 0 && (
+        (mostrarFormulario ? bultoExtraLibre : ofertasDisponibles.length > 0) && (
         <Card className="bg-zinc-50">
           <OfertasCapacidadReserva
             ofertas={ofertas}
             rutaEstado="reservada"
+            soloTipo={mostrarFormulario ? "bulto" : undefined}
             faltaIdentidad={faltaIdentidad}
             identidadInicial={identidadInicial}
             salidaIso={ruta.fecha_llegada_prevista}

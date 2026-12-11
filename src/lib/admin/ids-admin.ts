@@ -1,15 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ADMIN_EMAILS } from "@/lib/admin";
+import { ADMIN_EMAILS, adminUserIdsConfigurados } from "@/lib/admin";
 
 export async function idsUsuariosAdmin(
   admin: SupabaseClient
 ): Promise<string[]> {
-  const ids = new Set(
-    (process.env.ADMIN_USER_IDS ?? "")
-      .split(",")
-      .map((id) => id.trim())
-      .filter(Boolean)
-  );
+  const configurados = adminUserIdsConfigurados();
+  if (configurados.length > 0) return configurados;
+
+  const ids = new Set<string>();
   try {
     const { data } = await admin.auth.admin.listUsers({
       page: 1,

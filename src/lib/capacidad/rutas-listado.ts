@@ -74,9 +74,7 @@ export async function enriquecerRutasConDisponibilidad(
     const { ofrecidas, ocupadas } = resumenAsientosRuta(ofertasRuta);
     const ofertaBultoLibre = disponibles.find((o) => o.tipo === "bulto");
     const bultoOriginalLibre =
-      rutaOfreceBulto(ruta.espacio_disponible) &&
-      !ocupacion.bultoOcupado &&
-      ruta.estado === "activa";
+      rutaOfreceBulto(ruta.espacio_disponible) && !ocupacion.bultoOcupado;
     const bultoDisponible = bultoOriginalLibre || Boolean(ofertaBultoLibre);
     const extraPostReserva =
       ruta.estado === "reservada" && Boolean(ofertaBultoLibre);
