@@ -10,6 +10,7 @@ import {
 } from "@/lib/reservas/cron";
 import { avisarClienteCancelacionHecha } from "@/lib/email/avisar-cliente-reserva";
 import { crearNotificacion } from "@/lib/reservas/notify";
+import { enSegundoPlano } from "@/lib/en-segundo-plano";
 import type { Reserva } from "@/types/database";
 
 async function filasPendientes(
@@ -66,12 +67,14 @@ async function avisarRechazo(
 
   const admin = createAdminClient();
   if (!admin) return;
-  void avisarClienteCancelacionHecha(admin, {
-    clienteId: reserva.cliente_id,
-    reservaId: reserva.id,
-    reembolsoEur,
-    quienCancelo: "conductor",
-  }).catch((err) => console.error("[cancelacion-hecha-email]", err));
+  enSegundoPlano("cancelacion-hecha-email", () =>
+    avisarClienteCancelacionHecha(admin, {
+      clienteId: reserva.cliente_id,
+      reservaId: reserva.id,
+      reembolsoEur,
+      quienCancelo: "conductor",
+    })
+  );
 }
 
 async function devolverEntero(
@@ -229,9 +232,11 @@ export async function ejecutarDecisionConductor(opts: {
             .join(", ")}.`,
         };
       }
-      void avisarReservaAceptada(supabase, principal, {
-        omitirAvisos: Boolean(omitirAvisos),
-      }).catch((err) => console.error("[aceptar] aviso", err));
+      enSegundoPlano("aceptar-aviso", () =>
+        avisarReservaAceptada(supabase, principal, {
+          omitirAvisos: Boolean(omitirAvisos),
+        })
+      );
     } else {
       // Primero el dinero. Si Stripe falla a medias, el cron reintenta el reembolso.
       const dinero = await devolverEntero(filas, motivo, {

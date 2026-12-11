@@ -1,4 +1,5 @@
 import { APP_NAME } from "@/lib/constants";
+import { escaparHtml } from "./escapar";
 import { toAbsoluteAppUrl } from "@/lib/push/origin";
 import {
   getResendClient,
@@ -25,7 +26,7 @@ export async function sendAlertaRecogidaAdminEmail({
   }
 
   const adminUrl = toAbsoluteAppUrl("/admin");
-  const reservaUrl = toAbsoluteAppUrl(`/reservas/${reservaId}`);
+  const reservaUrl = toAbsoluteAppUrl(`/admin/reservas/${reservaId}/chat`);
   const quien = conductorNombre.trim() || "Un conductor";
   const texto = motivo.trim().slice(0, 500);
 
@@ -34,7 +35,7 @@ export async function sendAlertaRecogidaAdminEmail({
     to,
     subject: `Alerta de seguridad (recogida) en ${APP_NAME}`,
     text: `${quien} ha rechazado la recogida.\n\nMotivo: ${texto}\n\nRevisar: ${adminUrl}\nReserva: ${reservaUrl}`,
-    html: `<p><strong>${quien}</strong> ha rechazado la recogida en ${APP_NAME}.</p><p><strong>Motivo:</strong> ${texto.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p><p><a href="${adminUrl}" style="display:inline-block;padding:12px 20px;background:#059669;color:#fff;text-decoration:none;border-radius:12px;font-weight:600;">Ir a administración</a></p><p style="margin-top:16px;color:#71717a;font-size:14px;">Reserva: <a href="${reservaUrl}">${reservaUrl}</a></p>`,
+    html: `<p><strong>${escaparHtml(quien)}</strong> ha rechazado la recogida en ${APP_NAME}.</p><p><strong>Motivo:</strong> ${texto.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p><p><a href="${adminUrl}" style="display:inline-block;padding:12px 20px;background:#059669;color:#fff;text-decoration:none;border-radius:12px;font-weight:600;">Ir a administración</a></p><p style="margin-top:16px;color:#71717a;font-size:14px;">Reserva: <a href="${reservaUrl}">${reservaUrl}</a></p>`,
   });
 
   if (error) {

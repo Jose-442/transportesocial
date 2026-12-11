@@ -7,6 +7,8 @@ import { ADMIN_EMAILS } from "@/lib/admin";
 import { idsUsuariosAdmin } from "@/lib/admin/ids-admin";
 import { formatEur } from "@/lib/pricing";
 import { HORAS_ANTES_EN_CAMINO } from "@/lib/reservas/timing";
+import { enSegundoPlano } from "@/lib/en-segundo-plano";
+import { enlaceChatAdmin } from "@/lib/reservas/segunda-cancelacion";
 import { aplicarCancelacionPagada } from "@/lib/reservas/aplicar-cancelacion";
 import { politicaCancelacionConductor } from "@/lib/reservas/cancelacion";
 import { crearNotificacion } from "@/lib/reservas/notify";
@@ -293,12 +295,14 @@ export async function rechazarRecogida(
       enlace,
     });
 
-    void avisarClienteCancelacionHecha(admin, {
-      clienteId: reserva.cliente_id,
-      reservaId: principal.id,
-      reembolsoEur: dinero.reembolsoEur,
-      quienCancelo: "conductor",
-    }).catch((err) => console.error("[cancelacion-hecha-email]", err));
+    enSegundoPlano("cancelacion-hecha-email", () =>
+      avisarClienteCancelacionHecha(admin, {
+        clienteId: reserva.cliente_id,
+        reservaId: principal.id,
+        reembolsoEur: dinero.reembolsoEur,
+        quienCancelo: "conductor",
+      })
+    );
 
     const { data: perfil } = await admin
       .from("profiles")
@@ -314,16 +318,19 @@ export async function rechazarRecogida(
         tipo: "sistema",
         titulo: TITULO_ALERTA_RECHAZO_RECOGIDA,
         mensaje: `${nombre} rechazó la recogida. Motivo: ${label}`,
-        enlace,
+        // /reservas/{id} da «no encontrado» a quien no es cliente ni conductor.
+        enlace: enlaceChatAdmin(principal.id),
       });
     }
     for (const email of ADMIN_EMAILS) {
-      void sendAlertaRecogidaAdminEmail({
-        to: email,
-        conductorNombre: nombre,
-        motivo: label,
-        reservaId: principal.id,
-      }).catch((err) => console.error("[alerta-recogida-email]", err));
+      enSegundoPlano("alerta-recogida-email", () =>
+        sendAlertaRecogidaAdminEmail({
+          to: email,
+          conductorNombre: nombre,
+          motivo: label,
+          reservaId: principal.id,
+        })
+      );
     }
 
     for (const fila of filas) {

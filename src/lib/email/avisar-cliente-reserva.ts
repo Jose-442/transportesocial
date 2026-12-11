@@ -19,15 +19,28 @@ export async function avisarClientePagoHecho(
   filas: Reserva[]
 ): Promise<void> {
   if (filas.length === 0) return;
-  const principal = principalDelGrupo(filas);
+  // Releer: si la plaza ya estaba cogida, esa fila se canceló y se devolvió el dinero.
+  const { data } = await admin
+    .from("reservas")
+    .select("*")
+    .in(
+      "id",
+      filas.map((fila) => fila.id)
+    );
+  const vigentes = ((data ?? []) as Reserva[]).filter(
+    (fila) => fila.estado !== "cancelado"
+  );
+  if (vigentes.length === 0) return;
+  const principal = principalDelGrupo(vigentes);
   const dest = await emailYNombreUsuario(admin, principal.cliente_id);
   if (!dest) return;
 
   await sendPagoHechoEmail({
     to: dest.email,
     displayName: dest.displayName,
-    importeEur: totalPagadoEur(filas),
+    importeEur: totalPagadoEur(vigentes),
     reservaUrl: `${getAppOrigin()}/reservas/${principal.id}`,
+    faltaAceptar: vigentes.some((fila) => fila.estado === "pendiente_aprobacion"),
   });
 }
 

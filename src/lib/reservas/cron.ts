@@ -289,13 +289,16 @@ export async function procesarCronsReservas(admin: AdminClient) {
   // Reembolso pillado: reserva(s) cancelada(s) pero el cobro sigue «retenido».
   // Solo si TODAS las reservas de ese PaymentIntent están canceladas; si no, no tocar.
   try {
+    // Solo cobros de reservas ya canceladas: los viajes en curso no tapan a los pillados.
     const { data: txsPilladas } = await admin
       .from("transacciones")
-      .select("reserva_id, stripe_payment_intent_id")
+      .select("reserva_id, stripe_payment_intent_id, reservas!inner(estado)")
       .eq("tipo", "cobro_viaje")
       .eq("estado_escrow", "retenido")
+      .eq("reservas.estado", "cancelado")
       .not("stripe_payment_intent_id", "is", null)
-      .limit(40);
+      .order("created_at", { ascending: true })
+      .limit(100);
     const vistos = new Set<string>();
     for (const tx of txsPilladas ?? []) {
       const pi = String(tx.stripe_payment_intent_id ?? "").trim();
@@ -389,6 +392,7 @@ export async function procesarCronsReservas(admin: AdminClient) {
             "Reembolso pendiente reintentado.",
           tipo: tipoReintento,
           pagarAlConductor,
+          reintento: true,
         });
       } catch (err) {
         console.error("[cron] reembolso pillado", pi, err);

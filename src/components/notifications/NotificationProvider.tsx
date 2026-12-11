@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -58,6 +59,10 @@ export function NotificationProvider({
 }) {
   const [notifications, setNotifications] = useState<Notificacion[]>([]);
   const [toast, setToast] = useState<Notificacion | null>(null);
+  const notificacionesRef = useRef<Notificacion[]>([]);
+  useEffect(() => {
+    notificacionesRef.current = notifications;
+  }, [notifications]);
 
   const refresh = useCallback(async () => {
     if (!userId) {
@@ -162,6 +167,32 @@ export function NotificationProvider({
             return;
           }
           setToast(notif);
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "notificaciones",
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload) => {
+          // Desde el 2.º mensaje del mismo chat no se crea aviso nuevo: se
+          // refresca el que había (no leído y con hora nueva).
+          const notif = payload.new as Notificacion;
+          const antes = notificacionesRef.current.find((n) => n.id === notif.id);
+          const esNuevoMensaje =
+            !notif.leida && (!antes || antes.created_at !== notif.created_at);
+          setNotifications((prev) =>
+            esNuevoMensaje
+              ? [notif, ...prev.filter((n) => n.id !== notif.id)]
+              : prev.map((n) => (n.id === notif.id ? notif : n))
+          );
+          if (esNuevoMensaje) {
+            playNotificationSound();
+            setToast(notif);
+          }
         }
       )
       .subscribe();

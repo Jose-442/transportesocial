@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { idsUsuariosAdmin } from "@/lib/admin/ids-admin";
 import { ADMIN_EMAILS } from "@/lib/admin";
 import { crearNotificacion } from "@/lib/reservas/notify";
+import { enSegundoPlano } from "@/lib/en-segundo-plano";
 import { sendDisputaAdminEmail } from "@/lib/email/disputa-admin";
 import { supabaseErrorMessage } from "@/lib/supabase/errors";
 import { puedeReclamar } from "@/lib/reservas/labels";
@@ -104,7 +105,8 @@ export async function abrirDisputa(formData: FormData) {
         tipo: "disputa_abierta",
         titulo: "Disputa abierta",
         mensaje: "Hay una disputa nueva. Revísala en Administración.",
-        enlace: "/admin/disputas",
+        // Enlace distinto por disputa: si no, solo avisaría de la primera.
+        enlace: `/admin/disputas?reserva=${reservaId}`,
       });
     }
   }
@@ -117,14 +119,14 @@ export async function abrirDisputa(formData: FormData) {
   const abiertaPor =
     autorPerfil?.display_name?.trim() || user.email?.trim() || "Un usuario";
   for (const email of ADMIN_EMAILS) {
-    void sendDisputaAdminEmail({
-      to: email,
-      abiertaPor,
-      descripcion,
-      reservaId,
-    }).catch((err) => {
-      console.error("[disputa-admin-email]", err);
-    });
+    enSegundoPlano("disputa-admin-email", () =>
+      sendDisputaAdminEmail({
+        to: email,
+        abiertaPor,
+        descripcion,
+        reservaId,
+      })
+    );
   }
 
   revalidatePath(`/reservas/${reservaId}`);

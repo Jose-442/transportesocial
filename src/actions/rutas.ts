@@ -420,7 +420,7 @@ export async function actualizarRutaPublicada(
 
   const { data: ruta } = await supabase
     .from("rutas_conductores")
-    .select("id, user_id, estado")
+    .select("id, user_id, estado, origen, destino, fecha_salida, fecha_llegada_prevista")
     .eq("id", rutaId)
     .single();
 
@@ -540,6 +540,24 @@ export async function actualizarRutaPublicada(
   }
   if (instante.getTime() <= Date.now()) {
     return { error: "Elige una fecha y hora que aún no hayan pasado." };
+  }
+
+  const cambiaTrayecto =
+    origen !== ruta.origen ||
+    destino !== ruta.destino ||
+    fechaSalida !== String(ruta.fecha_salida) ||
+    instante.getTime() !== new Date(ruta.fecha_llegada_prevista).getTime();
+  if (cambiaTrayecto) {
+    const { count: numParadas } = await supabase
+      .from("ruta_paradas")
+      .select("id", { count: "exact", head: true })
+      .eq("ruta_conductor_id", rutaId);
+    if ((numParadas ?? 0) > 0) {
+      return {
+        error:
+          "Este viaje tiene paradas. Para cambiar la salida, el destino, el día o la hora, cancélalo y publícalo de nuevo con las paradas nuevas.",
+      };
+    }
   }
 
   const { data: asientos } = await supabase

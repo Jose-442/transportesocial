@@ -149,6 +149,13 @@ export async function ejecutarEliminacionUsuario(
     .update({
       display_name: "Usuario eliminado",
       avatar_url: null,
+      sobre_ti: null,
+      vehiculo_marca: null,
+      vehiculo_modelo: null,
+      vehiculo_anio: null,
+      vehiculo_tipo: null,
+      vehiculo_matricula: null,
+      distintivo_ambiental: null,
       phone: null,
       documento_identidad: null,
       phone_verified: false,
@@ -166,6 +173,13 @@ export async function ejecutarEliminacionUsuario(
         "No se han podido borrar o anonimizar los datos de la ficha."
       ),
     };
+  }
+
+  const { data: fotos } = await admin.storage.from("avatars").list(userId);
+  if (fotos && fotos.length > 0) {
+    await admin.storage
+      .from("avatars")
+      .remove(fotos.map((foto) => `${userId}/${foto.name}`));
   }
 
   const { error: banError } = await admin.auth.admin.updateUserById(userId, {

@@ -14,6 +14,7 @@ import {
   type TipoMensajeWeb,
 } from "@/lib/mensajes-web";
 import { crearNotificacion } from "@/lib/reservas/notify";
+import { enSegundoPlano } from "@/lib/en-segundo-plano";
 import { supabaseErrorMessage } from "@/lib/supabase/errors";
 
 const LIMITE_DIA = 10;
@@ -72,14 +73,22 @@ export async function enviarMensajeWeb(formData: FormData) {
     perfil?.display_name?.trim() || user.email?.trim() || "Un usuario";
   const autorEmail = user.email?.trim() || "";
 
-  const { error: insertError } = await supabase.from("mensajes_web").insert({
-    user_id: user.id,
-    tipo: "queja",
-    texto,
-    autor_nombre: autorNombre,
-    autor_email: autorEmail,
-  });
+  const { data: insertado, error: insertError } = await supabase
+    .from("mensajes_web")
+    .insert({
+      user_id: user.id,
+      tipo: "queja",
+      texto,
+      autor_nombre: autorNombre,
+      autor_email: autorEmail,
+    })
+    .select("id")
+    .maybeSingle();
   if (insertError) return { error: supabaseErrorMessage(insertError) };
+  // Enlace distinto por mensaje: si no, la campanita solo avisaría del primero.
+  const enlaceAdmin = insertado?.id
+    ? `/admin/mensajes?m=${insertado.id}`
+    : `/admin/mensajes?t=${Date.now()}`;
 
   const admin = createAdminClient();
   if (admin) {
@@ -91,20 +100,20 @@ export async function enviarMensajeWeb(formData: FormData) {
         tipo: "sistema",
         titulo: "Mensaje nuevo",
         mensaje: `${autorNombre}: ${texto.slice(0, 140)}`,
-        enlace: "/admin/mensajes",
+        enlace: enlaceAdmin,
       });
     }
   }
 
   for (const email of ADMIN_EMAILS) {
-    void sendMensajeWebAdminEmail({
-      to: email,
-      autorNombre,
-      autorEmail,
-      texto,
-    }).catch((err) => {
-      console.error("[mensaje-web-admin-email]", err);
-    });
+    enSegundoPlano("mensaje-web-admin-email", () =>
+      sendMensajeWebAdminEmail({
+        to: email,
+        autorNombre,
+        autorEmail,
+        texto,
+      })
+    );
   }
 
   revalidateMensajes();

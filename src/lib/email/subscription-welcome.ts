@@ -1,4 +1,5 @@
 import { APP_NAME, FREE_PUBLICATIONS, SUBSCRIPTION_MONTHLY_EUR } from "@/lib/constants";
+import { escaparHtml } from "./escapar";
 import {
   getResendClient,
   getResendFromEmail,
@@ -27,7 +28,7 @@ export async function sendSubscriptionWelcomeEmail({
     to,
     subject: `¡Bienvenido a ${APP_NAME}! Suscripción activa`,
     text: `Hola ${nombre}, gracias por suscribirte a ${APP_NAME} (${precio} €/mes). Tus ${FREE_PUBLICATIONS} primeras publicaciones son gratis. Ya puedes publicar rutas y bultos.`,
-    html: `<p>Hola ${nombre},</p>
+    html: `<p>Hola ${escaparHtml(nombre)},</p>
 <p>Gracias por suscribirte a <strong>${APP_NAME}</strong>.</p>
 <p>Tu suscripción está <strong>activa</strong> (${precio} €/mes).</p>
 <p>Tus <strong>${FREE_PUBLICATIONS} primeras publicaciones son gratis</strong>. Después, cada publicación cuesta 0,90 €.</p>

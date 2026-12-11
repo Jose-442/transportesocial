@@ -5,7 +5,10 @@ import { getAdminDb, requireAdminUser } from "@/lib/admin/require-admin";
 import { createClient } from "@/lib/supabase/server";
 import { TITULO_AVISO_REVISION_CHAT } from "@/lib/chat/acuerdo-fuera-web";
 import { liberarRevisionFueraWeb } from "@/lib/reservas/fuera-web-revision";
-import { TITULO_AVISO_SEGUNDA_CANCELACION } from "@/lib/reservas/segunda-cancelacion";
+import {
+  enlaceChatAdmin,
+  TITULO_AVISO_SEGUNDA_CANCELACION,
+} from "@/lib/reservas/segunda-cancelacion";
 import type { EstadoReserva, Reserva } from "@/types/database";
 
 export type AlertaSegundaCancelacion = {
@@ -153,6 +156,18 @@ export async function loadAdminChat(
   const supabase = await createClient();
   const admin = getAdminDb();
   const lector = admin ?? supabase;
+
+  // Cada admin tiene su copia del aviso: al abrirlo uno, se quitan todas
+  // (si no, el recuadro amarillo sigue hasta que entran todos los admins).
+  // La revisión del chat se queda hasta que se libera con el botón.
+  if (admin) {
+    await admin
+      .from("notificaciones")
+      .update({ leida: true })
+      .eq("enlace", enlaceChatAdmin(reservaId))
+      .eq("leida", false)
+      .neq("titulo", TITULO_AVISO_REVISION_CHAT);
+  }
 
   const { data: reserva } = await lector
     .from("reservas")

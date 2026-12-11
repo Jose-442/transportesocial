@@ -188,6 +188,8 @@ export async function aplicarCancelacionPagada(
     motivo: string;
     tipo: TipoRepartoCancelacion;
     pagarAlConductor: boolean;
+    /** El cron termina cancelaciones ya marcadas: no exigir el estado anterior. */
+    reintento?: boolean;
   }
 ): Promise<{ reembolsoEur: number; conductorEur: number }> {
   const ids = filas.map((fila) => fila.id);
@@ -292,8 +294,9 @@ export async function aplicarCancelacionPagada(
   }
 
   // Primero cancelar en BD: si Stripe falla después, el cron de «pillados» reintenta.
+  // Solo si siguen en el estado leído: dos cancelaciones a la vez no mueven el dinero dos veces.
   const ahoraPrevio = new Date().toISOString();
-  const { error: errorCancelarAntes } = await admin
+  let cancelarAntes = admin
     .from("reservas")
     .update({
       estado: "cancelado" as const,
@@ -301,9 +304,23 @@ export async function aplicarCancelacionPagada(
       motivo_cancelacion: opts.motivo,
     })
     .in("id", ids);
+  // El rechazo del conductor ya deja las filas en «cancelado» antes de devolver.
+  const exigirEstado =
+    !opts.reintento && filas.every((fila) => fila.estado !== "cancelado");
+  if (exigirEstado) {
+    const estadosLeidos = [...new Set(filas.map((fila) => fila.estado))];
+    cancelarAntes = cancelarAntes
+      .in("estado", estadosLeidos)
+      .neq("estado", "cancelado");
+  }
+  const { data: cogidas, error: errorCancelarAntes } =
+    await cancelarAntes.select("id");
   if (errorCancelarAntes) {
     console.error("[cancelar] marcar antes de Stripe", errorCancelarAntes.message);
     throw new Error("No se ha podido cancelar la reserva. Prueba otra vez.");
+  }
+  if (exigirEstado && (cogidas ?? []).length === 0) {
+    throw new Error("Esta reserva ya se ha cancelado.");
   }
 
   const { reembolsarPaymentIntent, reembolsoYaHecho } = await import(

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CONDUCTOR_APPROVAL_HOURS, REVIEW_WINDOW_DAYS } from "@/lib/constants";
 import { avisarClientePagoHecho } from "@/lib/email/avisar-cliente-reserva";
+import { enSegundoPlano } from "@/lib/en-segundo-plano";
 import { crearNotificacion } from "@/lib/reservas/notify";
 import { mismoCobroViaje, omitirAvisoPlazaEnLote } from "@/lib/reservas/aviso-viaje";
 import {
@@ -321,8 +322,8 @@ export async function confirmarPagoReservas(
     if (aviso.error) return aviso;
   }
 
-  void avisarClientePagoHecho(admin, actualizadas).catch((err) =>
-    console.error("[pago-hecho-email]", err)
+  enSegundoPlano("pago-hecho-email", () =>
+    avisarClientePagoHecho(admin, actualizadas)
   );
 
   return {};
@@ -452,8 +453,8 @@ export async function confirmarPagoViajeDesdeIntent(
     if (aviso.error) return aviso;
   }
 
-  void avisarClientePagoHecho(dbAvisos, actualizadas).catch((err) =>
-    console.error("[pago-hecho-email]", err)
+  enSegundoPlano("pago-hecho-email", () =>
+    avisarClientePagoHecho(dbAvisos, actualizadas)
   );
 
   if (principal.ruta_conductor_id) {
@@ -830,59 +831,48 @@ export async function reembolsarReserva(
     null;
 
   if (tx?.stripe_payment_intent_id && tx.estado_escrow === "retenido") {
+    // Primero Stripe y luego marcar: si el proceso se corta en medio, el cobro
+    // sigue «retenido» y el siguiente intento lo termina (Stripe ya no devuelve dos veces).
+    const { reembolsarPaymentIntent, reembolsoYaHecho } = await import(
+      "@/lib/stripe/refund"
+    );
+    try {
+      // Plaza+bulto suelen compartir un solo cobro: solo devolver ESTA parte.
+      const { data: hermanasTx } = await admin
+        .from("transacciones")
+        .select("reserva_id, estado_escrow")
+        .eq("stripe_payment_intent_id", tx.stripe_payment_intent_id)
+        .eq("tipo", "cobro_viaje");
+      // No solo «retenido»: si la hermana ya está liberada, no devolver su parte.
+      const otrasPendientes = (hermanasTx ?? []).filter(
+        (h) =>
+          h.reserva_id &&
+          h.reserva_id !== reservaId &&
+          h.estado_escrow !== "reembolsado"
+      );
+      const amountCents = await centimosReembolsoUnaReserva(
+        tx.stripe_payment_intent_id,
+        Number(reservaAntes?.precio_total ?? 0),
+        otrasPendientes.length === 0
+      );
+      if (amountCents >= 1) {
+        await reembolsarPaymentIntent(tx.stripe_payment_intent_id, {
+          amountCents,
+          idempotencyKey: `reembolso-${reservaId}-${amountCents}`,
+        });
+      }
+    } catch (err) {
+      if (!reembolsoYaHecho(err)) throw err;
+    }
+
     // Solo este payment_intent (no marcar otros cobros de la misma reserva).
-    const { data: cogidas } = await admin
+    await admin
       .from("transacciones")
       .update({ estado_escrow: "reembolsado" })
       .eq("reserva_id", reservaId)
       .eq("tipo", "cobro_viaje")
       .eq("stripe_payment_intent_id", tx.stripe_payment_intent_id)
-      .eq("estado_escrow", "retenido")
-      .select("id");
-    const cogido = (cogidas ?? [])[0];
-
-    if (cogido) {
-      const { reembolsarPaymentIntent, reembolsoYaHecho } = await import(
-        "@/lib/stripe/refund"
-      );
-      try {
-        // Plaza+bulto suelen compartir un solo cobro: solo devolver ESTA parte.
-        const { data: hermanasTx } = await admin
-          .from("transacciones")
-          .select("reserva_id, estado_escrow")
-          .eq("stripe_payment_intent_id", tx.stripe_payment_intent_id)
-          .eq("tipo", "cobro_viaje");
-        // No solo «retenido»: si la hermana ya está liberada, no devolver su parte.
-        const otrasPendientes = (hermanasTx ?? []).filter(
-          (h) =>
-            h.reserva_id &&
-            h.reserva_id !== reservaId &&
-            h.estado_escrow !== "reembolsado"
-        );
-        const amountCents = await centimosReembolsoUnaReserva(
-          tx.stripe_payment_intent_id,
-          Number(reservaAntes?.precio_total ?? 0),
-          otrasPendientes.length === 0
-        );
-        if (amountCents >= 1) {
-          await reembolsarPaymentIntent(tx.stripe_payment_intent_id, {
-            amountCents,
-            idempotencyKey: `reembolso-${reservaId}-${amountCents}`,
-          });
-        }
-      } catch (err) {
-        if (!reembolsoYaHecho(err)) {
-          await admin
-            .from("transacciones")
-            .update({ estado_escrow: "retenido" })
-            .eq("reserva_id", reservaId)
-            .eq("tipo", "cobro_viaje")
-            .eq("stripe_payment_intent_id", tx.stripe_payment_intent_id)
-            .eq("estado_escrow", "reembolsado");
-          throw err;
-        }
-      }
-    }
+      .eq("estado_escrow", "retenido");
   }
 
   const { data: cancelada } = await admin

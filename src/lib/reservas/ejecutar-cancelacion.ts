@@ -14,6 +14,7 @@ import {
   MENSAJE_CANCELACION_BLOQUEADA,
 } from "@/lib/reservas/fuera-web-revision";
 import { crearNotificacion } from "@/lib/reservas/notify";
+import { enSegundoPlano } from "@/lib/en-segundo-plano";
 import { filtrarMismoLoteDePago } from "@/lib/reservas/mismo-lote-pago";
 import type { Reserva } from "@/types/database";
 
@@ -177,12 +178,14 @@ export async function ejecutarCancelacionReserva(opts: {
       });
     }
 
-    void avisarClienteCancelacionHecha(admin, {
-      clienteId: reserva.cliente_id,
-      reservaId: principal.id,
-      reembolsoEur: dinero.reembolsoEur,
-      quienCancelo: esCliente ? "cliente" : "conductor",
-    }).catch((err) => console.error("[cancelacion-hecha-email]", err));
+    enSegundoPlano("cancelacion-hecha-email", () =>
+      avisarClienteCancelacionHecha(admin, {
+        clienteId: reserva.cliente_id,
+        reservaId: principal.id,
+        reembolsoEur: dinero.reembolsoEur,
+        quienCancelo: esCliente ? "cliente" : "conductor",
+      })
+    );
 
     try {
       await avisarAdminSiSegundaCancelacion(admin, {

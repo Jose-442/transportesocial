@@ -68,6 +68,11 @@ export async function obtenerBloqueosEliminacion(
       mensaje: `Tienes saldo acumulado (${saldoAcumulado.toFixed(2)} €). Espera a que se liberen los pagos o contacta con soporte.`,
       enlace: "/cuenta",
     });
+  } else if (saldoAcumulado < 0) {
+    bloqueos.push({
+      mensaje: `Tienes una deuda pendiente con la web (${Math.abs(saldoAcumulado).toFixed(2)} €), de la comisión del banco tras un rechazo. Se descuenta en tu próximo viaje cobrado; si quieres darte de baja antes, contacta con soporte.`,
+      enlace: "/cuenta",
+    });
   }
 
   return bloqueos;

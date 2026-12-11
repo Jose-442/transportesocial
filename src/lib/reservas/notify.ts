@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Notificacion, Reserva } from "@/types/database";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enviarPushNotificacion } from "@/lib/push/send";
+import { enSegundoPlano } from "@/lib/en-segundo-plano";
 import {
   agruparReservasMismoCobro,
   idReservaDelAviso,
@@ -60,14 +61,14 @@ export async function crearNotificacion(
     return { error: "No se pudo guardar el aviso." };
   }
 
-  void enviarPushNotificacion({
-    userId: data.user_id,
-    titulo: data.titulo,
-    mensaje: data.mensaje,
-    enlace: data.enlace,
-  }).catch((err) => {
-    console.error("[push] notificación", err);
-  });
+  enSegundoPlano("push-notificacion", () =>
+    enviarPushNotificacion({
+      userId: data.user_id,
+      titulo: data.titulo,
+      mensaje: data.mensaje,
+      enlace: data.enlace,
+    })
+  );
 
   return {};
 }
