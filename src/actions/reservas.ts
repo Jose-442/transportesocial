@@ -1010,7 +1010,7 @@ export async function solicitarReservaCapacidad(
   const precioNeto = precioNetoUnit * cantidad;
   const precioTotal = precioTotalUnit * cantidad;
   const tramoCapacidad = await leerTramoDelFormulario(supabase, ruta, formData, {
-    obligatorio: false,
+    obligatorio: true,
   });
   if ("error" in tramoCapacidad) return { error: tramoCapacidad.error };
   const esTramo = tramoCapacidad.es_tramo;

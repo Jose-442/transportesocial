@@ -137,6 +137,7 @@ export default async function RutaDetallePage({
   let identidadInicial = { telefono: "", documento: "" };
   let reservaMiaEsTramo = false;
   let rebajaTramoPendienteMia = false;
+  let tramoMiaGuardado: { origen: string; destino: string } | null = null;
   if (user) {
     const { data: perfil } = await supabase
       .from("profiles")
@@ -151,7 +152,7 @@ export default async function RutaDetallePage({
     const { data: reservasMias } = await supabase
       .from("reservas")
       .select(
-        "id, estado, es_tramo, pide_rebaja, rebaja_en, rebaja_rechazada_en, pagada_en"
+        "id, estado, es_tramo, tramo_origen, tramo_destino, pide_rebaja, rebaja_en, rebaja_rechazada_en, pagada_en"
       )
       .eq("ruta_conductor_id", id)
       .eq("cliente_id", user.id)
@@ -163,6 +164,8 @@ export default async function RutaDetallePage({
         | "id"
         | "estado"
         | "es_tramo"
+        | "tramo_origen"
+        | "tramo_destino"
         | "pide_rebaja"
         | "rebaja_en"
         | "rebaja_rechazada_en"
@@ -174,6 +177,15 @@ export default async function RutaDetallePage({
       reservaMia?.estado === "pendiente_pago" ? reservaMia.id : null;
     reservaMiaEsTramo = listaMias.some((r) => Boolean(r.es_tramo));
     rebajaTramoPendienteMia = listaMias.some((r) => rebajaTramoPendiente(r));
+    const conTramoMia = listaMias.find(
+      (r) => r.tramo_origen && r.tramo_destino
+    );
+    if (conTramoMia?.tramo_origen && conTramoMia.tramo_destino) {
+      tramoMiaGuardado = {
+        origen: conTramoMia.tramo_origen,
+        destino: conTramoMia.tramo_destino,
+      };
+    }
     const pagoMio = listaMias
       .map((r) => r.pagada_en)
       .filter((p): p is string => Boolean(p))
@@ -229,6 +241,11 @@ export default async function RutaDetallePage({
       filtrosListado.destino ?? ""
     );
   const esTramo = esTramoBusqueda || reservaMiaEsTramo;
+  const puntosDeLaRuta = puntosRuta(ruta.origen, ruta.destino, paradas);
+  const tramoParaFormulario =
+    filtrosListado.origen && filtrosListado.destino
+      ? { origen: filtrosListado.origen, destino: filtrosListado.destino }
+      : tramoMiaGuardado;
   const esPropio = user?.id === ruta.user_id;
   const proponente = await loadPerfilPublico(supabase, ruta.user_id);
   const conductorAceptaReservas = await conductorPuedeRecibirReservas(
@@ -345,7 +362,7 @@ export default async function RutaDetallePage({
         nombre: nombresClientes[r.cliente_id] || "Usuario",
       }));
     hayBajaYSubeEnViaje = hayCoincidenciaBajaYSube(
-      puntosRuta(ruta.origen, ruta.destino, paradas),
+      puntosDeLaRuta,
       listaRuta
     );
     puedeAnadirCapacidad =
@@ -863,7 +880,8 @@ export default async function RutaDetallePage({
               identidadInicial={identidadInicial}
               salidaIso={ruta.fecha_llegada_prevista}
               soloTipo="asiento"
-              esTramo={esTramo}
+              puntosRuta={puntosDeLaRuta}
+              tramoBusqueda={tramoParaFormulario}
               rebajaTramoPendiente={rebajaTramoPendienteMia}
             />
           ) : null}
@@ -875,6 +893,8 @@ export default async function RutaDetallePage({
               identidadInicial={identidadInicial}
               salidaIso={ruta.fecha_llegada_prevista}
               soloTipo="bulto"
+              puntosRuta={puntosDeLaRuta}
+              tramoBusqueda={tramoParaFormulario}
             />
           ) : null}
           {ampliarMuestraBultoOriginal ? (
@@ -887,15 +907,8 @@ export default async function RutaDetallePage({
               faltaIdentidad={faltaIdentidad}
               identidadInicial={identidadInicial}
               salidaIso={ruta.fecha_llegada_prevista}
-              puntosRuta={puntosRuta(ruta.origen, ruta.destino, paradas)}
-              tramoBusqueda={
-                filtrosListado.origen && filtrosListado.destino
-                  ? {
-                      origen: filtrosListado.origen,
-                      destino: filtrosListado.destino,
-                    }
-                  : null
-              }
+              puntosRuta={puntosDeLaRuta}
+              tramoBusqueda={tramoParaFormulario}
             />
           ) : null}
           {!ampliarTieneHueco ? (
@@ -928,15 +941,8 @@ export default async function RutaDetallePage({
           faltaIdentidad={faltaIdentidad}
           identidadInicial={identidadInicial}
           salidaIso={ruta.fecha_llegada_prevista}
-          puntosRuta={puntosRuta(ruta.origen, ruta.destino, paradas)}
-          tramoBusqueda={
-            filtrosListado.origen && filtrosListado.destino
-              ? {
-                  origen: filtrosListado.origen,
-                  destino: filtrosListado.destino,
-                }
-              : null
-          }
+          puntosRuta={puntosDeLaRuta}
+          tramoBusqueda={tramoParaFormulario}
         />
       )}
 
@@ -964,6 +970,8 @@ export default async function RutaDetallePage({
             faltaIdentidad={faltaIdentidad}
             identidadInicial={identidadInicial}
             salidaIso={ruta.fecha_llegada_prevista}
+            puntosRuta={puntosDeLaRuta}
+            tramoBusqueda={tramoParaFormulario}
           />
         </Card>
       )}

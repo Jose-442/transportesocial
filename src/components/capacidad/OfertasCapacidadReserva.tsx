@@ -15,8 +15,10 @@ import { desglosePago } from "@/lib/precios/desglose-pago";
 import { formatEur } from "@/lib/pricing";
 import { formatEspacioDisponibleListado } from "@/lib/espacio-opciones";
 import { plazasLibresOferta } from "@/lib/capacidad/asientos";
+import { CampoTramoReserva } from "@/components/reservas/CampoTramoReserva";
 import { SolicitarRebaja } from "@/components/reservas/SolicitarRebaja";
 import { cabeRebaja } from "@/lib/reservas/rebaja";
+import { esTramoElegido, puntoDesdeFiltro } from "@/lib/rutas/paradas";
 import type { OfertaCapacidad } from "@/types/database";
 
 function etiquetaOferta(
@@ -49,7 +51,8 @@ export function OfertasCapacidadReserva({
   identidadInicial,
   salidaIso = "",
   soloTipo,
-  esTramo = false,
+  puntosRuta = [],
+  tramoBusqueda = null,
   /** Ya hay rebaja de tramo pedida y el conductor aún no contestó. */
   rebajaTramoPendiente = false,
 }: {
@@ -60,7 +63,9 @@ export function OfertasCapacidadReserva({
   salidaIso?: string;
   /** Al ampliar una reserva ya hecha: solo plaza o solo bulto de capacidad extra. */
   soloTipo?: "asiento" | "bulto";
-  esTramo?: boolean;
+  /** Salida + paradas + destino. Si hay paradas, se pide el tramo. */
+  puntosRuta?: string[];
+  tramoBusqueda?: { origen: string; destino: string } | null;
   rebajaTramoPendiente?: boolean;
 }) {
   const router = useRouter();
@@ -73,6 +78,13 @@ export function OfertasCapacidadReserva({
     return true;
   });
   const rutaId = ofertas[0]?.ruta_conductor_id ?? "sin-ruta";
+  const pideTramo = puntosRuta.length >= 3;
+  const tramoInicialOrigen = tramoBusqueda
+    ? puntoDesdeFiltro(puntosRuta, tramoBusqueda.origen)
+    : "";
+  const tramoInicialDestino = tramoBusqueda
+    ? puntoDesdeFiltro(puntosRuta, tramoBusqueda.destino)
+    : "";
   const { form, setForm, clear } = useFormDraft(
     DRAFT_KEYS.reservaCapacidad(rutaId),
     {
@@ -82,6 +94,8 @@ export function OfertasCapacidadReserva({
       medidas: "",
       declaracion_aceptada: false,
       pide_rebaja: false,
+      tramo_origen: tramoInicialOrigen,
+      tramo_destino: tramoInicialDestino,
     }
   );
   const ofertaId = disponibles.some((o) => o.id === form.ofertaId)
@@ -97,6 +111,7 @@ export function OfertasCapacidadReserva({
     documento: identidadInicial?.documento ?? "",
   });
   const [error, setError] = useState<string | null>(null);
+  const [errorTramo, setErrorTramo] = useState<string | null>(null);
   const [errorTelefono, setErrorTelefono] = useState<string | null>(null);
   const [errorDocumento, setErrorDocumento] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -108,6 +123,9 @@ export function OfertasCapacidadReserva({
   const esAsiento = ofertaSel?.tipo === "asiento";
   const ampliarPlaza = soloTipo === "asiento";
   const preguntarSiNoPlaza = ampliarPlaza && esAsiento && maxCantidad === 1;
+  const esTramo =
+    pideTramo &&
+    esTramoElegido(puntosRuta, form.tramo_origen, form.tramo_destino);
 
   useEffect(() => {
     // Ampliar con 1 plaza: espera Sí/No; no marcar sola.
@@ -146,11 +164,35 @@ export function OfertasCapacidadReserva({
     enviando.current = true;
 
     setError(null);
+    setErrorTramo(null);
     setLoading(true);
+
+    if (pideTramo) {
+      if (!form.tramo_origen || !form.tramo_destino) {
+        setErrorTramo("Elige el tramo que necesitas (subida y bajada).");
+        setError("Elige el tramo que necesitas (subida y bajada).");
+        enviando.current = false;
+        setLoading(false);
+        return;
+      }
+      const i0 = puntosRuta.indexOf(form.tramo_origen);
+      const i1 = puntosRuta.indexOf(form.tramo_destino);
+      if (i0 < 0 || i1 < 0 || i1 <= i0) {
+        setErrorTramo("La bajada tiene que ser después de la subida.");
+        setError("La bajada tiene que ser después de la subida.");
+        enviando.current = false;
+        setLoading(false);
+        return;
+      }
+    }
 
     const formData = new FormData(e.currentTarget);
     formData.set("oferta_id", ofertaSel.id);
     formData.set("cantidad", esAsiento ? String(plazasElegidas) : "1");
+    if (pideTramo) {
+      formData.set("tramo_origen", form.tramo_origen);
+      formData.set("tramo_destino", form.tramo_destino);
+    }
     if (esTramo) formData.set("es_tramo", "1");
     // Misma solicitud pendiente: la plaza nueva entra en la misma rebaja.
     if (
@@ -250,6 +292,23 @@ export function OfertasCapacidadReserva({
             ? "Reserva una o más plazas de acompañante y paga por adelantado."
             : "Elige lo que necesites y paga por adelantado."}
       </p>
+
+      {pideTramo ? (
+        <CampoTramoReserva
+          puntos={puntosRuta}
+          origen={form.tramo_origen}
+          destino={form.tramo_destino}
+          error={errorTramo}
+          onOrigen={(tramo_origen) => {
+            setForm((prev) => ({ ...prev, tramo_origen }));
+            if (errorTramo) setErrorTramo(null);
+          }}
+          onDestino={(tramo_destino) => {
+            setForm((prev) => ({ ...prev, tramo_destino }));
+            if (errorTramo) setErrorTramo(null);
+          }}
+        />
+      ) : null}
 
       {ampliarPlaza && ofertaSel ? (
         <div className="space-y-3">
@@ -391,7 +450,7 @@ export function OfertasCapacidadReserva({
         </p>
       ) : null}
 
-      {ampliarPlaza &&
+      {esAsiento &&
       esTramo &&
       !rebajaTramoPendiente &&
       plazasElegidas > 0 &&
