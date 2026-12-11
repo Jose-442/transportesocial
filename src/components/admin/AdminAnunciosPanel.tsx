@@ -23,7 +23,7 @@ type Tab = "viajes" | "bultos";
 
 const ESTADOS_VIAJE = [
   { id: "todas", label: "Todos" },
-  { id: "activa", label: "Activos" },
+  { id: "en_curso", label: "Activos" },
   { id: "reservada", label: "Reservados" },
   { id: "cancelada", label: "Cancelados" },
 ];
