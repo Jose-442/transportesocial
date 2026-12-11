@@ -11,5 +11,12 @@ export async function cerrarSesionCliente() {
   } catch {
     // localStorage no disponible
   }
+  // En un móvil compartido: quitar el aviso push de esta cuenta.
+  try {
+    const { unsubscribeUserFromPush } = await import("@/lib/push/browser");
+    await unsubscribeUserFromPush();
+  } catch {
+    // Sin push o sin permiso
+  }
   await cerrarSesion();
 }

@@ -175,6 +175,29 @@ export async function createTripCheckoutSession(
     tipo: "cobro_viaje",
   };
 
+  // Cierra páginas de pago abiertas de esta reserva: si alguien paga
+  // una antigua, el importe puede no cuadrar.
+  try {
+    const abiertas = await stripe.checkout.sessions.list({
+      limit: 20,
+      created: {
+        gte: Math.floor(new Date(reserva.created_at).getTime() / 1000) - 60,
+      },
+    });
+    for (const vieja of abiertas.data) {
+      if (vieja.status !== "open") continue;
+      if (vieja.mode !== "payment") continue;
+      if (!checkoutCubreReserva(vieja, reservaId)) continue;
+      try {
+        await stripe.checkout.sessions.expire(vieja.id);
+      } catch (err) {
+        console.error("[checkout] expire vieja", vieja.id, err);
+      }
+    }
+  } catch (err) {
+    console.error("[checkout] listar sesiones abiertas", err);
+  }
+
   let session;
   try {
     const { PENDIENTE_PAGO_MINUTOS } = await import("@/lib/constants");

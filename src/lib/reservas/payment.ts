@@ -242,28 +242,13 @@ export async function confirmarPagoReservas(
         } catch (err) {
           if (!reembolsoYaHecho(err)) throw err;
         }
-        await admin
-          .from("reservas")
-          .update({
-            estado: "cancelado",
-            motivo_cancelacion:
-              "El cobro no coincidía con el precio. Se ha devuelto el dinero.",
-          })
-          .in(
-            "id",
-            pendientes.map((item) => item.id)
-          )
-          .eq("estado", "pendiente_pago");
-        for (const item of pendientes) {
-          if (item.ruta_conductor_id) {
-            await sincronizarOcupacionRuta(admin, item.ruta_conductor_id);
-          }
-        }
       } catch (err) {
         console.error("[pago] reembolso importe no válido", paymentIntentId, err);
         return { error: "Importe de pago no válido." };
       }
-      // Cobro raro ya devuelto: el webhook no debe reintentar en bucle.
+      // Pago viejo o de otra pestaña: se devuelve el dinero y la reserva
+      // sigue pendiente para pagar otra vez. No se anula.
+      // {} para que el webhook no reintente en bucle tras el reembolso.
       return {};
     }
   }

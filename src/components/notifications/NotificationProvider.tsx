@@ -58,6 +58,7 @@ export function NotificationProvider({
   children: ReactNode;
 }) {
   const [notifications, setNotifications] = useState<Notificacion[]>([]);
+  const [unreadTotal, setUnreadTotal] = useState(0);
   const [toast, setToast] = useState<Notificacion | null>(null);
   const notificacionesRef = useRef<Notificacion[]>([]);
   useEffect(() => {
@@ -67,16 +68,25 @@ export function NotificationProvider({
   const refresh = useCallback(async () => {
     if (!userId) {
       setNotifications([]);
+      setUnreadTotal(0);
       return;
     }
     const supabase = createClient();
-    const { data } = await supabase
-      .from("notificaciones")
-      .select("*")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false })
-      .limit(30);
+    const [{ data }, { count }] = await Promise.all([
+      supabase
+        .from("notificaciones")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(40),
+      supabase
+        .from("notificaciones")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .eq("leida", false),
+    ]);
     setNotifications((data as Notificacion[]) ?? []);
+    setUnreadTotal(count ?? 0);
   }, [userId]);
 
   const markAsRead = useCallback(
@@ -88,9 +98,13 @@ export function NotificationProvider({
         .update({ leida: true })
         .eq("id", id)
         .eq("user_id", userId);
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, leida: true } : n))
-      );
+      setNotifications((prev) => {
+        const era = prev.find((n) => n.id === id);
+        if (era && !era.leida) {
+          setUnreadTotal((n) => Math.max(0, n - 1));
+        }
+        return prev.map((n) => (n.id === id ? { ...n, leida: true } : n));
+      });
     },
     [userId]
   );
@@ -104,6 +118,7 @@ export function NotificationProvider({
       .eq("user_id", userId)
       .eq("leida", false);
     setNotifications((prev) => prev.map((n) => ({ ...n, leida: true })));
+    setUnreadTotal(0);
   }, [userId]);
 
   const markAsReadByEnlace = useCallback(
@@ -116,9 +131,15 @@ export function NotificationProvider({
         .eq("user_id", userId)
         .eq("enlace", enlace)
         .eq("leida", false);
-      setNotifications((prev) =>
-        prev.map((n) => (n.enlace === enlace ? { ...n, leida: true } : n))
-      );
+      setNotifications((prev) => {
+        const marcadas = prev.filter((n) => n.enlace === enlace && !n.leida).length;
+        if (marcadas > 0) {
+          setUnreadTotal((n) => Math.max(0, n - marcadas));
+        }
+        return prev.map((n) =>
+          n.enlace === enlace ? { ...n, leida: true } : n
+        );
+      });
     },
     [userId]
   );
@@ -126,6 +147,7 @@ export function NotificationProvider({
   useEffect(() => {
     if (!userId) {
       setNotifications([]);
+      setUnreadTotal(0);
       return;
     }
     let cancelado = false;
@@ -159,6 +181,7 @@ export function NotificationProvider({
         (payload) => {
           const notif = payload.new as Notificacion;
           setNotifications((prev) => [notif, ...prev]);
+          if (!notif.leida) setUnreadTotal((n) => n + 1);
           playNotificationSound();
           if (esAvisoChatAdmin(notif) && notif.enlace) {
             if (window.location.pathname !== notif.enlace) {
@@ -190,6 +213,7 @@ export function NotificationProvider({
               : prev.map((n) => (n.id === notif.id ? notif : n))
           );
           if (esNuevoMensaje) {
+            if (!antes || antes.leida) setUnreadTotal((n) => n + 1);
             playNotificationSound();
             setToast(notif);
           }
@@ -202,7 +226,7 @@ export function NotificationProvider({
     };
   }, [userId]);
 
-  const unreadCount = notifications.filter((n) => !n.leida).length;
+  const unreadCount = unreadTotal;
 
   return (
     <NotificationContext.Provider

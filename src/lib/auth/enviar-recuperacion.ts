@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { superaRateLimit } from "@/lib/auth/rate-limit-memoria";
 import { sendRecuperarContrasenaEmail } from "@/lib/email/recuperar-contrasena";
 import { getAppOrigin } from "@/lib/push/origin";
 import { getRequestOrigin } from "@/lib/stripe/origin";
@@ -21,6 +22,20 @@ export async function enviarEnlaceRecuperarContrasena(
   const limpio = email.trim().toLowerCase();
   if (!limpio.includes("@")) {
     return { error: "Escribe un email válido." };
+  }
+
+  // Como mucho 3 correos por hora al mismo email.
+  if (
+    superaRateLimit({
+      clave: `recuperar:${limpio}`,
+      max: 3,
+      ventanaMs: 60 * 60 * 1000,
+    })
+  ) {
+    return {
+      error:
+        "Has pedido demasiados enlaces seguidos. Espera un rato y prueba otra vez.",
+    };
   }
 
   const admin = createAdminClient();
