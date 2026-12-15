@@ -71,10 +71,12 @@ export function ConectarBancoAlPublicar({
   payoutsEnabled,
   accountId,
   returnPath,
+  onListoChange,
 }: {
   payoutsEnabled: boolean;
   accountId: string | null;
   returnPath: string;
+  onListoChange?: (listo: boolean) => void;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -87,6 +89,10 @@ export function ConectarBancoAlPublicar({
   useEffect(() => {
     setListo(payoutsEnabled);
   }, [payoutsEnabled]);
+
+  useEffect(() => {
+    onListoChange?.(listo);
+  }, [listo, onListoChange]);
 
   // Al volver de Stripe: bajar al banco / Mascotas y no volver a subir.
   useEffect(() => {
@@ -125,7 +131,10 @@ export function ConectarBancoAlPublicar({
     void (async () => {
       try {
         const { listo: ok } = await sincronizarMiStripeConnect();
-        if (ok) setListo(true);
+        if (ok) {
+          setListo(true);
+          onListoChange?.(true);
+        }
         const limpia = returnPath.split("?")[0] || returnPath;
         router.replace(`${limpia}?vuelta_banco=1`);
         router.refresh();
