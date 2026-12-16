@@ -55,7 +55,6 @@ import {
   juntarAvisosParadas,
 } from "@/lib/rutas/tiempos-paradas";
 import { ConectarBancoAlPublicar } from "@/components/stripe/ConectarBancoAlPublicar";
-import { MENSAJE_SIN_BANCO_PARA_PUBLICAR } from "@/lib/stripe/conductor-cobro-mensajes";
 
 type RutaFieldKey =
   | "origen"
@@ -135,12 +134,6 @@ export function NuevaRutaForm({
   /** Tras volver del banco: bajar a Mascotas y no dejar que otro scroll suba. */
   const vueltaBancoScroll = useRef(false);
   const [faltaIdentidad, setFaltaIdentidad] = useState(mostrarAvisoIdentidad);
-  const [bancoOk, setBancoOk] = useState(bancoListo);
-
-  useEffect(() => {
-    setBancoOk(bancoListo);
-  }, [bancoListo]);
-
   const {
     form: identidad,
     setForm: setIdentidad,
@@ -676,16 +669,6 @@ export function NuevaRutaForm({
       return;
     }
 
-    if ((llevaBulto || llevaPasajeros) && !bancoOk) {
-      setError(MENSAJE_SIN_BANCO_PARA_PUBLICAR);
-      soltarEnvio();
-      window.setTimeout(() => {
-        const banco = document.getElementById("conectar-banco");
-        if (banco) scrollAlCampo(banco);
-      }, 80);
-      return;
-    }
-
     const validationErrors = validateForm();
     const bajoBulto = llevaBulto ? avisoPrecioBajo(publicado) : null;
     const bajoPlaza = llevaPasajeros ? avisoPrecioBajo(publicadoPlaza) : null;
@@ -1185,7 +1168,6 @@ export function NuevaRutaForm({
           payoutsEnabled={bancoListo}
           accountId={bancoAccountId}
           returnPath="/rutas/nueva"
-          onListoChange={setBancoOk}
         />
       )}
 

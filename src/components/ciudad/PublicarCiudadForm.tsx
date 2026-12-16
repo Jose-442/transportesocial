@@ -31,7 +31,6 @@ import { ConectarBancoAlPublicar } from "@/components/stripe/ConectarBancoAlPubl
 import { CamposIdentidadPago } from "@/components/cuenta/CamposIdentidadPago";
 import { guardarIdentidadParaPagar } from "@/lib/guardar-identidad-pago";
 import { MENSAJE_IDENTIDAD_PARA_PUBLICAR } from "@/lib/identidad-pago";
-import { MENSAJE_SIN_BANCO_PARA_PUBLICAR } from "@/lib/stripe/conductor-cobro-mensajes";
 import { cuentaHrefConVolver } from "@/lib/cuenta-volver";
 import { useFormDraft } from "@/lib/use-form-draft";
 import Link from "next/link";
@@ -101,7 +100,6 @@ export function PublicarCiudadForm({
   );
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const [bancoOk, setBancoOk] = useState(bancoListo);
   const [faltaIdentidad, setFaltaIdentidad] = useState(mostrarAvisoIdentidad);
   const [telefono, setTelefono] = useState(identidadInicial.phone ?? "");
   const [documento, setDocumento] = useState(
@@ -110,10 +108,6 @@ export function PublicarCiudadForm({
   const [errorTelefono, setErrorTelefono] = useState<string | null>(null);
   const [errorDocumento, setErrorDocumento] = useState<string | null>(null);
   const [errorIdentidad, setErrorIdentidad] = useState<string | null>(null);
-
-  useEffect(() => {
-    setBancoOk(bancoListo);
-  }, [bancoListo]);
 
   useEffect(() => {
     setFaltaIdentidad(mostrarAvisoIdentidad);
@@ -156,14 +150,6 @@ export function PublicarCiudadForm({
     }
     if (!form.declaracionAceptada) {
       setError(MENSAJE_DECLARACION_CONDUCTOR);
-      return;
-    }
-    if (!bancoOk) {
-      setError(MENSAJE_SIN_BANCO_PARA_PUBLICAR);
-      window.setTimeout(() => {
-        const banco = document.getElementById("conectar-banco");
-        if (banco) scrollAlCampo(banco);
-      }, 80);
       return;
     }
     setError("");
@@ -388,7 +374,6 @@ export function PublicarCiudadForm({
       {(llevaBulto || llevaPlaza) && (
         <ConectarBancoAlPublicar
           payoutsEnabled={bancoListo}
-          onListoChange={setBancoOk}
           accountId={bancoAccountId}
           returnPath="/ciudad/nueva"
         />

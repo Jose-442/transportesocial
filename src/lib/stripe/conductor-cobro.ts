@@ -4,9 +4,10 @@ import { MENSAJE_CONDUCTOR_SIN_BANCO_RESERVA } from "@/lib/stripe/conductor-cobr
 
 export {
   MENSAJE_CONDUCTOR_SIN_BANCO_RESERVA,
-  MENSAJE_SIN_BANCO_PARA_PUBLICAR,
   TEXTO_CONECTAR_BANCO_PUBLICAR,
   TEXTO_PRIMER_VIAJE_MAS_LARGO,
+  TITULO_BANCO_PARA_COBRAR,
+  MENSAJE_BANCO_PARA_COBRAR_TRAS_VIAJE,
 } from "@/lib/stripe/conductor-cobro-mensajes";
 
 async function leerPayoutsEnabled(conductorId: string): Promise<boolean | null> {

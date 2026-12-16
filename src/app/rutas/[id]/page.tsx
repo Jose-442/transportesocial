@@ -50,10 +50,7 @@ import {
 import { createAdminClient } from "@/lib/supabase/admin";
 import { chatPermitido } from "@/lib/reservas/labels";
 import { fraseQuedaLibre, fraseReservado } from "@/lib/oferta-ruta-labels";
-import {
-  conductorPuedeRecibirReservas,
-  MENSAJE_CONDUCTOR_SIN_BANCO_RESERVA,
-} from "@/lib/stripe/conductor-cobro";
+import { conductorPuedeRecibirReservas } from "@/lib/stripe/conductor-cobro";
 import { ConectarBancoAlPublicar } from "@/components/stripe/ConectarBancoAlPublicar";
 import {
   iniciarOnboardingStripeConnect,
@@ -413,7 +410,6 @@ export default async function RutaDetallePage({
   const mostrarFormulario =
     Boolean(!esPropio && user && !reservaMiaId) &&
     (ruta.estado === "activa" || ruta.estado === "reservada") &&
-    conductorAceptaReservas &&
     (ofreceBultoOriginal || plazasAsientoLibres);
   const bultoExtraLibre = ofertasDisponibles.some((o) => o.tipo === "bulto");
 
@@ -867,8 +863,7 @@ export default async function RutaDetallePage({
       !esPropio &&
       user &&
       reservaMiaId &&
-      !reservaPendienteId &&
-      conductorAceptaReservas ? (
+      !reservaPendienteId ? (
         <Card className="space-y-4 bg-zinc-50 p-3 md:p-4">
           <p className="text-base font-semibold text-zinc-900">
             Modificar mi reserva
@@ -951,20 +946,9 @@ export default async function RutaDetallePage({
       )}
 
       {!esPropio &&
-        !reservaMiaId &&
-        !conductorAceptaReservas &&
-        (ruta.estado === "activa" || ruta.estado === "reservada") &&
-        (ofreceBulto || plazasAsientoLibres || ofertasDisponibles.length > 0) && (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-center text-sm text-amber-950">
-          {MENSAJE_CONDUCTOR_SIN_BANCO_RESERVA}
-        </p>
-      )}
-
-      {!esPropio &&
         user &&
         !reservaMiaId &&
         ruta.estado === "reservada" &&
-        conductorAceptaReservas &&
         (mostrarFormulario ? bultoExtraLibre : ofertasDisponibles.length > 0) && (
         <Card className="bg-zinc-50">
           <OfertasCapacidadReserva
@@ -1048,7 +1032,6 @@ export default async function RutaDetallePage({
 
       {!esPropio &&
         !user &&
-        conductorAceptaReservas &&
         (ruta.estado === "activa" || plazasAsientoLibres || tieneCapacidadExtra) && (
         <p className="mb-4 text-center text-2xl font-bold leading-snug text-zinc-800">
           <Link

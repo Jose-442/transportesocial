@@ -1133,13 +1133,47 @@ export async function liberarPagoConductor(
       .eq("id", reserva.anuncio_bulto_id);
   }
 
-  await crearNotificacion(admin, {
-    user_id: reserva.transportista_id,
-    tipo: "reserva_actualizada",
-    titulo: "Pago liberado",
-    mensaje: mensajePago,
-    enlace: `/cuenta/viajes`,
-  });
+  const faltaBancoParaCobrar =
+    !Boolean(perfil?.stripe_connect_account_id) ||
+    !Boolean(perfil?.stripe_connect_payouts_enabled);
+
+  if (faltaBancoParaCobrar) {
+    const {
+      TITULO_BANCO_PARA_COBRAR,
+      MENSAJE_BANCO_PARA_COBRAR_TRAS_VIAJE,
+    } = await import("@/lib/stripe/conductor-cobro-mensajes");
+    await crearNotificacion(admin, {
+      user_id: reserva.transportista_id,
+      tipo: "reserva_actualizada",
+      titulo: TITULO_BANCO_PARA_COBRAR,
+      mensaje: MENSAJE_BANCO_PARA_COBRAR_TRAS_VIAJE,
+      enlace: `/cuenta`,
+    });
+    enSegundoPlano("correo-banco-cobrar", async () => {
+      const { emailYNombreUsuario } = await import(
+        "@/lib/email/resolver-destinatario"
+      );
+      const { sendDatosBancariosCobrarEmail } = await import(
+        "@/lib/email/datos-bancarios-cobrar"
+      );
+      const { getAppOrigin } = await import("@/lib/push/origin");
+      const dest = await emailYNombreUsuario(admin, reserva.transportista_id);
+      if (!dest) return;
+      await sendDatosBancariosCobrarEmail({
+        to: dest.email,
+        displayName: dest.displayName,
+        cuentaUrl: `${getAppOrigin()}/cuenta`,
+      });
+    });
+  } else {
+    await crearNotificacion(admin, {
+      user_id: reserva.transportista_id,
+      tipo: "reserva_actualizada",
+      titulo: "Pago liberado",
+      mensaje: mensajePago,
+      enlace: `/cuenta/viajes`,
+    });
+  }
 
   const msgResena = `Tienes ${REVIEW_WINDOW_DAYS} días para valorar el viaje.`;
   for (const uid of [reserva.cliente_id, reserva.transportista_id]) {

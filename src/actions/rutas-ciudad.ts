@@ -30,8 +30,6 @@ import {
   declaracionConductorAceptada,
   MENSAJE_DECLARACION_CONDUCTOR,
 } from "@/lib/declaracion-conductor";
-import { MENSAJE_SIN_BANCO_PARA_PUBLICAR } from "@/lib/stripe/conductor-cobro-mensajes";
-
 export async function crearRutaCiudad(formData: FormData) {
   const supabase = await createClient();
   const {
@@ -61,10 +59,6 @@ export async function crearRutaCiudad(formData: FormData) {
 
   if (perfilVehiculoIncompleto(profile)) {
     return { error: ERROR_VEHICULO_INCOMPLETO };
-  }
-
-  if (!profile.stripe_connect_payouts_enabled) {
-    return { error: MENSAJE_SIN_BANCO_PARA_PUBLICAR };
   }
 
   const ciudad = ciudadUrbana(String(formData.get("ciudad") ?? ""));
