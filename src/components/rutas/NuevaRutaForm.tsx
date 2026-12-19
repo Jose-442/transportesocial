@@ -1143,11 +1143,11 @@ export function NuevaRutaForm({
           {avisoMinimoKm}
           {rangoBulto && netoMaxBulto != null ? (
             <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-              Precio que verá el cliente: entre{" "}
-              <strong>{formatEur(rangoBulto.minVisible)}</strong> y{" "}
-              <strong>{formatEur(rangoBulto.maxVisible)}</strong>. Hasta{" "}
-              <strong>{formatEur(netoMaxBulto)}</strong> netos (así el cliente
-              vería como máximo {formatEur(rangoBulto.maxVisible)}).
+              Abajo escribe lo que <strong>tú cobras</strong>. Quien reserve
+              pagará entre <strong>{formatEur(rangoBulto.minVisible)}</strong>{" "}
+              y <strong>{formatEur(rangoBulto.maxVisible)}</strong> (gastos
+              incluidos). Como mucho puedes poner{" "}
+              <strong>{formatEur(netoMaxBulto)}</strong> de lo tuyo.
             </p>
           ) : null}
           <Input

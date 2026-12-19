@@ -142,8 +142,8 @@ export function mensajePrecioFueraDeRango(opts: {
   netoMaximo: number;
 }): string {
   return (
-    `El precio que ve el cliente debe estar entre ${formatEur(opts.minVisible)} y ${formatEur(opts.maxVisible)}. ` +
-    `Hasta ${formatEur(opts.netoMaximo)} netos (el cliente vería como máximo ${formatEur(opts.maxVisible)}).`
+    `Ese precio no vale. Quien reserve tiene que pagar entre ${formatEur(opts.minVisible)} y ${formatEur(opts.maxVisible)}. ` +
+    `En el recuadro escribe lo que tú cobras: como mucho ${formatEur(opts.netoMaximo)}.`
   );
 }
 
