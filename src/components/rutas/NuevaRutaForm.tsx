@@ -58,6 +58,8 @@ import { ConectarBancoAlPublicar } from "@/components/stripe/ConectarBancoAlPubl
 import {
   errorSiPrecioBultoFueraDeRango,
   indiceTamano,
+  netoMaximoDesdePublicado,
+  rangoPrecioVisibleBulto,
   sugerirNetoTamanoInferior,
   tamanosPermitidosParaVehiculo,
 } from "@/lib/precio-bulto-limites";
@@ -1163,9 +1165,11 @@ export function NuevaRutaForm({
               updateField("precio_neto", textoPrecioEntero(e.target.value))
             }
           />
-          {publicado > 0 ? (
+          {publicado > 0 &&
+          !avisoPrecioBajo(publicado) &&
+          !avisoPrecioBultoRango(publicado) ? (
             <p className="text-xs text-zinc-600">
-              (Quien reserve verá {formatEur(publicado)})
+              (Precio que verá quien reserve {formatEur(publicado)})
             </p>
           ) : null}
           {form.espacio_tamano &&
@@ -1190,12 +1194,27 @@ export function NuevaRutaForm({
                       extrasBulto,
                       tam
                     );
-                    const sugerido =
+                    const sugeridoBruto =
                       sugerirNetoTamanoInferior({
                         netoMayor: neto,
                         tamanoMayor: form.espacio_tamano,
                         tamanoInferior: tam,
                       }) ?? 1;
+                    const rangoTam =
+                      minimoCarretera.km != null && minimoCarretera.km > 0
+                        ? rangoPrecioVisibleBulto({
+                            tamano: tam,
+                            km: minimoCarretera.km,
+                            tipoVehiculo,
+                          })
+                        : null;
+                    const netoMaxTam = rangoTam
+                      ? netoMaximoDesdePublicado(rangoTam.maxVisible)
+                      : null;
+                    const sugerido =
+                      netoMaxTam != null
+                        ? Math.min(sugeridoBruto, netoMaxTam)
+                        : sugeridoBruto;
                     const netoExtra = Number.parseInt(extrasBulto[tam] ?? "", 10) || 0;
                     const publicadoExtra =
                       netoExtra > 0 ? calcPrecioConComision(netoExtra) : 0;
@@ -1232,7 +1251,8 @@ export function NuevaRutaForm({
                         {activo ? (
                           <>
                             <Input
-                              label="Precio (precio recomendado)"
+                              label="Pon tu precio"
+                              placeholder="Precio recomendado"
                               type="number"
                               inputMode="numeric"
                               min="1"
@@ -1246,9 +1266,10 @@ export function NuevaRutaForm({
                                 }))
                               }
                             />
-                            {publicadoExtra > 0 ? (
+                            {publicadoExtra > 0 && !avisoExtra ? (
                               <p className="text-xs text-zinc-600">
-                                (Quien reserve verá {formatEur(publicadoExtra)})
+                                (Precio que verá quien reserve{" "}
+                                {formatEur(publicadoExtra)})
                               </p>
                             ) : null}
                           </>
