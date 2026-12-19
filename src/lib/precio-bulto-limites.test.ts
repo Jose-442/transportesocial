@@ -65,7 +65,18 @@ describe("errorSiPrecioBultoFueraDeRango", () => {
       precioVisible: 1359.36,
       tipoVehiculo: "furgon_grande",
     });
-    expect(err).toContain("Hasta");
+    expect(err).toMatch(/demasiado alto|economía colaborativa/i);
+  });
+
+  it("aviso distinto si el precio es demasiado bajo", () => {
+    const err = errorSiPrecioBultoFueraDeRango({
+      tamano: "Medio (Frigorífico estándar)",
+      km: 235,
+      precioVisible: 10,
+      tipoVehiculo: "furgon_grande",
+    });
+    expect(err).toMatch(/demasiado bajo/i);
+    expect(err).not.toMatch(/economía colaborativa/i);
   });
 });
 

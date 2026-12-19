@@ -136,14 +136,18 @@ export function sugerirNetoTamanoInferior(opts: {
   return Math.max(1, Math.round(opts.netoMayor * factor));
 }
 
-export function mensajePrecioFueraDeRango(opts: {
-  minVisible: number;
+export function mensajePrecioBultoDemasiadoBajo(minVisible: number): string {
+  return `Ese precio es demasiado bajo. Quien reserve tiene que pagar al menos ${formatEur(minVisible)}.`;
+}
+
+export function mensajePrecioBultoDemasiadoAlto(opts: {
   maxVisible: number;
   netoMaximo: number;
 }): string {
   return (
-    `El precio que ve el cliente debe estar entre ${formatEur(opts.minVisible)} y ${formatEur(opts.maxVisible)}. ` +
-    `Hasta ${formatEur(opts.netoMaximo)} netos (el cliente vería como máximo ${formatEur(opts.maxVisible)}).`
+    `Ese precio es demasiado alto. Esto es economía colaborativa: un viaje que ya haces, no un porte de empresa. ` +
+    `Como máximo quien reserve puede pagar ${formatEur(opts.maxVisible)} ` +
+    `(tú cobras como mucho ${formatEur(opts.netoMaximo)}).`
   );
 }
 
@@ -172,19 +176,12 @@ export function errorSiPrecioBultoFueraDeRango(opts: {
 
   const vis = Math.round(opts.precioVisible * 100) / 100;
   if (vis + 1e-9 < rango.minVisible) {
-    const netoMax = netoMaximoDesdePublicado(rango.maxVisible);
-    return mensajePrecioFueraDeRango({
-      minVisible: rango.minVisible,
-      maxVisible: rango.maxVisible,
-      netoMaximo: netoMax,
-    });
+    return mensajePrecioBultoDemasiadoBajo(rango.minVisible);
   }
   if (vis > rango.maxVisible + 1e-9) {
-    const netoMax = netoMaximoDesdePublicado(rango.maxVisible);
-    return mensajePrecioFueraDeRango({
-      minVisible: rango.minVisible,
+    return mensajePrecioBultoDemasiadoAlto({
       maxVisible: rango.maxVisible,
-      netoMaximo: netoMax,
+      netoMaximo: netoMaximoDesdePublicado(rango.maxVisible),
     });
   }
   return null;
