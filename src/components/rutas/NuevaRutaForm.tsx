@@ -58,8 +58,6 @@ import { ConectarBancoAlPublicar } from "@/components/stripe/ConectarBancoAlPubl
 import {
   errorSiPrecioBultoFueraDeRango,
   indiceTamano,
-  netoMaximoDesdePublicado,
-  rangoPrecioVisibleBulto,
   sugerirNetoTamanoInferior,
   tamanosPermitidosParaVehiculo,
 } from "@/lib/precio-bulto-limites";
@@ -470,21 +468,6 @@ export function NuevaRutaForm({
     // Solo al cambiar el vehículo / tamaños permitidos.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tipoVehiculo]);
-
-  const rangoBulto =
-    llevaBulto &&
-    form.espacio_tamano &&
-    minimoCarretera.km != null &&
-    minimoCarretera.km > 0
-      ? rangoPrecioVisibleBulto({
-          tamano: form.espacio_tamano,
-          km: minimoCarretera.km,
-          tipoVehiculo,
-        })
-      : null;
-  const netoMaxBulto = rangoBulto
-    ? netoMaximoDesdePublicado(rangoBulto.maxVisible)
-    : null;
 
   function avisoPrecioBultoRango(publicadoPrecio: number): string | null {
     if (
