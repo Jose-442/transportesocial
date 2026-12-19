@@ -57,8 +57,10 @@ import {
 import { ConectarBancoAlPublicar } from "@/components/stripe/ConectarBancoAlPublicar";
 import {
   errorSiPrecioBultoFueraDeRango,
+  indiceTamano,
   netoMaximoDesdePublicado,
   rangoPrecioVisibleBulto,
+  sugerirNetoTamanoInferior,
   tamanosPermitidosParaVehiculo,
 } from "@/lib/precio-bulto-limites";
 
@@ -155,6 +157,8 @@ export function NuevaRutaForm({
   const [errorDocumento, setErrorDocumento] = useState<string | null>(null);
   const [errorIdentidad, setErrorIdentidad] = useState<string | null>(null);
   const [declaracionAceptada, setDeclaracionAceptada] = useState(false);
+  /** Tamaños inferiores al principal → neto en euros (string). */
+  const [extrasBulto, setExtrasBulto] = useState<Record<string, string>>({});
   /** Avisos suaves: índices de parada cuya hora el usuario confirma. */
   const [horasParadaConfirmadas, setHorasParadaConfirmadas] = useState<
     Record<number, boolean>
@@ -835,6 +839,12 @@ export function NuevaRutaForm({
     formData.set("plazas_acompanante", form.plazas_acompanante);
     formData.set("precio_neto_plaza", form.precio_neto_plaza);
     formData.set("precio_neto", form.precio_neto);
+    const extrasLista = Object.entries(extrasBulto)
+      .filter(([, n]) => n.trim() !== "")
+      .map(([tamano, n]) => ({ tamano, neto: Number(n) }));
+    if (extrasLista.length > 0) {
+      formData.set("precios_bulto_json", JSON.stringify(extrasLista));
+    }
     formData.set("acepta_mascotas", form.acepta_mascotas);
     formData.set("declaracion_conductor", "1");
 
@@ -1164,6 +1174,75 @@ export function NuevaRutaForm({
               incluidos).
             </p>
           )}
+          {form.espacio_tamano &&
+            neto > 0 &&
+            tamanosOk.some(
+              (t) => indiceTamano(t) < indiceTamano(form.espacio_tamano)
+            ) && (
+              <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/80 p-3">
+                <p className="text-sm font-semibold text-zinc-800">
+                  ¿También aceptas bultos más pequeños? (opcional)
+                </p>
+                <p className="text-xs text-zinc-600">
+                  Si marcas alguno, en la búsqueda saldrá «Desde … €» con el
+                  más barato. Los precios se proponen solos; puedes cambiarlos.
+                </p>
+                {tamanosOk
+                  .filter(
+                    (t) => indiceTamano(t) < indiceTamano(form.espacio_tamano)
+                  )
+                  .map((tam) => {
+                    const activo = Object.prototype.hasOwnProperty.call(
+                      extrasBulto,
+                      tam
+                    );
+                    const sugerido =
+                      sugerirNetoTamanoInferior({
+                        netoMayor: neto,
+                        tamanoMayor: form.espacio_tamano,
+                        tamanoInferior: tam,
+                      }) ?? 1;
+                    return (
+                      <div key={tam} className="space-y-1">
+                        <label className="flex items-center gap-2 text-sm text-zinc-800">
+                          <input
+                            type="checkbox"
+                            checked={activo}
+                            onChange={(e) => {
+                              setExtrasBulto((prev) => {
+                                const next = { ...prev };
+                                if (e.target.checked) {
+                                  next[tam] = String(sugerido);
+                                } else {
+                                  delete next[tam];
+                                }
+                                return next;
+                              });
+                            }}
+                          />
+                          {tam}
+                        </label>
+                        {activo ? (
+                          <Input
+                            label={`Neto por ${tam}`}
+                            type="number"
+                            inputMode="numeric"
+                            min="1"
+                            step="1"
+                            value={extrasBulto[tam] ?? ""}
+                            onChange={(e) =>
+                              setExtrasBulto((prev) => ({
+                                ...prev,
+                                [tam]: textoPrecioEntero(e.target.value),
+                              }))
+                            }
+                          />
+                        ) : null}
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
         </>
       )}
 

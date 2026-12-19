@@ -217,6 +217,10 @@ export type RutaConductor = {
   espacio_disponible: string;
   precio_neto: number;
   precio_publicado: number;
+  /** Varios tamaños con precio propio. Si falta, solo cuenta precio_neto/publicado. */
+  precios_bulto?:
+    | { tamano: string; neto: number; publicado: number }[]
+    | null;
   /** true = sí (acompañadas / DGT); false = no; null = rutas antiguas. */
   acepta_mascotas: boolean | null;
   estado: "activa" | "reservada" | "completada" | "cancelada";

@@ -12,6 +12,12 @@ import { calcPrecioConComision } from "@/lib/pricing";
 import { MENSAJE_PRECIO_ENTERO, precioEntero } from "@/lib/precio-minimo";
 import { errorSiPrecioBajoMinimo, kmPorCarretera } from "@/lib/km-carretera";
 import { errorSiPrecioBultoFueraDeRango } from "@/lib/precio-bulto-limites";
+import {
+  construirPreciosBulto,
+  precioMinimoNeto,
+  precioMinimoPublicado,
+  tamanoMaximoOfrecido,
+} from "@/lib/precios-bulto";
 import { getOrCreateProfile } from "@/lib/profile";
 import {
   identidadListaParaPagar,
@@ -101,20 +107,53 @@ export async function crearRuta(formData: FormData) {
   let espacioTamanoBulto = "";
   let precioNeto = 0;
   let precioPublicado = 0;
+  let preciosBultoJson: ReturnType<typeof construirPreciosBulto> | null = null;
   if (conBulto) {
-    const precioBulto = precioEntero(formData.get("precio_neto"));
-    if (precioBulto == null) {
-      return { error: MENSAJE_PRECIO_ENTERO };
-    }
-    precioNeto = precioBulto;
-    precioPublicado = calcPrecioConComision(precioNeto);
-
     espacioTamanoBulto = String(formData.get("espacio_tamano")).trim();
     if (!ESPACIO_OPCIONES.includes(espacioTamanoBulto as (typeof ESPACIO_OPCIONES)[number])) {
       return { error: "Selecciona el espacio del que dispones." };
     }
+
+    const pares: { tamano: string; neto: number }[] = [];
+    const precioPrincipal = precioEntero(formData.get("precio_neto"));
+    if (precioPrincipal == null) {
+      return { error: MENSAJE_PRECIO_ENTERO };
+    }
+    pares.push({ tamano: espacioTamanoBulto, neto: precioPrincipal });
+
+    const extraRaw = String(formData.get("precios_bulto_json") ?? "").trim();
+    if (extraRaw) {
+      try {
+        const parsed = JSON.parse(extraRaw) as { tamano?: string; neto?: number }[];
+        if (Array.isArray(parsed)) {
+          for (const row of parsed) {
+            const tam = String(row.tamano ?? "").trim();
+            const neto = precioEntero(row.neto);
+            if (!tam || neto == null) continue;
+            if (tam === espacioTamanoBulto) continue;
+            pares.push({ tamano: tam, neto });
+          }
+        }
+      } catch {
+        return { error: "Revisa los precios de los tamaños de bulto." };
+      }
+    }
+
+    preciosBultoJson = construirPreciosBulto(pares);
+    if (preciosBultoJson.length === 0) {
+      return { error: MENSAJE_PRECIO_ENTERO };
+    }
+    const maxTam = tamanoMaximoOfrecido(preciosBultoJson);
+    const minNeto = precioMinimoNeto(preciosBultoJson);
+    const minPub = precioMinimoPublicado(preciosBultoJson);
+    if (!maxTam || minNeto == null || minPub == null) {
+      return { error: MENSAJE_PRECIO_ENTERO };
+    }
+    espacioTamanoBulto = maxTam;
+    precioNeto = minNeto;
+    precioPublicado = minPub;
     espacioDisponible = combinarEspacio(
-      espacioTamanoBulto,
+      maxTam,
       String(formData.get("espacio_detalle") ?? "")
     );
   }
@@ -259,16 +298,18 @@ export async function crearRuta(formData: FormData) {
     if (minimoPlaza) return { error: minimoPlaza };
   }
 
-  if (conBulto) {
+  if (conBulto && preciosBultoJson) {
     const rutaKm = await kmPorCarretera(origen, destino);
     if (!rutaKm.ok) return { error: rutaKm.error };
-    const fuera = errorSiPrecioBultoFueraDeRango({
-      tamano: espacioTamanoBulto,
-      km: rutaKm.km,
-      precioVisible: precioPublicado,
-      tipoVehiculo: profile.vehiculo_tipo,
-    });
-    if (fuera) return { error: fuera };
+    for (const fila of preciosBultoJson) {
+      const fuera = errorSiPrecioBultoFueraDeRango({
+        tamano: fila.tamano,
+        km: rutaKm.km,
+        precioVisible: fila.publicado,
+        tipoVehiculo: profile.vehiculo_tipo,
+      });
+      if (fuera) return { error: `${fila.tamano}: ${fuera}` };
+    }
   }
 
   const { data, error } = await supabase
@@ -283,6 +324,7 @@ export async function crearRuta(formData: FormData) {
       espacio_disponible: espacioDisponible,
       precio_neto: precioNeto,
       precio_publicado: precioPublicado,
+      ...(preciosBultoJson ? { precios_bulto: preciosBultoJson } : {}),
       acepta_mascotas: aceptaMascotas,
     })
     .select("id")

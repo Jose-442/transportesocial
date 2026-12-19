@@ -10,6 +10,7 @@ import {
 } from "@/lib/capacidad/ocupacion";
 import { salidaYaPasada } from "@/lib/cuenta/salida-pasada";
 import { rutaOfreceBulto } from "@/lib/espacio-opciones";
+import { etiquetaDesdeBulto, parsePreciosBulto } from "@/lib/precios-bulto";
 import { cargarParadasPorRutas } from "@/lib/rutas/cargar-paradas";
 import {
   coincideFiltrosRutaConParadas,
@@ -27,6 +28,8 @@ export type RutaListadoItem = RutaConductor & {
   precioPlazaPublicado?: number | null;
   /** Precio del bulto libre (anuncio original o capacidad añadida). */
   precioBultoPublicado?: number | null;
+  /** true = mostrar «Desde» (varios tamaños). */
+  precioBultoDesde?: boolean;
   /** Tamaño del bulto libre a mostrar en el listado. */
   espacioBultoListado?: string | null;
   paradas?: ParadaRuta[];
@@ -79,11 +82,20 @@ export async function enriquecerRutasConDisponibilidad(
     const extraPostReserva =
       ruta.estado === "reservada" && Boolean(ofertaBultoLibre);
     const asiento = ofertasRuta.find((o) => o.tipo === "asiento");
-    const precioBultoPublicado = bultoOriginalLibre
-      ? Number(ruta.precio_publicado)
-      : ofertaBultoLibre
-        ? Number(ofertaBultoLibre.precio_publicado)
-        : null;
+    let precioBultoPublicado: number | null = null;
+    let precioBultoDesde = false;
+    if (bultoOriginalLibre) {
+      const etiqueta = etiquetaDesdeBulto(
+        parsePreciosBulto(ruta.precios_bulto),
+        Number(ruta.precio_publicado)
+      );
+      if (etiqueta) {
+        precioBultoPublicado = etiqueta.importe;
+        precioBultoDesde = etiqueta.desde;
+      }
+    } else if (ofertaBultoLibre) {
+      precioBultoPublicado = Number(ofertaBultoLibre.precio_publicado);
+    }
     const espacioBultoListado = bultoOriginalLibre
       ? ruta.espacio_disponible
       : ofertaBultoLibre?.espacio_tamano ?? null;
@@ -97,6 +109,7 @@ export async function enriquecerRutasConDisponibilidad(
       bultoDisponible,
       precioPlazaPublicado: asiento ? Number(asiento.precio_publicado) : null,
       precioBultoPublicado,
+      precioBultoDesde,
       espacioBultoListado,
     };
   });

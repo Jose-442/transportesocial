@@ -215,6 +215,9 @@ export async function solicitarReservaRuta(formData: FormData) {
   if ("error" in porte) return { error: porte.error };
 
   const bultoDescripcion = textoDescripcionBulto(descripcion);
+  const espacioTamanoReserva = String(
+    formData.get("espacio_tamano_bulto") ?? ""
+  ).trim();
   const { data: reservaIdRaw, error } = await supabase.rpc(
     "reservar_bulto_ruta_atomica",
     {
@@ -226,18 +229,19 @@ export async function solicitarReservaRuta(formData: FormData) {
       p_tramo_origen: null,
       p_tramo_destino: null,
       p_pide_rebaja: false,
+      p_espacio_tamano: espacioTamanoReserva || null,
     }
   );
 
   if (error || !reservaIdRaw) {
     const msg = error?.message ?? "";
-    if (/ya tiene una reserva|ya ha salido|ya no está disponible|propio viaje/i.test(msg)) {
+    if (/ya tiene una reserva|ya ha salido|ya no está disponible|propio viaje|tamaño/i.test(msg)) {
       return { error: msg.replace(/^.*?:\s*/, "") || msg };
     }
     if (/Could not find the function|reservar_bulto_ruta_atomica/i.test(msg)) {
       return {
         error:
-          "Falta aplicar el SQL 085 en Supabase (reservar bulto). Sin eso no se puede reservar con seguridad.",
+          "Falta aplicar el SQL 097 en Supabase (precios por tamaño de bulto). Sin eso no se puede reservar con seguridad.",
       };
     }
     return { error: supabaseErrorMessage(error) };
@@ -348,6 +352,9 @@ export async function solicitarReservaViaje(formData: FormData) {
       .eq("estado", "pendiente_pago")
       .maybeSingle();
 
+    const espacioTamanoReserva = String(
+      formData.get("espacio_tamano_bulto") ?? ""
+    ).trim();
     const { data: reservaIdRaw, error } = await supabase.rpc(
       "reservar_bulto_ruta_atomica",
       {
@@ -359,6 +366,7 @@ export async function solicitarReservaViaje(formData: FormData) {
         p_tramo_origen: tramo.tramo_origen ?? null,
         p_tramo_destino: tramo.tramo_destino ?? null,
         p_pide_rebaja: Boolean(pideRebajaForm),
+        p_espacio_tamano: espacioTamanoReserva || null,
       }
     );
 
@@ -370,13 +378,13 @@ export async function solicitarReservaViaje(formData: FormData) {
             "La rebaja todavía no se puede pedir. Reserva otra vez sin marcarla.",
         };
       }
-      if (/ya tiene una reserva|ya ha salido|ya no está disponible|propio viaje/i.test(msg)) {
+      if (/ya tiene una reserva|ya ha salido|ya no está disponible|propio viaje|tamaño/i.test(msg)) {
         return { error: msg.replace(/^.*?:\s*/, "") || msg };
       }
       if (/Could not find the function|reservar_bulto_ruta_atomica/i.test(msg)) {
         return {
           error:
-            "Falta aplicar el SQL 085 en Supabase (reservar bulto). Sin eso no se puede reservar con seguridad.",
+            "Falta aplicar el SQL 097 en Supabase (precios por tamaño de bulto). Sin eso no se puede reservar con seguridad.",
         };
       }
       return { error: supabaseErrorMessage(error) };

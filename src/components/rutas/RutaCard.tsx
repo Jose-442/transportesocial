@@ -140,7 +140,7 @@ export function RutaCard({
                 <p className="text-lg font-bold leading-tight text-emerald-700">
                   {formatEur(precioBulto)}
                   <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
-                    Por bulto
+                    {item.precioBultoDesde ? "Desde · bulto" : "Por bulto"}
                   </span>
                 </p>
               )}

@@ -27,6 +27,7 @@ import {
   formatEspacioDisponibleListado,
   rutaOfreceBulto,
 } from "@/lib/espacio-opciones";
+import { parsePreciosBulto } from "@/lib/precios-bulto";
 import { eurosCampo, partirEspacioGuardado } from "@/lib/rutas/repetir-ruta";
 import type { TipoOfertaRuta } from "@/lib/ruta-oferta";
 import { formatEur } from "@/lib/pricing";
@@ -399,11 +400,15 @@ export default async function RutaDetallePage({
   const espacioBultoMostrar = ofreceBultoOriginal
     ? ruta.espacio_disponible
     : (ofertaBultoLibre?.espacio_tamano ?? "");
+  const preciosBultoRuta = ofreceBultoOriginal
+    ? parsePreciosBulto(ruta.precios_bulto)
+    : [];
   const precioBultoMostrar = ofreceBultoOriginal
     ? Number(ruta.precio_publicado)
     : ofertaBultoLibre
       ? Number(ofertaBultoLibre.precio_publicado)
       : null;
+  const precioBultoDesde = preciosBultoRuta.length > 1;
   const plazasAsientoLibres = ofertasDisponibles
     .filter((o) => o.tipo === "asiento")
     .some(ofertaDisponible);
@@ -786,11 +791,15 @@ export default async function RutaDetallePage({
           {ofreceBulto && precioBultoMostrar != null && (
             <div className="mt-2 md:mt-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                Precio por el porte del bulto
+                {precioBultoDesde
+                  ? "Precio del porte (según tamaño)"
+                  : "Precio por el porte del bulto"}
               </p>
               <div className="mt-0.5 flex items-baseline gap-2 md:mt-1">
                 <p className="shrink-0 text-lg font-bold text-emerald-700 md:text-3xl">
-                  {formatEur(precioBultoMostrar)}
+                  {precioBultoDesde
+                    ? `Desde ${formatEur(precioBultoMostrar)}`
+                    : formatEur(precioBultoMostrar)}
                 </p>
                 <p className="text-xs leading-tight text-zinc-500">
                   Gastos de gestión, IVA y banco todo incluido.
@@ -902,6 +911,7 @@ export default async function RutaDetallePage({
               ofreceBulto
               precioBulto={Number(ruta.precio_publicado)}
               precioNetoBulto={Number(ruta.precio_neto)}
+              preciosBulto={preciosBultoRuta}
               ofertas={[]}
               faltaIdentidad={faltaIdentidad}
               identidadInicial={identidadInicial}
@@ -930,6 +940,7 @@ export default async function RutaDetallePage({
           ofreceBulto={ofreceBultoOriginal}
           precioBulto={ofreceBultoOriginal ? Number(ruta.precio_publicado) : null}
           precioNetoBulto={ofreceBultoOriginal ? Number(ruta.precio_neto) : null}
+          preciosBulto={preciosBultoRuta}
           ofertas={ofertas.filter((o) => o.tipo === "asiento")}
           inicial={formInicial}
           resumenAsientos={

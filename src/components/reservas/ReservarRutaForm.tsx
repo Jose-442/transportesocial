@@ -23,6 +23,10 @@ import {
   puntoDesdeFiltro,
 } from "@/lib/rutas/paradas";
 import type { OfertaCapacidad } from "@/types/database";
+import type { PrecioBultoTamano } from "@/lib/precios-bulto";
+import { formatEur } from "@/lib/pricing";
+import { Select } from "@/components/ui/Select";
+import { ESPACIO_SELECT_OPTIONS } from "@/lib/espacio-opciones";
 
 function botonSiNo(activo: boolean, variante: "si" | "no"): string {
   if (!activo) return "border-zinc-200 bg-white text-zinc-800";
@@ -36,6 +40,7 @@ export function ReservarRutaForm({
   ofreceBulto,
   precioBulto,
   precioNetoBulto = null,
+  preciosBulto = [],
   ofertas,
   inicial,
   resumenAsientos,
@@ -50,6 +55,8 @@ export function ReservarRutaForm({
   salidaIso: string;
   precioBulto: number | null;
   precioNetoBulto?: number | null;
+  /** Si hay varios tamaños, el usuario elige uno. */
+  preciosBulto?: PrecioBultoTamano[];
   ofertas: OfertaCapacidad[];
   inicial?: {
     bulto_descripcion: string;
@@ -105,6 +112,9 @@ export function ReservarRutaForm({
   const [loading, setLoading] = useState(false);
   const enviando = useRef(false);
   const [pedirIdentidad, setPedirIdentidad] = useState(faltaIdentidad);
+  const [tamanoBultoElegido, setTamanoBultoElegido] = useState(
+    preciosBulto[0]?.tamano ?? ""
+  );
   const plazasCardRef = useRef<HTMLDivElement>(null);
 
   const cantidad = Math.min(
@@ -112,15 +122,25 @@ export function ReservarRutaForm({
     Math.max(0, Number.parseInt(form.plazas, 10) || 0)
   );
   const llevaBulto = ofreceBulto && form.lleva_bulto === true;
+  const precioTamanoElegido =
+    preciosBulto.find((p) => p.tamano === tamanoBultoElegido) ?? null;
+  const precioBultoEfectivo =
+    precioTamanoElegido?.publicado ?? precioBulto;
+  const precioNetoBultoEfectivo =
+    precioTamanoElegido?.neto ?? precioNetoBulto;
   const esTramo =
     pideTramo &&
     esTramoElegido(puntosRuta, form.tramo_origen, form.tramo_destino);
   const filasPrecio = [];
-  if (llevaBulto && precioBulto != null && precioNetoBulto != null) {
+  if (
+    llevaBulto &&
+    precioBultoEfectivo != null &&
+    precioNetoBultoEfectivo != null
+  ) {
     filasPrecio.push({
       tipo: "ruta_directa" as const,
-      precio_neto: precioNetoBulto,
-      precio_total: precioBulto,
+      precio_neto: precioNetoBultoEfectivo,
+      precio_total: precioBultoEfectivo,
       cantidad: 1,
       bulto_descripcion: textoDescripcionBulto(form.bulto_descripcion),
     });
@@ -206,6 +226,15 @@ export function ReservarRutaForm({
 
     if (llevaBulto) {
       formData.set("lleva_bulto", "1");
+      if (preciosBulto.length > 0) {
+        if (!tamanoBultoElegido) {
+          setError("Elige el tamaño del bulto.");
+          enviando.current = false;
+          setLoading(false);
+          return;
+        }
+        formData.set("espacio_tamano_bulto", tamanoBultoElegido);
+      }
       const foto = formData.get("foto");
       const declaracion = String(formData.get("declaracion_aceptada") ?? "");
       if (!(foto instanceof File) || foto.size <= 0) {
@@ -338,30 +367,60 @@ export function ReservarRutaForm({
             </div>
           </div>
           {llevaBulto ? (
-            <DeclaracionPorteCampos
-              declaracionAceptada={form.declaracion_aceptada}
-              faltaFoto={error === "Añade al menos una foto de la carga."}
-              faltaDeclaracion={
-                error ===
-                "Debes aceptar la declaración de responsabilidad del porte."
-              }
-              descripcion={form.bulto_descripcion}
-              medidas={form.bulto_medidas}
-              onDescripcion={(bulto_descripcion) =>
-                setForm((prev) => ({ ...prev, bulto_descripcion }))
-              }
-              onMedidas={(bulto_medidas) =>
-                setForm((prev) => ({ ...prev, bulto_medidas }))
-              }
-              onDeclaracion={(declaracion_aceptada) =>
-                setForm((prev) => ({ ...prev, declaracion_aceptada }))
-              }
-              onFoto={(hay) => {
-                if (hay && error === "Añade al menos una foto de la carga.") {
-                  setError(null);
+            <>
+              {preciosBulto.length > 1 ? (
+                <Select
+                  nativo
+                  name="espacio_tamano_bulto"
+                  label="¿De qué tamaño es tu bulto?"
+                  required
+                  value={tamanoBultoElegido}
+                  options={preciosBulto.map((p) => {
+                    const base =
+                      ESPACIO_SELECT_OPTIONS.find((o) => o.value === p.tamano)
+                        ?.label ?? p.tamano;
+                    return {
+                      value: p.tamano,
+                      label: `${base} · ${formatEur(p.publicado)}`,
+                    };
+                  })}
+                  onChange={(e) => {
+                    setTamanoBultoElegido(e.target.value);
+                    if (error === "Elige el tamaño del bulto.") setError(null);
+                  }}
+                />
+              ) : preciosBulto.length === 1 ? (
+                <input
+                  type="hidden"
+                  name="espacio_tamano_bulto"
+                  value={preciosBulto[0].tamano}
+                />
+              ) : null}
+              <DeclaracionPorteCampos
+                declaracionAceptada={form.declaracion_aceptada}
+                faltaFoto={error === "Añade al menos una foto de la carga."}
+                faltaDeclaracion={
+                  error ===
+                  "Debes aceptar la declaración de responsabilidad del porte."
                 }
-              }}
-            />
+                descripcion={form.bulto_descripcion}
+                medidas={form.bulto_medidas}
+                onDescripcion={(bulto_descripcion) =>
+                  setForm((prev) => ({ ...prev, bulto_descripcion }))
+                }
+                onMedidas={(bulto_medidas) =>
+                  setForm((prev) => ({ ...prev, bulto_medidas }))
+                }
+                onDeclaracion={(declaracion_aceptada) =>
+                  setForm((prev) => ({ ...prev, declaracion_aceptada }))
+                }
+                onFoto={(hay) => {
+                  if (hay && error === "Añade al menos una foto de la carga.") {
+                    setError(null);
+                  }
+                }}
+              />
+            </>
           ) : null}
         </Card>
       )}
