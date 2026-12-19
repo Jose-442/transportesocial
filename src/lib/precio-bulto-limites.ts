@@ -137,18 +137,14 @@ export function sugerirNetoTamanoInferior(opts: {
 }
 
 export function mensajePrecioBultoDemasiadoBajo(minVisible: number): string {
-  return `Ese precio es demasiado bajo. Quien reserve tiene que pagar al menos ${formatEur(minVisible)}.`;
+  return `Precio mínimo: ${formatEur(minVisible)}.`;
 }
 
-export function mensajePrecioBultoDemasiadoAlto(opts: {
+export function mensajePrecioBultoDemasiadoAlto(_opts?: {
   maxVisible: number;
   netoMaximo: number;
 }): string {
-  return (
-    `Ese precio es demasiado alto. Esto es economía colaborativa: un viaje que ya haces, no un porte de empresa. ` +
-    `Como máximo quien reserve puede pagar ${formatEur(opts.maxVisible)} ` +
-    `(tú cobras como mucho ${formatEur(opts.netoMaximo)}).`
-  );
+  return "Ese precio es demasiado alto, recuerda que es una app de economia colaborativa, es un extra para que aproveches los espacios";
 }
 
 export function errorSiPrecioBultoFueraDeRango(opts: {
