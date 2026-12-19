@@ -136,8 +136,21 @@ export function sugerirNetoTamanoInferior(opts: {
   return Math.max(1, Math.round(opts.netoMayor * factor));
 }
 
+/** Neto mínimo entero para que el precio visible llegue al mínimo. */
+export function netoMinimoDesdePublicado(publicadoMin: number): number {
+  if (!Number.isFinite(publicadoMin) || publicadoMin <= 0) return 1;
+  let neto = Math.max(1, Math.ceil(publicadoMin / (1 + COMMISSION_RATE) - 1e-9));
+  while (neto > 1 && calcPrecioConComision(neto - 1) + 1e-9 >= publicadoMin) {
+    neto -= 1;
+  }
+  while (calcPrecioConComision(neto) + 1e-9 < publicadoMin) {
+    neto += 1;
+  }
+  return neto;
+}
+
 export function mensajePrecioBultoDemasiadoBajo(minVisible: number): string {
-  return `Precio mínimo: ${formatEur(minVisible)}.`;
+  return `Precio mínimo: ${formatEur(netoMinimoDesdePublicado(minVisible))}.`;
 }
 
 export function mensajePrecioBultoDemasiadoAlto(opts: {
@@ -146,7 +159,7 @@ export function mensajePrecioBultoDemasiadoAlto(opts: {
 }): string {
   return (
     `Ese precio es demasiado alto, recuerda que es una App de economia colaborativa, es un extra para que aproveches los espacios ` +
-    `(Precio máx. estimado ${formatEur(opts.maxVisible)}).`
+    `(Precio máx. estimado ${formatEur(opts.netoMaximo)}).`
   );
 }
 

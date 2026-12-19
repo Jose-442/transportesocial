@@ -68,6 +68,7 @@ describe("errorSiPrecioBultoFueraDeRango", () => {
     expect(err).toMatch(/demasiado alto/);
     expect(err).toMatch(/App de economia colaborativa/);
     expect(err).toMatch(/Precio máx\. estimado/);
+    expect(err).not.toMatch(/1\.?359/);
   });
 
   it("aviso distinto si el precio es demasiado bajo", () => {
@@ -79,6 +80,19 @@ describe("errorSiPrecioBultoFueraDeRango", () => {
     });
     expect(err).toMatch(/^Precio mínimo:/i);
     expect(err).not.toMatch(/economia colaborativa/i);
+  });
+
+  it("el max. estimado del aviso alto es lo que tú cobras (neto), no lo que ve quien reserva", () => {
+    const err = errorSiPrecioBultoFueraDeRango({
+      tamano: "Pequeño (Maleta)",
+      km: 235,
+      precioVisible: 33.04,
+      tipoVehiculo: "coche",
+    });
+    expect(err).toEqual(expect.any(String));
+    expect(err!).toMatch(/demasiado alto/);
+    // 235 * 0.12 = 28.2 → máx. visible 29; neto máx. 24
+    expect(err!).toMatch(/Precio máx\. estimado 24/);
   });
 });
 
