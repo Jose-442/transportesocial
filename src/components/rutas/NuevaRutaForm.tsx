@@ -722,6 +722,26 @@ export function NuevaRutaForm({
     const bajoPlaza = llevaPasajeros ? avisoPrecioBajo(publicadoPlaza) : null;
     if (bajoBulto) validationErrors.precio_neto = bajoBulto;
     if (bajoPlaza) validationErrors.precio_neto_plaza = bajoPlaza;
+    if (llevaBulto && minimoCarretera.km != null && minimoCarretera.km > 0) {
+      for (const [tam, n] of Object.entries(extrasBulto)) {
+        const netoE = Number.parseInt(n, 10) || 0;
+        if (netoE <= 0) continue;
+        const pubE = calcPrecioConComision(netoE);
+        const avisoE =
+          avisoPrecioBajo(pubE) ??
+          errorSiPrecioBultoFueraDeRango({
+            tamano: tam,
+            km: minimoCarretera.km,
+            precioVisible: pubE,
+            tipoVehiculo,
+          });
+        if (avisoE) {
+          setError(`${tam}: ${avisoE}`);
+          soltarEnvio();
+          return;
+        }
+      }
+    }
     if (minimoCarretera.cargando || avisoTiempos.cargando) {
       setError(
         avisoTiempos.cargando
@@ -1143,15 +1163,11 @@ export function NuevaRutaForm({
               updateField("precio_neto", textoPrecioEntero(e.target.value))
             }
           />
-          {publicado > 0 &&
-            !avisoPrecioBajo(publicado) &&
-            !avisoPrecioBultoRango(publicado) && (
-            <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-              Tú recibes <strong>{formatEur(neto)}</strong>. Quien reserve ve{" "}
-              <strong>{formatEur(publicado)}</strong> (gastos de gestión
-              incluidos).
+          {publicado > 0 ? (
+            <p className="text-xs text-zinc-600">
+              (Quien reserve verá {formatEur(publicado)})
             </p>
-          )}
+          ) : null}
           {form.espacio_tamano &&
             neto > 0 &&
             tamanosOk.some(
@@ -1180,6 +1196,19 @@ export function NuevaRutaForm({
                         tamanoMayor: form.espacio_tamano,
                         tamanoInferior: tam,
                       }) ?? 1;
+                    const netoExtra = Number.parseInt(extrasBulto[tam] ?? "", 10) || 0;
+                    const publicadoExtra =
+                      netoExtra > 0 ? calcPrecioConComision(netoExtra) : 0;
+                    const avisoExtra =
+                      publicadoExtra > 0
+                        ? avisoPrecioBajo(publicadoExtra) ??
+                          errorSiPrecioBultoFueraDeRango({
+                            tamano: tam,
+                            km: minimoCarretera.km ?? 0,
+                            precioVisible: publicadoExtra,
+                            tipoVehiculo,
+                          })
+                        : null;
                     return (
                       <div key={tam} className="space-y-1">
                         <label className="flex items-center gap-2 text-sm text-zinc-800">
@@ -1201,20 +1230,28 @@ export function NuevaRutaForm({
                           {tam}
                         </label>
                         {activo ? (
-                          <Input
-                            label={`Neto por ${tam}`}
-                            type="number"
-                            inputMode="numeric"
-                            min="1"
-                            step="1"
-                            value={extrasBulto[tam] ?? ""}
-                            onChange={(e) =>
-                              setExtrasBulto((prev) => ({
-                                ...prev,
-                                [tam]: textoPrecioEntero(e.target.value),
-                              }))
-                            }
-                          />
+                          <>
+                            <Input
+                              label="Precio (precio recomendado)"
+                              type="number"
+                              inputMode="numeric"
+                              min="1"
+                              step="1"
+                              value={extrasBulto[tam] ?? ""}
+                              error={avisoExtra ?? undefined}
+                              onChange={(e) =>
+                                setExtrasBulto((prev) => ({
+                                  ...prev,
+                                  [tam]: textoPrecioEntero(e.target.value),
+                                }))
+                              }
+                            />
+                            {publicadoExtra > 0 ? (
+                              <p className="text-xs text-zinc-600">
+                                (Quien reserve verá {formatEur(publicadoExtra)})
+                              </p>
+                            ) : null}
+                          </>
                         ) : null}
                       </div>
                     );
