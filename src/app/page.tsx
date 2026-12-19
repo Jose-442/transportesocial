@@ -1,12 +1,5 @@
-import { Libre_Baskerville } from "next/font/google";
 import { ButtonLink } from "@/components/ui/Button";
 import { BRAND } from "@/lib/brand";
-
-const camaraFont = Libre_Baskerville({
-  weight: "400",
-  style: "italic",
-  subsets: ["latin"],
-});
 
 /** Carretera en S: bordes y discontinua recortados dentro del asfalto. */
 function IconoCarretera({ id }: { id: string }) {
@@ -503,19 +496,6 @@ export default async function HomePage() {
               color: #fff !important;
               border-color: transparent !important;
             }
-            .portada-camara {
-              text-align: center;
-              padding: 28px 24px 40px;
-              background: #ecfdf5;
-            }
-            .portada-camara p { margin: 0 0 14px; }
-            .portada-camara img {
-              display: block;
-              margin: 0 auto;
-              width: 100%;
-              max-width: 10rem;
-              height: auto;
-            }
           `,
         }}
       />
@@ -671,19 +651,6 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <section className="portada-camara">
-          <p
-            className={`${camaraFont.className} text-lg italic leading-snug text-orange-500 sm:text-xl`}
-          >
-            Iniciativa de movilidad con el respaldo institucional de la Cámara
-            de Comercio de Burgos.
-          </p>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand/logo-camara-burgos.jpg"
-            alt="Cámara de Comercio de Burgos"
-          />
-        </section>
       </div>
     </>
   );
