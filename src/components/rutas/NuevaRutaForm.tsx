@@ -21,7 +21,7 @@ import { MAX_ASIENTOS_POR_VIAJE } from "@/lib/constants";
 import { ESPACIO_SELECT_OPTIONS } from "@/lib/espacio-opciones";
 import { calcPrecioConComision, formatEur } from "@/lib/pricing";
 import {
-  mensajePrecioPorDebajo,
+  mensajePrecioMinimo,
   precioEntero,
   precioVisiblePorDebajo,
   textoPrecioEntero,
@@ -506,12 +506,13 @@ export function NuevaRutaForm({
   function avisoPrecioBajo(publicadoPrecio: number): string | null {
     if (
       minimoVisible == null ||
+      minimoCarretera.km == null ||
       publicadoPrecio <= 0 ||
       !precioVisiblePorDebajo(publicadoPrecio, minimoVisible)
     ) {
       return null;
     }
-    return mensajePrecioPorDebajo(minimoVisible);
+    return mensajePrecioMinimo(minimoVisible, minimoCarretera.km);
   }
 
   function applyTipoOferta(
@@ -732,7 +733,9 @@ export function NuevaRutaForm({
     }
 
     const validationErrors = validateForm();
-    const bajoBulto = llevaBulto ? avisoPrecioBultoRango(publicado) : null;
+    const bajoBulto = llevaBulto
+      ? avisoPrecioBajo(publicado) ?? avisoPrecioBultoRango(publicado)
+      : null;
     const bajoPlaza = llevaPasajeros ? avisoPrecioBajo(publicadoPlaza) : null;
     if (bajoBulto) validationErrors.precio_neto = bajoBulto;
     if (bajoPlaza) validationErrors.precio_neto_plaza = bajoPlaza;
@@ -898,8 +901,6 @@ export function NuevaRutaForm({
       <p className="text-sm text-zinc-600">
         Calculando los kilómetros por carretera…
       </p>
-    ) : minimoCarretera.texto ? (
-      <p className="text-sm text-zinc-700">{minimoCarretera.texto}</p>
     ) : minimoCarretera.error ? (
       <p className="text-sm text-red-700">{minimoCarretera.error}</p>
     ) : null;
@@ -1160,6 +1161,7 @@ export function NuevaRutaForm({
             value={form.precio_neto}
             error={
               fieldErrors.precio_neto ??
+              avisoPrecioBajo(publicado) ??
               avisoPrecioBultoRango(publicado) ??
               undefined
             }
@@ -1167,7 +1169,9 @@ export function NuevaRutaForm({
               updateField("precio_neto", textoPrecioEntero(e.target.value))
             }
           />
-          {publicado > 0 && !avisoPrecioBultoRango(publicado) && (
+          {publicado > 0 &&
+            !avisoPrecioBajo(publicado) &&
+            !avisoPrecioBultoRango(publicado) && (
             <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
               Tú recibes <strong>{formatEur(neto)}</strong>. Quien reserve ve{" "}
               <strong>{formatEur(publicado)}</strong> (gastos de gestión

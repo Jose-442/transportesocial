@@ -15,7 +15,7 @@ import { combineDateAndTime } from "@/lib/datetime-form";
 import { ESPACIO_SELECT_OPTIONS } from "@/lib/espacio-opciones";
 import { calcPrecioConComision, formatEur } from "@/lib/pricing";
 import {
-  mensajePrecioPorDebajo,
+  mensajePrecioMinimo,
   precioVisiblePorDebajo,
   textoPrecioEntero,
 } from "@/lib/precio-minimo";
@@ -138,12 +138,13 @@ export function EditarViajePublicado({
   function avisoPrecioBajo(publicadoPrecio: number): string | null {
     if (
       minimoVisible == null ||
+      minimoCarretera.km == null ||
       publicadoPrecio <= 0 ||
       !precioVisiblePorDebajo(publicadoPrecio, minimoVisible)
     ) {
       return null;
     }
-    return mensajePrecioPorDebajo(minimoVisible);
+    return mensajePrecioMinimo(minimoVisible, minimoCarretera.km);
   }
 
   useEffect(() => {
@@ -366,8 +367,6 @@ export function EditarViajePublicado({
             <p className="text-sm text-zinc-600">
               Calculando los kilómetros por carretera…
             </p>
-          ) : minimoCarretera.texto ? (
-            <p className="text-sm text-zinc-700">{minimoCarretera.texto}</p>
           ) : minimoCarretera.error ? (
             <p className="text-sm text-red-700">{minimoCarretera.error}</p>
           ) : null}
