@@ -18,7 +18,7 @@ export const TARIFA_BULTO_POR_TAMANO: Record<
   "Pequeño (Maleta)": { minEurKm: 0.04, maxEurKm: 0.12 },
   "Medio (Frigorífico estándar)": { minEurKm: 0.08, maxEurKm: 0.22 },
   "Más grande": { minEurKm: 0.12, maxEurKm: 0.35 },
-  "XXL (Mudanza completa)": { minEurKm: 0.2, maxEurKm: 0.55 },
+  "XXL (Mudanza completa)": { minEurKm: 0.2, maxEurKm: 1.2 },
 };
 
 /** Techo fijo península para XXL (precio visible). */
