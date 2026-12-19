@@ -65,7 +65,9 @@ describe("errorSiPrecioBultoFueraDeRango", () => {
       precioVisible: 1359.36,
       tipoVehiculo: "furgon_grande",
     });
-    expect(err).toMatch(/demasiado alto|economia colaborativa/i);
+    expect(err).toMatch(/demasiado alto/);
+    expect(err).toMatch(/App de economia colaborativa/);
+    expect(err).toMatch(/Precio máx\. estimado/);
   });
 
   it("aviso distinto si el precio es demasiado bajo", () => {

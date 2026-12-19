@@ -140,11 +140,14 @@ export function mensajePrecioBultoDemasiadoBajo(minVisible: number): string {
   return `Precio mínimo: ${formatEur(minVisible)}.`;
 }
 
-export function mensajePrecioBultoDemasiadoAlto(_opts?: {
+export function mensajePrecioBultoDemasiadoAlto(opts: {
   maxVisible: number;
   netoMaximo: number;
 }): string {
-  return "Ese precio es demasiado alto, recuerda que es una app de economia colaborativa, es un extra para que aproveches los espacios";
+  return (
+    `Ese precio es demasiado alto, recuerda que es una App de economia colaborativa, es un extra para que aproveches los espacios ` +
+    `(Precio máx. estimado ${formatEur(opts.maxVisible)}).`
+  );
 }
 
 export function errorSiPrecioBultoFueraDeRango(opts: {
