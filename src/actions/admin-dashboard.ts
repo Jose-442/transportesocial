@@ -73,11 +73,17 @@ export async function loadAdminDashboardStats(): Promise<AdminDashboardLoadResul
       .from("reservas")
       .select("id", { count: "exact", head: true })
       .eq("estado", "pendiente_aprobacion"),
-    admin
-      .from("rutas_conductores")
-      .select("id", { count: "exact", head: true })
-      .in("estado", ["activa", "reservada"])
-      .gte("fecha_llegada_prevista", new Date().toISOString()),
+    (async () => {
+      const { cerrarRutasActivasPasadas } = await import(
+        "@/lib/rutas/cerrar-activas-pasadas"
+      );
+      await cerrarRutasActivasPasadas(admin);
+      return admin
+        .from("rutas_conductores")
+        .select("id", { count: "exact", head: true })
+        .in("estado", ["activa", "reservada"])
+        .gte("fecha_llegada_prevista", new Date().toISOString());
+    })(),
     admin
       .from("anuncios_bultos")
       .select("id", { count: "exact", head: true })

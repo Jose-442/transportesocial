@@ -16,8 +16,10 @@ export default async function AdminAnunciosPage({
   const estado =
     typeof params.estado === "string" ? params.estado : "todas";
 
-  const [viajes, bultos] = await Promise.all([
-    tab === "viajes" ? loadAdminViajes(estado) : Promise.resolve([]),
+  const [viajesResult, bultos] = await Promise.all([
+    tab === "viajes"
+      ? loadAdminViajes(estado)
+      : Promise.resolve({ viajes: [], activosVigentes: 0 }),
     tab === "bultos"
       ? loadAdminPropuestasBulto(estado)
       : Promise.resolve([]),
@@ -31,12 +33,19 @@ export default async function AdminAnunciosPage({
           Viajes publicados por conductores. Un anuncio de quien necesita
           plaza, bulto o mascota ya no se crea.
         </p>
+        {tab === "viajes" ? (
+          <p className="mt-2 text-sm font-semibold text-emerald-800">
+            Viajes activos (fecha aún por llegar):{" "}
+            {viajesResult.activosVigentes}
+          </p>
+        ) : null}
       </div>
       <AdminAnunciosPanel
         tab={tab}
         estado={estado}
-        viajes={viajes}
+        viajes={viajesResult.viajes}
         bultos={bultos}
+        activosVigentes={viajesResult.activosVigentes}
       />
     </div>
   );

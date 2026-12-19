@@ -8,6 +8,10 @@ import {
 } from "@/lib/admin/publicacion-en-curso";
 import type { AnuncioBulto, RutaConductor } from "@/types/database";
 import { supabaseErrorMessage } from "@/lib/supabase/errors";
+import {
+  cerrarRutasActivasPasadas,
+  contarViajesActivosVigentes,
+} from "@/lib/rutas/cerrar-activas-pasadas";
 
 export type ViajeAdminItem = {
   id: string;
@@ -50,10 +54,12 @@ async function nombresPorIds(
 
 export async function loadAdminViajes(
   estado?: string
-): Promise<ViajeAdminItem[]> {
+): Promise<{ viajes: ViajeAdminItem[]; activosVigentes: number }> {
   await requireAdminUser();
   const admin = getAdminDb();
-  if (!admin) return [];
+  if (!admin) return { viajes: [], activosVigentes: 0 };
+
+  await cerrarRutasActivasPasadas(admin);
 
   let query = admin
     .from("rutas_conductores")
@@ -63,8 +69,8 @@ export async function loadAdminViajes(
     .order("created_at", { ascending: false })
     .limit(80);
 
-  // en_curso = lo mismo que el resumen «Viajes propuestos activos»
-  if (estado === "en_curso") {
+  // en_curso / activa = lo mismo que el resumen «Viajes propuestos activos»
+  if (estado === "en_curso" || estado === "activa") {
     query = query
       .in("estado", ["activa", "reservada"])
       .gte("fecha_llegada_prevista", new Date().toISOString());
@@ -72,24 +78,30 @@ export async function loadAdminViajes(
     query = query.eq("estado", estado);
   }
 
-  const { data } = await query;
+  const [{ data }, activosVigentes] = await Promise.all([
+    query,
+    contarViajesActivosVigentes(admin),
+  ]);
   const rows = (data ?? []) as RutaConductor[];
   const nombres = await nombresPorIds(
     admin,
     [...new Set(rows.map((r) => r.user_id))]
   );
 
-  return rows.map((r) => ({
-    id: r.id,
-    origen: r.origen,
-    destino: r.destino,
-    estado: r.estado,
-    fecha_salida: r.fecha_salida,
-    user_id: r.user_id,
-    autor_nombre: nombres.get(r.user_id) ?? "—",
-    precio_publicado: Number(r.precio_publicado),
-    created_at: r.created_at,
-  }));
+  return {
+    activosVigentes,
+    viajes: rows.map((r) => ({
+      id: r.id,
+      origen: r.origen,
+      destino: r.destino,
+      estado: r.estado,
+      fecha_salida: r.fecha_salida,
+      user_id: r.user_id,
+      autor_nombre: nombres.get(r.user_id) ?? "—",
+      precio_publicado: Number(r.precio_publicado),
+      created_at: r.created_at,
+    })),
+  };
 }
 
 export async function loadAdminPropuestasBulto(

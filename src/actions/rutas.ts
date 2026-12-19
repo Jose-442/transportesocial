@@ -10,7 +10,8 @@ import { columnasCoordenadas } from "@/lib/cae-reserva";
 import { MAX_ASIENTOS_POR_VIAJE } from "@/lib/constants";
 import { calcPrecioConComision } from "@/lib/pricing";
 import { MENSAJE_PRECIO_ENTERO, precioEntero } from "@/lib/precio-minimo";
-import { errorSiPrecioBajoMinimo } from "@/lib/km-carretera";
+import { errorSiPrecioBajoMinimo, kmPorCarretera } from "@/lib/km-carretera";
+import { errorSiPrecioBultoFueraDeRango } from "@/lib/precio-bulto-limites";
 import { getOrCreateProfile } from "@/lib/profile";
 import {
   identidadListaParaPagar,
@@ -97,6 +98,7 @@ export async function crearRuta(formData: FormData) {
   const conPasajeros = tipoOfertaLlevaPasajeros(tipoOferta);
 
   let espacioDisponible = ESPACIO_SIN_BULTO;
+  let espacioTamanoBulto = "";
   let precioNeto = 0;
   let precioPublicado = 0;
   if (conBulto) {
@@ -107,12 +109,12 @@ export async function crearRuta(formData: FormData) {
     precioNeto = precioBulto;
     precioPublicado = calcPrecioConComision(precioNeto);
 
-    const espacioTamano = String(formData.get("espacio_tamano")).trim();
-    if (!ESPACIO_OPCIONES.includes(espacioTamano as (typeof ESPACIO_OPCIONES)[number])) {
+    espacioTamanoBulto = String(formData.get("espacio_tamano")).trim();
+    if (!ESPACIO_OPCIONES.includes(espacioTamanoBulto as (typeof ESPACIO_OPCIONES)[number])) {
       return { error: "Selecciona el espacio del que dispones." };
     }
     espacioDisponible = combinarEspacio(
-      espacioTamano,
+      espacioTamanoBulto,
       String(formData.get("espacio_detalle") ?? "")
     );
   }
@@ -247,16 +249,27 @@ export async function crearRuta(formData: FormData) {
     return { id: yaPublicado[0].id };
   }
 
-  const preciosVisibles = [
-    ...(conBulto ? [precioPublicado] : []),
-    ...(conPasajeros ? [precioPublicadoPlaza] : []),
-  ];
-  const minimo = await errorSiPrecioBajoMinimo({
-    origen,
-    destino,
-    preciosVisibles,
-  });
-  if (minimo) return { error: minimo };
+  const preciosVisiblesPlazas = conPasajeros ? [precioPublicadoPlaza] : [];
+  if (preciosVisiblesPlazas.length > 0) {
+    const minimoPlaza = await errorSiPrecioBajoMinimo({
+      origen,
+      destino,
+      preciosVisibles: preciosVisiblesPlazas,
+    });
+    if (minimoPlaza) return { error: minimoPlaza };
+  }
+
+  if (conBulto) {
+    const rutaKm = await kmPorCarretera(origen, destino);
+    if (!rutaKm.ok) return { error: rutaKm.error };
+    const fuera = errorSiPrecioBultoFueraDeRango({
+      tamano: espacioTamanoBulto,
+      km: rutaKm.km,
+      precioVisible: precioPublicado,
+      tipoVehiculo: profile.vehiculo_tipo,
+    });
+    if (fuera) return { error: fuera };
+  }
 
   const { data, error } = await supabase
     .from("rutas_conductores")
@@ -450,6 +463,7 @@ export async function actualizarRutaPublicada(
   const conPasajeros = tipoOfertaLlevaPasajeros(tipoOferta);
 
   let espacioDisponible = ESPACIO_SIN_BULTO;
+  let espacioTamanoBulto = "";
   let precioNeto = 0;
   let precioPublicado = 0;
   if (conBulto) {
@@ -460,14 +474,16 @@ export async function actualizarRutaPublicada(
     precioNeto = precioBulto;
     precioPublicado = calcPrecioConComision(precioNeto);
 
-    const espacioTamano = String(formData.get("espacio_tamano")).trim();
+    espacioTamanoBulto = String(formData.get("espacio_tamano")).trim();
     if (
-      !ESPACIO_OPCIONES.includes(espacioTamano as (typeof ESPACIO_OPCIONES)[number])
+      !ESPACIO_OPCIONES.includes(
+        espacioTamanoBulto as (typeof ESPACIO_OPCIONES)[number]
+      )
     ) {
       return { error: "Selecciona el espacio del que dispones." };
     }
     espacioDisponible = combinarEspacio(
-      espacioTamano,
+      espacioTamanoBulto,
       String(formData.get("espacio_detalle") ?? "")
     );
   }
@@ -517,16 +533,30 @@ export async function actualizarRutaPublicada(
 
   const origen = etiquetaMunicipio(origenResuelto.municipio!);
   const destino = etiquetaMunicipio(destinoResuelto.municipio!);
-  const preciosVisibles = [
-    ...(conBulto ? [precioPublicado] : []),
-    ...(conPasajeros ? [precioPublicadoPlaza] : []),
-  ];
-  const minimo = await errorSiPrecioBajoMinimo({
-    origen,
-    destino,
-    preciosVisibles,
-  });
-  if (minimo) return { error: minimo };
+  if (conPasajeros) {
+    const minimoPlaza = await errorSiPrecioBajoMinimo({
+      origen,
+      destino,
+      preciosVisibles: [precioPublicadoPlaza],
+    });
+    if (minimoPlaza) return { error: minimoPlaza };
+  }
+  if (conBulto) {
+    const { data: perfilEdit } = await supabase
+      .from("profiles")
+      .select("vehiculo_tipo")
+      .eq("id", user.id)
+      .maybeSingle();
+    const rutaKm = await kmPorCarretera(origen, destino);
+    if (!rutaKm.ok) return { error: rutaKm.error };
+    const fuera = errorSiPrecioBultoFueraDeRango({
+      tamano: espacioTamanoBulto,
+      km: rutaKm.km,
+      precioVisible: precioPublicado,
+      tipoVehiculo: perfilEdit?.vehiculo_tipo,
+    });
+    if (fuera) return { error: fuera };
+  }
 
   const fechaSalida = String(formData.get("fecha_salida") ?? "").trim();
   const llegada = String(formData.get("fecha_llegada_prevista") ?? "").trim();

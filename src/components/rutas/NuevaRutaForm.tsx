@@ -55,6 +55,12 @@ import {
   juntarAvisosParadas,
 } from "@/lib/rutas/tiempos-paradas";
 import { ConectarBancoAlPublicar } from "@/components/stripe/ConectarBancoAlPublicar";
+import {
+  errorSiPrecioBultoFueraDeRango,
+  netoMaximoDesdePublicado,
+  rangoPrecioVisibleBulto,
+  tamanosPermitidosParaVehiculo,
+} from "@/lib/precio-bulto-limites";
 
 type RutaFieldKey =
   | "origen"
@@ -101,6 +107,7 @@ export function NuevaRutaForm({
   desdeVehiculo = false,
   bancoListo = false,
   bancoAccountId = null,
+  tipoVehiculo = null,
   repetirInicial = null,
 }: {
   mostrarAvisoIdentidad?: boolean;
@@ -109,6 +116,7 @@ export function NuevaRutaForm({
   desdeVehiculo?: boolean;
   bancoListo?: boolean;
   bancoAccountId?: string | null;
+  tipoVehiculo?: string | null;
   /** Viaje anterior copiado entero salvo la fecha. */
   repetirInicial?: NuevaRutaDraft | null;
 }) {
@@ -441,6 +449,56 @@ export function NuevaRutaForm({
     suavesSinConfirmar.length,
   ]);
 
+  const tamanosOk = tamanosPermitidosParaVehiculo(tipoVehiculo);
+  const opcionesEspacio = ESPACIO_SELECT_OPTIONS.filter((o) =>
+    tamanosOk.includes(o.value)
+  );
+
+  useEffect(() => {
+    if (
+      form.espacio_tamano &&
+      !tamanosOk.includes(
+        form.espacio_tamano as (typeof tamanosOk)[number]
+      )
+    ) {
+      updateField("espacio_tamano", "");
+    }
+    // Solo al cambiar el vehículo / tamaños permitidos.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tipoVehiculo]);
+
+  const rangoBulto =
+    llevaBulto &&
+    form.espacio_tamano &&
+    minimoCarretera.km != null &&
+    minimoCarretera.km > 0
+      ? rangoPrecioVisibleBulto({
+          tamano: form.espacio_tamano,
+          km: minimoCarretera.km,
+          tipoVehiculo,
+        })
+      : null;
+  const netoMaxBulto = rangoBulto
+    ? netoMaximoDesdePublicado(rangoBulto.maxVisible)
+    : null;
+
+  function avisoPrecioBultoRango(publicadoPrecio: number): string | null {
+    if (
+      !form.espacio_tamano ||
+      minimoCarretera.km == null ||
+      minimoCarretera.km <= 0 ||
+      publicadoPrecio <= 0
+    ) {
+      return null;
+    }
+    return errorSiPrecioBultoFueraDeRango({
+      tamano: form.espacio_tamano,
+      km: minimoCarretera.km,
+      precioVisible: publicadoPrecio,
+      tipoVehiculo,
+    });
+  }
+
   function avisoPrecioBajo(publicadoPrecio: number): string | null {
     if (
       minimoVisible == null ||
@@ -670,7 +728,7 @@ export function NuevaRutaForm({
     }
 
     const validationErrors = validateForm();
-    const bajoBulto = llevaBulto ? avisoPrecioBajo(publicado) : null;
+    const bajoBulto = llevaBulto ? avisoPrecioBultoRango(publicado) : null;
     const bajoPlaza = llevaPasajeros ? avisoPrecioBajo(publicadoPlaza) : null;
     if (bajoBulto) validationErrors.precio_neto = bajoBulto;
     if (bajoPlaza) validationErrors.precio_neto_plaza = bajoPlaza;
@@ -1057,32 +1115,53 @@ export function NuevaRutaForm({
           <Select
             name="espacio_tamano"
             label="Detalla el espacio del que dispones:"
-            options={ESPACIO_SELECT_OPTIONS}
+            options={opcionesEspacio}
             placeholder="Elige una opción"
             required
             value={form.espacio_tamano}
             error={fieldErrors.espacio_tamano}
             onChange={(e) => updateField("espacio_tamano", e.target.value)}
           />
+          {tipoVehiculo ? (
+            <p className="text-xs text-zinc-600">
+              Según tu vehículo solo puedes ofrecer estos tamaños. Es un viaje
+              que ya haces: el porte es un ingreso extra, no una mudanza a
+              precio de empresa.
+            </p>
+          ) : null}
           {avisoMinimoKm}
+          {rangoBulto && netoMaxBulto != null ? (
+            <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+              Precio que verá el cliente: entre{" "}
+              <strong>{formatEur(rangoBulto.minVisible)}</strong> y{" "}
+              <strong>{formatEur(rangoBulto.maxVisible)}</strong>. Hasta{" "}
+              <strong>{formatEur(netoMaxBulto)}</strong> netos (así el cliente
+              vería como máximo {formatEur(rangoBulto.maxVisible)}).
+            </p>
+          ) : null}
           <Input
             name="precio_neto"
-            label="PRECIO POR EL PORTE DEL BULTO"
+            label="PRECIO POR EL PORTE DEL BULTO (lo que tú cobras)"
             type="number"
             inputMode="numeric"
             min="1"
             step="1"
             required
             value={form.precio_neto}
-            error={fieldErrors.precio_neto ?? avisoPrecioBajo(publicado) ?? undefined}
+            error={
+              fieldErrors.precio_neto ??
+              avisoPrecioBultoRango(publicado) ??
+              undefined
+            }
             onChange={(e) =>
               updateField("precio_neto", textoPrecioEntero(e.target.value))
             }
           />
-          {publicado > 0 && !avisoPrecioBajo(publicado) && (
+          {publicado > 0 && !avisoPrecioBultoRango(publicado) && (
             <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-              Precio visible para quien reserve el bulto:{" "}
-              <strong>{formatEur(publicado)}</strong>
+              Tú recibes <strong>{formatEur(neto)}</strong>. Quien reserve ve{" "}
+              <strong>{formatEur(publicado)}</strong> (gastos de gestión
+              incluidos).
             </p>
           )}
         </>

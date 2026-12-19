@@ -42,6 +42,7 @@ export default async function NuevaRutaPage({
   let identidadInicial = { phone: "", documento_identidad: "" };
   let bancoListo = false;
   let bancoAccountId: string | null = null;
+  let tipoVehiculo: string | null = null;
   let repetirInicial: NuevaRutaDraft | null = null;
   if (user) {
     if (repetirParam) {
@@ -72,18 +73,20 @@ export default async function NuevaRutaPage({
       };
       bancoListo = Boolean(profile.stripe_connect_payouts_enabled);
       bancoAccountId = profile.stripe_connect_account_id ?? null;
+      tipoVehiculo = profile.vehiculo_tipo ?? null;
     }
   }
 
   return (
     <Suspense fallback={<p className="text-sm text-zinc-500">Cargando…</p>}>
-      <NuevaRutaForm
+    <NuevaRutaForm
         mostrarAvisoIdentidad={mostrarAvisoIdentidad}
         identidadInicial={identidadInicial}
         mostrarAvisoVehiculo={mostrarAvisoVehiculo}
         desdeVehiculo={desdeVehiculo}
         bancoListo={bancoListo}
         bancoAccountId={bancoAccountId}
+        tipoVehiculo={tipoVehiculo}
         repetirInicial={repetirInicial}
       />
     </Suspense>

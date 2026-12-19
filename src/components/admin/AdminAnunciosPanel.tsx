@@ -40,11 +40,13 @@ export function AdminAnunciosPanel({
   estado,
   viajes,
   bultos,
+  activosVigentes = 0,
 }: {
   tab: Tab;
   estado: string;
   viajes: ViajeAdminItem[];
   bultos: PropuestaBultoAdminItem[];
+  activosVigentes?: number;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -149,7 +151,9 @@ export function AdminAnunciosPanel({
                 : "bg-zinc-100 text-zinc-700",
             ].join(" ")}
           >
-            {e.label}
+            {e.id === "en_curso"
+              ? `${e.label} (${activosVigentes})`
+              : e.label}
           </button>
         ))}
       </div>

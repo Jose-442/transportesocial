@@ -286,6 +286,15 @@ export async function procesarCronsReservas(admin: AdminClient) {
     console.error("[cron] pendientes_pago", err);
   }
 
+  try {
+    const { cerrarRutasActivasPasadas } = await import(
+      "@/lib/rutas/cerrar-activas-pasadas"
+    );
+    await cerrarRutasActivasPasadas(admin);
+  } catch (err) {
+    console.error("[cron] cerrar activas pasadas", err);
+  }
+
   // Reembolso pillado: reserva(s) cancelada(s) pero el cobro sigue «retenido».
   // Solo si TODAS las reservas de ese PaymentIntent están canceladas; si no, no tocar.
   try {
