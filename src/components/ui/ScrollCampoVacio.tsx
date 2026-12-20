@@ -51,6 +51,8 @@ export function ScrollCampoVacio() {
     function alRellenar(campo: HTMLElement, ponerCursor = false) {
       if (escribiendo(campo) && !emailListoParaSaltar(campo)) return;
       if (ponerCursor && noSaltarDesdeTexto(campo)) return;
+      // «Solo para bulto» etc.: no saltar ni abrir el tamaño encima.
+      if (campo.hasAttribute("data-no-saltar-al-rellenar")) return;
       // Tras volver del banco: no saltar al pulsar Mascotas (subía a Salida).
       try {
         if (sessionStorage.getItem("transporte-social-quedar-banco") === "1") {
