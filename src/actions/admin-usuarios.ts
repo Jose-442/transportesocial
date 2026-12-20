@@ -13,16 +13,22 @@ export type UsuarioAdminItem = {
   created_at: string;
 };
 
-export async function loadAdminUsuarios(): Promise<UsuarioAdminItem[]> {
+export async function loadAdminUsuarios(): Promise<{
+  usuarios: UsuarioAdminItem[];
+  totalRegistrados: number;
+}> {
   await requireAdminUser();
   const admin = getAdminDb();
-  if (!admin) return [];
+  if (!admin) return { usuarios: [], totalRegistrados: 0 };
 
-  const { data: perfiles } = await admin
-    .from("profiles")
-    .select("id, display_name, subscription_active, created_at")
-    .order("created_at", { ascending: false })
-    .limit(100);
+  const [{ data: perfiles }, { count }] = await Promise.all([
+    admin
+      .from("profiles")
+      .select("id, display_name, subscription_active, created_at")
+      .order("created_at", { ascending: false })
+      .limit(100),
+    admin.from("profiles").select("id", { count: "exact", head: true }),
+  ]);
 
   const emails = new Map<string, string>();
   const { data: authData } = await admin.auth.admin.listUsers({
@@ -33,13 +39,16 @@ export async function loadAdminUsuarios(): Promise<UsuarioAdminItem[]> {
     if (u.email) emails.set(u.id, u.email);
   }
 
-  return (perfiles ?? []).map((p) => ({
-    id: p.id,
-    display_name: p.display_name || "Sin nombre",
-    email: emails.get(p.id) ?? null,
-    subscription_active: Boolean(p.subscription_active),
-    created_at: p.created_at,
-  }));
+  return {
+    totalRegistrados: count ?? 0,
+    usuarios: (perfiles ?? []).map((p) => ({
+      id: p.id,
+      display_name: p.display_name || "Sin nombre",
+      email: emails.get(p.id) ?? null,
+      subscription_active: Boolean(p.subscription_active),
+      created_at: p.created_at,
+    })),
+  };
 }
 
 export async function adminEliminarUsuario(
