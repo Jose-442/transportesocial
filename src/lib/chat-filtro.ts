@@ -17,6 +17,10 @@ const KEYWORD_REGEX =
 const PAGO_FUERA_REGEX =
   /\b(?:bizum|biz[uú]m|paypal|pay\s*pal|revolut|western\s*union|en\s+efectivo|en\s+mano|fuera\s+de\s+la\s+(?:app|web|plataforma)|por\s+tu\s+cuenta)\b/gi;
 
+/** Quedarse / negociar / hablar fuera de la web (sin WhatsApp ni teléfono). */
+const NEGOCIO_FUERA_REGEX =
+  /\b(?:negoci(?:amos|ar|emos|éis|e)|nagociamos|habl(?:amos|ar|emos|éis)|qued(?:amos|ar|emos)|lo\s+(?:hacemos|hago|haces|hagamos)|pag(?:o|amos|ar|uemos))\s+fuera\b|\bpor\s+fuera\b|\bfuera\s+de\s+(?:aqu[ií]|esto)\b/gi;
+
 const UNIDADES: Record<string, string> = {
   cero: "0",
   uno: "1",
@@ -237,6 +241,7 @@ export function filtrarContactoEnMensaje(texto: string): string {
   out = enmascarar(MENCION_REGEX, out);
   out = enmascarar(KEYWORD_REGEX, out);
   out = enmascarar(PAGO_FUERA_REGEX, out);
+  out = enmascarar(NEGOCIO_FUERA_REGEX, out);
   out = ocultarNumerosEnLetras(out);
   return out;
 }

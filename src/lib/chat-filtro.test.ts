@@ -36,6 +36,21 @@ describe("filtrarContactoEnMensaje", () => {
     );
   });
 
+  it("oculta negociar o hablar fuera de la web", () => {
+    expect(filtrarContactoEnMensaje("negociamos fuera?")).toContain(
+      MASCARA_CONTACTO
+    );
+    expect(filtrarContactoEnMensaje("hablamos fuera")).toContain(
+      MASCARA_CONTACTO
+    );
+    expect(filtrarContactoEnMensaje("lo hacemos por fuera")).toContain(
+      MASCARA_CONTACTO
+    );
+    expect(filtrarContactoEnMensaje("Quedamos en Lerma a las 11")).not.toContain(
+      MASCARA_CONTACTO
+    );
+  });
+
   it("oculta teléfonos escritos en letras, también pegados (ventytres, cuarentaysiete)", () => {
     expect(
       filtrarContactoEnMensaje("seis uno dos tres cuatro cinco seis siete ocho")
