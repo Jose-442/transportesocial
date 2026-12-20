@@ -1163,7 +1163,8 @@ export function NuevaRutaForm({
       {llevaBulto && (
         <>
           <Select
-            nativo
+            soloEleccion
+            noScrollAlAbrir
             name="espacio_tamano"
             label="Detalla el espacio del que dispones:"
             options={opcionesEspacio}

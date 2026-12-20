@@ -76,30 +76,38 @@ function primerControlVisible(campo: HTMLElement): HTMLElement | null {
   return null;
 }
 
-/** Tras el scroll, abre el select en su sitio (si no, la lista tapa «Solo para bulto»). */
-function enfocarSelectTrasScroll(select: HTMLSelectElement) {
+/** Tras el scroll, abre la lista en su sitio (sin scrollIntoView: en móvil movía la casilla). */
+function abrirDesplegableTrasScroll(control: HTMLElement) {
   window.setTimeout(() => {
-    if (!select.isConnected) return;
-    select.scrollIntoView({ block: "center", behavior: "instant" });
-    window.requestAnimationFrame(() => {
-      if (!select.isConnected) return;
-      select.focus({ preventScroll: true });
-      if (typeof select.showPicker === "function") {
+    if (!control.isConnected) return;
+    control.focus({ preventScroll: true });
+    if (control instanceof HTMLSelectElement) {
+      if (typeof control.showPicker === "function") {
         try {
-          select.showPicker();
+          control.showPicker();
         } catch {
           // Sin gesto de usuario el navegador puede rechazarlo.
         }
       }
-    });
+      return;
+    }
+    if (
+      control.getAttribute("aria-haspopup") === "listbox" &&
+      control.getAttribute("aria-expanded") !== "true"
+    ) {
+      control.click();
+    }
   }, 480);
 }
 
 function enfocarControl(campo: HTMLElement) {
   const control = primerControlVisible(campo);
   if (!control) return;
-  if (control instanceof HTMLSelectElement) {
-    enfocarSelectTrasScroll(control);
+  if (
+    control instanceof HTMLSelectElement ||
+    control.getAttribute("role") === "combobox"
+  ) {
+    abrirDesplegableTrasScroll(control);
     return;
   }
   // En Firefox el foco a veces no pega si se pide en el mismo instante.

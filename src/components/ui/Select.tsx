@@ -31,6 +31,10 @@ type Props = SelectHTMLAttributes<HTMLSelectElement> & {
   listaHastaAbajo?: boolean;
   /** Select del navegador: no hay lista propia encima del formulario. */
   nativo?: boolean;
+  /** Solo elegir de la lista: no se puede escribir. */
+  soloEleccion?: boolean;
+  /** No mover el scroll al abrir (móvil: la casilla se iba detrás de la lista). */
+  noScrollAlAbrir?: boolean;
 };
 
 function textoBusqueda(valor: string): string {
@@ -102,7 +106,14 @@ function SelectNativo({
   );
 }
 
-export function Select({ nativo = false, options, label, ...props }: Props) {
+export function Select({
+  nativo = false,
+  soloEleccion = false,
+  noScrollAlAbrir = false,
+  options,
+  label,
+  ...props
+}: Props) {
   // Municipio / Desde / Hasta de ciudad: lista propia (sin azul de Windows),
   // en el flujo de la página y alta hasta el menú de abajo.
   const esCiudadDesplegable =
@@ -125,7 +136,15 @@ export function Select({ nativo = false, options, label, ...props }: Props) {
   if (nativo) {
     return <SelectNativo {...props} label={label} options={options} />;
   }
-  return <SelectBuscable {...props} label={label} options={options} />;
+  return (
+    <SelectBuscable
+      {...props}
+      label={label}
+      options={options}
+      soloEleccion={soloEleccion}
+      noScrollAlAbrir={noScrollAlAbrir}
+    />
+  );
 }
 
 function SelectBuscable({
@@ -137,6 +156,8 @@ function SelectBuscable({
   placeholder = "Selecciona…",
   listaDebajo: _listaDebajo = false,
   listaHastaAbajo = false,
+  soloEleccion = false,
+  noScrollAlAbrir = false,
   className = "",
   id,
   ...props
@@ -157,11 +178,12 @@ function SelectBuscable({
   const [activo, setActivo] = useState(0);
   const [maxAlto, setMaxAlto] = useState(listaHastaAbajo ? 480 : 200);
 
-  const filtro = escribiendo ? textoBusqueda(consulta) : "";
+  const filtro = !soloEleccion && escribiendo ? textoBusqueda(consulta) : "";
   const visibles = filtro
     ? options.filter((opt) => textoBusqueda(opt.label).includes(filtro))
     : options;
-  const textoVisible = escribiendo ? consulta : (elegido?.label ?? "");
+  const textoVisible =
+    soloEleccion || !escribiendo ? (elegido?.label ?? "") : consulta;
 
   useEffect(() => {
     if (!abierto) return;
@@ -183,7 +205,7 @@ function SelectBuscable({
 
     const topeDeseado = 64;
     const cajaTop = caja.getBoundingClientRect().top;
-    if (cajaTop > topeDeseado + 24) {
+    if (!noScrollAlAbrir && cajaTop > topeDeseado + 24) {
       window.scrollBy({ top: cajaTop - topeDeseado, behavior: "auto" });
     }
 
@@ -202,7 +224,7 @@ function SelectBuscable({
     medir();
     const t = window.setTimeout(medir, 50);
     return () => window.clearTimeout(t);
-  }, [abierto, visibles.length, listaHastaAbajo]);
+  }, [abierto, visibles.length, listaHastaAbajo, noScrollAlAbrir]);
 
   useEffect(() => {
     setActivo(0);
@@ -277,11 +299,14 @@ function SelectBuscable({
             aria-expanded={abierto}
             aria-autocomplete="list"
             aria-controls={`${selectId}-lista`}
+            aria-haspopup="listbox"
             disabled={props.disabled}
-            placeholder={elegido?.label || placeholder}
+            readOnly={soloEleccion}
+            placeholder={placeholder}
             value={textoVisible}
             className={[
               "w-full min-h-11 rounded-xl border border-zinc-200 bg-white px-3 py-2 pr-10 text-base text-zinc-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200",
+              soloEleccion ? "cursor-pointer" : "",
               vacio && !escribiendo ? "text-zinc-400" : "",
               marcarRojo ? "border-red-400 ring-2 ring-red-100" : "",
               className,
@@ -290,8 +315,12 @@ function SelectBuscable({
               if (props.disabled || options.length === 0) return;
               setAbierto(true);
             }}
-            onChange={(e) => {
+            onClick={() => {
               if (props.disabled || options.length === 0) return;
+              setAbierto(true);
+            }}
+            onChange={(e) => {
+              if (soloEleccion || props.disabled || options.length === 0) return;
               setConsulta(e.target.value);
               setEscribiendo(true);
               setAbierto(true);
