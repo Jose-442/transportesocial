@@ -122,7 +122,7 @@ export async function cargarComisionStripeAlConductor(
     user_id: opts.conductorId,
     tipo: opts.motivo === "expiracion" ? "reserva_expirada" : "reserva_rechazada",
     titulo: "Cargo por comisión del banco",
-    mensaje: `${frase} Se te cargan ${formatEur(cobradoEur)} (comisión bancaria) en tu saldo. Se descontarán en el siguiente viaje que cobres.`,
+    mensaje: `${frase} Se te cargan ${formatEur(cobradoEur)} (comisión que el banco cobró al que pagó). Se descontarán en el siguiente viaje que cobres.`,
     enlace: `/reservas/${opts.reservaId}`,
   });
 
