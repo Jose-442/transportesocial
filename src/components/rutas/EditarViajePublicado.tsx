@@ -19,6 +19,10 @@ import {
   precioVisiblePorDebajo,
   textoPrecioEntero,
 } from "@/lib/precio-minimo";
+import {
+  netoMinimoDesdePublicado,
+  sugerirNetoRecomendado,
+} from "@/lib/precio-bulto-limites";
 import { usePrecioMinimoCarretera } from "@/components/rutas/usePrecioMinimoCarretera";
 import {
   tipoOfertaLlevaBulto,
@@ -426,6 +430,17 @@ export function EditarViajePublicado({
                 min="1"
                 step="1"
                 required
+                placeholder={
+                  form.espacio &&
+                  minimoCarretera.km != null &&
+                  minimoCarretera.km > 0
+                    ? `Precio recomendado ${sugerirNetoRecomendado({
+                        tamano: form.espacio,
+                        km: minimoCarretera.km,
+                        tipoVehiculo: form.tipo,
+                      }) ?? ""} €`
+                    : undefined
+                }
                 value={form.precioNeto}
                 onChange={(e) =>
                   setForm((prev) => ({
@@ -491,6 +506,11 @@ export function EditarViajePublicado({
                     min="1"
                     step="1"
                     required
+                    placeholder={
+                      minimoVisible != null
+                        ? `Precio recomendado ${netoMinimoDesdePublicado(minimoVisible)} €`
+                        : undefined
+                    }
                     value={form.precioNetoPlaza}
                     onChange={(e) =>
                       setForm((prev) => ({

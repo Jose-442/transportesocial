@@ -116,6 +116,32 @@ export function rangoPrecioVisibleBulto(opts: {
   return { minVisible, maxVisible };
 }
 
+/** Neto mínimo entero para que el precio visible llegue al mínimo. */
+export function netoMinimoDesdePublicado(publicadoMin: number): number {
+  if (!Number.isFinite(publicadoMin) || publicadoMin <= 0) return 1;
+  let neto = Math.max(1, Math.ceil(publicadoMin / (1 + COMMISSION_RATE) - 1e-9));
+  while (neto > 1 && calcPrecioConComision(neto - 1) + 1e-9 >= publicadoMin) {
+    neto -= 1;
+  }
+  while (calcPrecioConComision(neto) + 1e-9 < publicadoMin) {
+    neto += 1;
+  }
+  return neto;
+}
+
+/** Neto recomendado (mitad del rango permitido; no el máximo). */
+export function sugerirNetoRecomendado(opts: {
+  tamano: string;
+  km: number;
+  tipoVehiculo?: string | null;
+}): number | null {
+  const rango = rangoPrecioVisibleBulto(opts);
+  if (!rango) return null;
+  const netoMin = netoMinimoDesdePublicado(rango.minVisible);
+  const netoMax = netoMaximoDesdePublicado(rango.maxVisible);
+  return Math.max(netoMin, Math.round((netoMin + netoMax) / 2));
+}
+
 /** Sugerencia de neto para un tamaño inferior a partir del neto del tamaño mayor. */
 export function sugerirNetoTamanoInferior(opts: {
   netoMayor: number;
@@ -134,19 +160,6 @@ export function sugerirNetoTamanoInferior(opts: {
   const maxInf = TARIFA_BULTO_POR_TAMANO[opts.tamanoInferior].maxEurKm;
   const factor = maxInf / maxMayor;
   return Math.max(1, Math.round(opts.netoMayor * factor));
-}
-
-/** Neto mínimo entero para que el precio visible llegue al mínimo. */
-export function netoMinimoDesdePublicado(publicadoMin: number): number {
-  if (!Number.isFinite(publicadoMin) || publicadoMin <= 0) return 1;
-  let neto = Math.max(1, Math.ceil(publicadoMin / (1 + COMMISSION_RATE) - 1e-9));
-  while (neto > 1 && calcPrecioConComision(neto - 1) + 1e-9 >= publicadoMin) {
-    neto -= 1;
-  }
-  while (calcPrecioConComision(neto) + 1e-9 < publicadoMin) {
-    neto += 1;
-  }
-  return neto;
 }
 
 export function mensajePrecioBultoDemasiadoBajo(minVisible: number): string {

@@ -61,6 +61,7 @@ import {
   netoMaximoDesdePublicado,
   netoMinimoDesdePublicado,
   rangoPrecioVisibleBulto,
+  sugerirNetoRecomendado,
   sugerirNetoTamanoInferior,
   tamanosPermitidosParaVehiculo,
 } from "@/lib/precio-bulto-limites";
@@ -1179,6 +1180,18 @@ export function NuevaRutaForm({
             </p>
           ) : null}
           {avisoMinimoKm}
+          {(() => {
+            const recomendadoPorte =
+              form.espacio_tamano &&
+              minimoCarretera.km != null &&
+              minimoCarretera.km > 0
+                ? sugerirNetoRecomendado({
+                    tamano: form.espacio_tamano,
+                    km: minimoCarretera.km,
+                    tipoVehiculo,
+                  })
+                : null;
+            return (
           <Input
             name="precio_neto"
             label="PON PRECIO AL PORTE"
@@ -1187,6 +1200,11 @@ export function NuevaRutaForm({
             min="1"
             step="1"
             required
+            placeholder={
+              recomendadoPorte != null
+                ? `Precio recomendado ${recomendadoPorte} €`
+                : undefined
+            }
             value={form.precio_neto}
             error={
               fieldErrors.precio_neto ??
@@ -1198,6 +1216,8 @@ export function NuevaRutaForm({
               updateField("precio_neto", textoPrecioEntero(e.target.value))
             }
           />
+            );
+          })()}
           {publicado > 0 &&
           !avisoPrecioBajo(publicado) &&
           !avisoPrecioBultoRango(publicado) ? (
@@ -1377,6 +1397,11 @@ export function NuevaRutaForm({
                 min="1"
                 step="1"
                 required
+                placeholder={
+                  minimoVisible != null
+                    ? `Precio recomendado ${netoMinimoDesdePublicado(minimoVisible)} €`
+                    : undefined
+                }
                 value={form.precio_neto_plaza}
                 error={
                   fieldErrors.precio_neto_plaza ??
