@@ -1163,6 +1163,7 @@ export function NuevaRutaForm({
       {llevaBulto && (
         <>
           <Select
+            nativo
             name="espacio_tamano"
             label="Detalla el espacio del que dispones:"
             options={opcionesEspacio}
@@ -1174,9 +1175,9 @@ export function NuevaRutaForm({
           />
           {tipoVehiculo ? (
             <p className="text-xs text-zinc-600">
-              Según tu vehículo solo puedes ofrecer estos tamaños. Es un viaje
-              que ya haces: el porte es un ingreso extra, no una mudanza a
-              precio de empresa.
+              {opcionesEspacio.length <= 1
+                ? "Con el vehículo que tienes registrado solo puedes ofrecer este tamaño. Si tienes uno más grande, cámbialo en Datos del vehículo."
+                : "Según tu vehículo solo puedes ofrecer estos tamaños. Es un viaje que ya haces: el porte es un ingreso extra, no una mudanza a precio de empresa."}
             </p>
           ) : null}
           {avisoMinimoKm}
