@@ -1167,7 +1167,11 @@ export function NuevaRutaForm({
             name="espacio_tamano"
             label="Detalla el espacio del que dispones:"
             options={opcionesEspacio}
-            placeholder="Elige una opción"
+            placeholder={
+              opcionesEspacio.length === 4
+                ? "Escoge 1 de estos 4"
+                : `Escoge 1 de estos ${opcionesEspacio.length}`
+            }
             required
             value={form.espacio_tamano}
             error={fieldErrors.espacio_tamano}

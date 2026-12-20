@@ -412,10 +412,11 @@ export function EditarViajePublicado({
           {llevaBulto && (
             <>
               <Select
+                nativo
                 name="espacio_tamano"
                 label="Detalla el espacio del que dispones:"
                 options={ESPACIO_SELECT_OPTIONS}
-                placeholder="Elige una opción"
+                placeholder="Escoge 1 de estos 4"
                 required
                 value={form.espacio}
                 onChange={(e) =>
