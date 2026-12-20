@@ -82,18 +82,13 @@ function enfocarControl(campo: HTMLElement) {
   // En Firefox el foco a veces no pega si se pide en el mismo instante.
   window.setTimeout(() => {
     if (!control.isConnected) return;
-    control.focus({ preventScroll: true });
-    if (
-      control instanceof HTMLSelectElement &&
-      typeof control.showPicker === "function"
-    ) {
-      try {
-        control.showPicker();
-      } catch {
-        // El navegador solo abre la lista si el gesto del usuario sigue activo.
-      }
+    // Select nativo: solo foco, sin abrir la lista (showPicker tapaba
+    // «Solo para bulto» y no dejaba ver el campo siguiente).
+    if (control instanceof HTMLSelectElement) {
+      control.focus({ preventScroll: true });
       return;
     }
+    control.focus({ preventScroll: true });
     if (
       control.getAttribute("aria-haspopup") === "listbox" &&
       control.getAttribute("aria-expanded") !== "true"
