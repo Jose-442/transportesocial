@@ -848,8 +848,33 @@ export function NuevaRutaForm({
     formData.set("precio_neto_plaza", form.precio_neto_plaza);
     formData.set("precio_neto", form.precio_neto);
     const extrasLista = Object.entries(extrasBulto)
-      .filter(([, n]) => n.trim() !== "")
-      .map(([tamano, n]) => ({ tamano, neto: Number(n) }));
+      .map(([tamano, n]) => {
+        const escrito = n.trim();
+        if (escrito !== "") {
+          return { tamano, neto: Number(escrito) };
+        }
+        const bruto =
+          sugerirNetoTamanoInferior({
+            netoMayor: neto,
+            tamanoMayor: form.espacio_tamano,
+            tamanoInferior: tamano,
+          }) ?? 1;
+        const rango =
+          minimoCarretera.km != null && minimoCarretera.km > 0
+            ? rangoPrecioVisibleBulto({
+                tamano,
+                km: minimoCarretera.km,
+                tipoVehiculo,
+              })
+            : null;
+        const tope = rango
+          ? netoMaximoDesdePublicado(rango.maxVisible)
+          : null;
+        const sugerido =
+          tope != null ? Math.min(bruto, tope) : bruto;
+        return { tamano, neto: sugerido };
+      })
+      .filter((f) => Number.isFinite(f.neto) && f.neto > 0);
     if (extrasLista.length > 0) {
       formData.set("precios_bulto_json", JSON.stringify(extrasLista));
     }
@@ -1215,7 +1240,12 @@ export function NuevaRutaForm({
                       netoMaxTam != null
                         ? Math.min(sugeridoBruto, netoMaxTam)
                         : sugeridoBruto;
-                    const netoExtra = Number.parseInt(extrasBulto[tam] ?? "", 10) || 0;
+                    const textoExtra = String(extrasBulto[tam] ?? "").trim();
+                    const netoExtra =
+                      Number.parseInt(
+                        textoExtra !== "" ? textoExtra : String(sugerido),
+                        10
+                      ) || 0;
                     const publicadoExtra =
                       netoExtra > 0 ? calcPrecioConComision(netoExtra) : 0;
                     const avisoExtra =
@@ -1252,12 +1282,16 @@ export function NuevaRutaForm({
                           <>
                             <Input
                               label="Pon tu precio"
-                              placeholder="Precio recomendado"
+                              placeholder={`Precio recomendado ${sugerido}`}
                               type="number"
                               inputMode="numeric"
                               min="1"
                               step="1"
-                              value={extrasBulto[tam] ?? ""}
+                              value={
+                                String(extrasBulto[tam] ?? "").trim() !== ""
+                                  ? (extrasBulto[tam] ?? "")
+                                  : String(sugerido)
+                              }
                               error={avisoExtra ?? undefined}
                               onChange={(e) =>
                                 setExtrasBulto((prev) => ({
