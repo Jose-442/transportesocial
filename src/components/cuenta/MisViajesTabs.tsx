@@ -28,6 +28,10 @@ export type ReservaViajeItem = {
   esCliente: boolean;
   queIncluye: string;
   fecha: string;
+  /** Día/hora de salida del viaje (si se conoce). */
+  salidaEn?: string | null;
+  /** Cuándo se publicó el anuncio (si se conoce). */
+  publicadoEn?: string | null;
   /** Nombre a mostrar: conductor si reservaste; quien reservó si eres el conductor. */
   nombrePersona?: string | null;
   /** Motivo si está cancelada/anulada (p. ej. pago no completado). */
@@ -109,6 +113,19 @@ function ReservaCard({ item }: { item: ReservaViajeItem }) {
             ) : null}
             {item.titulo}
           </p>
+          {item.publicadoEn ? (
+            <p className="mt-1 text-sm font-semibold text-zinc-900">
+              {lineaFecha("Publicado el", item.publicadoEn, true)}
+            </p>
+          ) : null}
+          {item.salidaEn ? (
+            <p className="text-sm font-semibold text-zinc-900">
+              Salida {formatFechaCortaEs(item.salidaEn)}
+              {formatHoraEs(item.salidaEn)
+                ? ` · ${formatHoraEs(item.salidaEn)}`
+                : ""}
+            </p>
+          ) : null}
           <p className="text-xs text-zinc-500">
             {item.queIncluye} · Reservado el {formatFechaCortaEs(item.fecha)}
             {formatHoraEs(item.fecha) ? ` · ${formatHoraEs(item.fecha)}` : ""}

@@ -390,6 +390,10 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
     const principal =
       grupo.find((item) => item.tipo === "ruta_directa") ?? grupo[0];
     if (!principal) continue;
+    const ruta =
+      principal.ruta_conductor_id
+        ? rutasMap[principal.ruta_conductor_id]
+        : undefined;
     sinPagar.push({
       kind: "reserva",
       id: principal.id,
@@ -399,6 +403,12 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
       esCliente: true,
       queIncluye: fraseQueIncluyeReservas(grupo),
       fecha: principal.created_at,
+      salidaEn:
+        principal.fecha_llegada_prevista ||
+        ruta?.fecha_llegada_prevista ||
+        ruta?.fecha_salida ||
+        null,
+      publicadoEn: ruta?.created_at ?? null,
       nombrePersona: nombresPersona[principal.transportista_id] ?? null,
       motivoCancelacion: principal.motivo_cancelacion ?? null,
     });
@@ -416,6 +426,10 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
     const idNombre = esCliente
       ? principal.transportista_id
       : principal.cliente_id;
+    const ruta =
+      principal.ruta_conductor_id
+        ? rutasMap[principal.ruta_conductor_id]
+        : undefined;
     const item: ReservaViajeItem = {
       kind: "reserva",
       id: principal.id,
@@ -427,6 +441,12 @@ export async function loadMisViajes(supabase: DbClient, userId: string) {
       esCliente,
       queIncluye: fraseQueIncluyeReservas(grupo),
       fecha: principal.created_at,
+      salidaEn:
+        principal.fecha_llegada_prevista ||
+        ruta?.fecha_llegada_prevista ||
+        ruta?.fecha_salida ||
+        null,
+      publicadoEn: ruta?.created_at ?? null,
       nombrePersona: nombresPersona[idNombre] ?? null,
       motivoCancelacion: principal.motivo_cancelacion ?? null,
       notaTramo: nota?.tramo ?? null,
@@ -787,6 +807,10 @@ export async function cargarHistorialPagina(
     const idNombre = esCliente
       ? principal.transportista_id
       : principal.cliente_id;
+    const ruta =
+      principal.ruta_conductor_id
+        ? rutasMap[principal.ruta_conductor_id]
+        : undefined;
     items.push({
       kind: "reserva",
       id: principal.id,
@@ -796,6 +820,12 @@ export async function cargarHistorialPagina(
       esCliente,
       queIncluye: fraseQueIncluyeReservas(grupo),
       fecha: principal.created_at,
+      salidaEn:
+        principal.fecha_llegada_prevista ||
+        ruta?.fecha_llegada_prevista ||
+        ruta?.fecha_salida ||
+        null,
+      publicadoEn: ruta?.created_at ?? null,
       nombrePersona: nombresPersona[idNombre] ?? null,
       motivoCancelacion: principal.motivo_cancelacion ?? null,
     });
