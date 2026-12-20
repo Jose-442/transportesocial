@@ -90,7 +90,7 @@ function SelectNativo({
         {...props}
       >
         {!tieneVacio && (
-          <option value="" disabled>
+          <option value="" disabled hidden>
             {placeholder}
           </option>
         )}
