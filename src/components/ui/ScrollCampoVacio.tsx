@@ -51,8 +51,6 @@ export function ScrollCampoVacio() {
     function alRellenar(campo: HTMLElement, ponerCursor = false) {
       if (escribiendo(campo) && !emailListoParaSaltar(campo)) return;
       if (ponerCursor && noSaltarDesdeTexto(campo)) return;
-      // «Solo para bulto» etc.: no saltar ni abrir el tamaño encima.
-      if (campo.hasAttribute("data-no-saltar-al-rellenar")) return;
       // Tras volver del banco: no saltar al pulsar Mascotas (subía a Salida).
       try {
         if (sessionStorage.getItem("transporte-social-quedar-banco") === "1") {
@@ -118,6 +116,7 @@ export function ScrollCampoVacio() {
       // Tras elegir un botón (p. ej. «Solo para bulto») React monta el precio
       // después; el foco en el mismo instante del observador a veces no pega.
       window.clearTimeout(esperaRelleno);
+      // Esperar a que React monte el tamaño debajo antes de bajar y abrir.
       esperaRelleno = window.setTimeout(() => {
         if (ultimo?.isConnected) {
           alRellenar(ultimo, true);
@@ -135,7 +134,7 @@ export function ScrollCampoVacio() {
         ) {
           alRellenar(campoActivo, true);
         }
-      }, 50);
+      }, 200);
     }
 
     function alInvalid(event: Event) {

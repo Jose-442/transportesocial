@@ -1137,7 +1137,6 @@ export function NuevaRutaForm({
       <div
         className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/80 p-4"
         data-campo=""
-        data-no-saltar-al-rellenar=""
         {...(!form.tipo_oferta ? { "data-campo-vacio": "" } : {})}
         {...(fieldErrors.tipo_oferta ? { "data-campo-error": "" } : {})}
       >

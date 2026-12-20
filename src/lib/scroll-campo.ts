@@ -76,11 +76,32 @@ function primerControlVisible(campo: HTMLElement): HTMLElement | null {
   return null;
 }
 
+/** Tras el scroll, abre el select en su sitio (si no, la lista tapa «Solo para bulto»). */
+function enfocarSelectTrasScroll(select: HTMLSelectElement) {
+  window.setTimeout(() => {
+    if (!select.isConnected) return;
+    select.scrollIntoView({ block: "center", behavior: "instant" });
+    window.requestAnimationFrame(() => {
+      if (!select.isConnected) return;
+      select.focus({ preventScroll: true });
+      if (typeof select.showPicker === "function") {
+        try {
+          select.showPicker();
+        } catch {
+          // Sin gesto de usuario el navegador puede rechazarlo.
+        }
+      }
+    });
+  }, 480);
+}
+
 function enfocarControl(campo: HTMLElement) {
   const control = primerControlVisible(campo);
   if (!control) return;
-  // Nunca enfocar un <select>: en Windows abre la lista y tapa el formulario.
-  if (control instanceof HTMLSelectElement) return;
+  if (control instanceof HTMLSelectElement) {
+    enfocarSelectTrasScroll(control);
+    return;
+  }
   // En Firefox el foco a veces no pega si se pide en el mismo instante.
   window.setTimeout(() => {
     if (!control.isConnected) return;
