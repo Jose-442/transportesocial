@@ -420,7 +420,7 @@ export function EditarViajePublicado({
               />
               <Input
                 name="precio_neto"
-                label="PRECIO POR EL PORTE DEL BULTO"
+                label="PON PRECIO AL PORTE"
                 type="number"
                 inputMode="numeric"
                 min="1"

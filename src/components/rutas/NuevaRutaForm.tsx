@@ -1148,7 +1148,7 @@ export function NuevaRutaForm({
           {avisoMinimoKm}
           <Input
             name="precio_neto"
-            label="PRECIO POR EL PORTE DEL BULTO (lo que tú cobras)"
+            label="PON PRECIO AL PORTE"
             type="number"
             inputMode="numeric"
             min="1"
