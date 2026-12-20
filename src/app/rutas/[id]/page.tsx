@@ -551,7 +551,9 @@ export default async function RutaDetallePage({
         ? reservadoBadge ?? "RESERVADO"
         : ruta.estado === "completada"
           ? "COMPLETADO"
-          : "CANCELADO";
+          : ruta.estado === "caducada"
+            ? "CADUCADO"
+            : "CANCELADO";
   const badgeTone =
     ruta.estado === "activa"
       ? "green"

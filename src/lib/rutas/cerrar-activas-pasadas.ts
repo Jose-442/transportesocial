@@ -1,9 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
- * Viajes publicados (activa) cuya hora de salida ya pasó: pasan a completada.
+ * Viajes publicados (activa) cuya hora de salida ya pasó: pasan a caducada.
  * Así dejan de contar como «activos» en admin y en el resumen.
  * No toca «reservada» (puede haber cobro / viaje en curso).
+ * «completada» solo cuando hubo reserva/viaje de verdad.
  */
 export async function cerrarRutasActivasPasadas(
   admin: SupabaseClient
@@ -11,7 +12,7 @@ export async function cerrarRutasActivasPasadas(
   const ahora = new Date().toISOString();
   const { data, error } = await admin
     .from("rutas_conductores")
-    .update({ estado: "completada" })
+    .update({ estado: "caducada" })
     .eq("estado", "activa")
     .lt("fecha_llegada_prevista", ahora)
     .select("id");

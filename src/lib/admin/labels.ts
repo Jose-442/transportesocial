@@ -11,6 +11,7 @@ export const ESTADO_RUTA_LABELS: Record<RutaConductor["estado"], string> = {
   activa: "Activo",
   reservada: "Reservado",
   completada: "Completado",
+  caducada: "Caducado",
   cancelada: "Cancelado",
 };
 

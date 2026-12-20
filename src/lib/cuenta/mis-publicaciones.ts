@@ -17,7 +17,8 @@ const ORDEN_RUTA: Record<RutaConductor["estado"], number> = {
   activa: 0,
   reservada: 1,
   completada: 2,
-  cancelada: 3,
+  caducada: 3,
+  cancelada: 4,
 };
 
 function ordenarBultos(items: AnuncioBulto[]): AnuncioBulto[] {

@@ -223,7 +223,7 @@ export type RutaConductor = {
     | null;
   /** true = sí (acompañadas / DGT); false = no; null = rutas antiguas. */
   acepta_mascotas: boolean | null;
-  estado: "activa" | "reservada" | "completada" | "cancelada";
+  estado: "activa" | "reservada" | "completada" | "caducada" | "cancelada";
   /** Trayecto dentro de la misma ciudad. */
   en_ciudad?: boolean | null;
   barrio_origen?: string | null;
