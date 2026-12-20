@@ -114,7 +114,10 @@ export async function ejecutarEliminacionUsuario(
 
   await admin
     .from("rutas_conductores")
-    .update({ estado: "cancelada" })
+    .update({
+      estado: "cancelada",
+      motivo_cancelacion: "cuenta_eliminada",
+    })
     .eq("user_id", userId)
     .in("estado", ["activa", "reservada"]);
 

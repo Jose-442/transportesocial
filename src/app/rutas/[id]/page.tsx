@@ -49,6 +49,8 @@ import {
   normalizarMatricula,
 } from "@/lib/vehiculo";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isAdminUser } from "@/lib/admin";
+import { MOTIVO_CANCELACION_RUTA_LABELS } from "@/lib/admin/labels";
 import { chatPermitido } from "@/lib/reservas/labels";
 import { fraseQuedaLibre, fraseReservado } from "@/lib/oferta-ruta-labels";
 import { conductorPuedeRecibirReservas } from "@/lib/stripe/conductor-cobro";
@@ -216,11 +218,26 @@ export default async function RutaDetallePage({
     }
   }
 
-  const { data } = await supabase
+  let { data } = await supabase
     .from("rutas_conductores")
     .select("*")
     .eq("id", id)
     .maybeSingle();
+
+  // Admin: Ver detalle también en cancelados / caducados (RLS no los enseña a otros).
+  let vistoComoAdmin = false;
+  if (!data && user && isAdminUser(user)) {
+    const admin = createAdminClient();
+    if (admin) {
+      const adminRes = await admin
+        .from("rutas_conductores")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
+      data = adminRes.data;
+      vistoComoAdmin = Boolean(adminRes.data);
+    }
+  }
 
   if (!data) {
     if (reservaPendienteId) {
@@ -229,6 +246,30 @@ export default async function RutaDetallePage({
     notFound();
   }
   const ruta = data as RutaConductor;
+
+  let textoMotivoCancelacion: string | null = null;
+  if (ruta.estado === "cancelada") {
+    if (
+      ruta.motivo_cancelacion === "conductor" ||
+      ruta.motivo_cancelacion === "cuenta_eliminada"
+    ) {
+      textoMotivoCancelacion =
+        MOTIVO_CANCELACION_RUTA_LABELS[ruta.motivo_cancelacion];
+    } else if (vistoComoAdmin || (user && isAdminUser(user))) {
+      // Antes de pegar el SQL 100: deducir por si sigue el perfil.
+      const admin = createAdminClient();
+      if (admin) {
+        const { data: perfilDueño } = await admin
+          .from("profiles")
+          .select("id")
+          .eq("id", ruta.user_id)
+          .maybeSingle();
+        textoMotivoCancelacion = perfilDueño
+          ? MOTIVO_CANCELACION_RUTA_LABELS.conductor
+          : MOTIVO_CANCELACION_RUTA_LABELS.cuenta_eliminada;
+      }
+    }
+  }
   const paradasMap = await cargarParadasPorRutas(supabase, [ruta.id]);
   const paradas = paradasMap.get(ruta.id) ?? [];
   const esTramoBusqueda =
@@ -835,6 +876,14 @@ export default async function RutaDetallePage({
         />
       )}
       {ruta.estado === "cancelada" ? <EquisCancelado /> : null}
+      {ruta.estado === "cancelada" && textoMotivoCancelacion ? (
+        <Card className="border-red-200 bg-red-50/80">
+          <p className="text-sm font-semibold text-red-900">
+            Motivo de la cancelación
+          </p>
+          <p className="mt-1 text-sm text-red-950">{textoMotivoCancelacion}</p>
+        </Card>
+      ) : null}
       </div>
 
       {!esPropio && user && reservaPendienteId && (

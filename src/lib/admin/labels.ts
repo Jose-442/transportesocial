@@ -15,6 +15,15 @@ export const ESTADO_RUTA_LABELS: Record<RutaConductor["estado"], string> = {
   cancelada: "Cancelado",
 };
 
+/** Solo los 2 motivos posibles de Cancelado en un anuncio de viaje. */
+export const MOTIVO_CANCELACION_RUTA_LABELS: Record<
+  NonNullable<RutaConductor["motivo_cancelacion"]>,
+  string
+> = {
+  conductor: "El conductor canceló el anuncio (lo quitó él).",
+  cuenta_eliminada: "Se eliminó la cuenta del usuario.",
+};
+
 export const ESTADO_BULTO_LABELS: Record<AnuncioBulto["estado"], string> = {
   activo: "Activo",
   reservado: "Reservado",

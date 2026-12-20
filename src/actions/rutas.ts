@@ -445,7 +445,7 @@ export async function cancelarRutaPublicacion(
 
   const { error } = await supabase
     .from("rutas_conductores")
-    .update({ estado: "cancelada" })
+    .update({ estado: "cancelada", motivo_cancelacion: "conductor" })
     .eq("id", rutaId)
     .eq("user_id", user.id)
     .eq("estado", "activa");
