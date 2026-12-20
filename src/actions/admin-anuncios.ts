@@ -69,15 +69,22 @@ export async function loadAdminViajes(
     .order("created_at", { ascending: false })
     .limit(80);
 
-  // Activos = solo publicados libres (no mezclar con reservados).
+  // Activos / Reservados / Cancelados / Caducados.
+  // Los «completada» ya terminaron: no son anuncio vivo (no salen aquí).
   // en_curso se acepta por enlaces antiguos del panel.
   if (estado === "en_curso" || estado === "activa") {
     query = query.eq("estado", "activa");
   } else if (estado === "reservada") {
-    // «Completada» en BD = ya hubo reserva y acabó → en admin es Reservado.
-    query = query.in("estado", ["reservada", "completada"]);
+    query = query.eq("estado", "reservada");
   } else if (estado && estado !== "todas") {
     query = query.eq("estado", estado);
+  } else {
+    query = query.in("estado", [
+      "activa",
+      "reservada",
+      "cancelada",
+      "caducada",
+    ]);
   }
 
   const [{ data }, activosVigentes] = await Promise.all([
@@ -120,9 +127,12 @@ export async function loadAdminPropuestasBulto(
     .limit(80);
 
   if (estado === "reservado") {
-    query = query.in("estado", ["reservado", "completado"]);
+    query = query.eq("estado", "reservado");
   } else if (estado && estado !== "todas") {
     query = query.eq("estado", estado);
+  } else {
+    // Los «completado» ya terminaron: no salen en anuncios.
+    query = query.in("estado", ["activo", "reservado", "cancelado"]);
   }
 
   const { data } = await query;

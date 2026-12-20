@@ -36,17 +36,6 @@ const ESTADOS_BULTO = [
   { id: "cancelado", label: "Cancelados" },
 ];
 
-/** En admin no usamos «Completado»: un viaje con reserva hecha es Reservado. */
-function etiquetaEstadoViaje(estado: ViajeAdminItem["estado"]): string {
-  if (estado === "completada") return "Reservado";
-  return ESTADO_RUTA_LABELS[estado] ?? estado;
-}
-
-function etiquetaEstadoBulto(estado: PropuestaBultoAdminItem["estado"]): string {
-  if (estado === "completado") return "Reservado";
-  return ESTADO_BULTO_LABELS[estado] ?? estado;
-}
-
 export function AdminAnunciosPanel({
   tab,
   estado,
@@ -195,7 +184,7 @@ export function AdminAnunciosPanel({
                       {formatCiudad(v.origen)} → {formatCiudad(v.destino)}
                     </p>
                     <p className="text-sm text-zinc-700">
-                      {etiquetaEstadoViaje(v.estado)} · {formatEur(v.precio_publicado)}{" "}
+                      {ESTADO_RUTA_LABELS[v.estado]} · {formatEur(v.precio_publicado)}{" "}
                       · {new Date(v.fecha_salida).toLocaleDateString("es-ES")}
                     </p>
                   </div>
@@ -241,7 +230,7 @@ export function AdminAnunciosPanel({
                     {formatCiudad(b.origen)} → {formatCiudad(b.destino)}
                   </p>
                   <p className="text-sm text-zinc-700">
-                    {etiquetaEstadoBulto(b.estado)}
+                    {ESTADO_BULTO_LABELS[b.estado]}
                     {" · "}
                     {b.fecha_limite
                       ? new Date(b.fecha_limite).toLocaleDateString("es-ES")
