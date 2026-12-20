@@ -70,27 +70,27 @@ export async function loadAdminViajes(
     .limit(80);
 
   // Activos / Reservados / Cancelados / Caducados.
-  // Los «completada» ya terminaron: no son anuncio vivo (no salen aquí).
   // en_curso se acepta por enlaces antiguos del panel.
   if (estado === "en_curso" || estado === "activa") {
     query = query.eq("estado", "activa");
-  } else if (estado === "reservada") {
-    query = query.eq("estado", "reservada");
-  } else if (estado && estado !== "todas") {
+  } else if (
+    estado === "reservada" ||
+    estado === "cancelada" ||
+    estado === "caducada"
+  ) {
     query = query.eq("estado", estado);
   } else {
-    query = query.in("estado", [
-      "activa",
-      "reservada",
-      "cancelada",
-      "caducada",
-    ]);
+    // Todos: anuncios vivos (no los ya terminados).
+    query = query.neq("estado", "completada");
   }
 
-  const [{ data }, activosVigentes] = await Promise.all([
+  const [{ data, error }, activosVigentes] = await Promise.all([
     query,
     contarViajesActivosVigentes(admin),
   ]);
+  if (error) {
+    console.error("[loadAdminViajes]", error.message);
+  }
   const rows = (data ?? []) as RutaConductor[];
   const nombres = await nombresPorIds(
     admin,
@@ -126,17 +126,19 @@ export async function loadAdminPropuestasBulto(
     .order("created_at", { ascending: false })
     .limit(80);
 
-  if (estado === "reservado") {
-    query = query.eq("estado", "reservado");
-  } else if (estado && estado !== "todas") {
+  if (estado === "reservado" || estado === "activo" || estado === "cancelado") {
     query = query.eq("estado", estado);
   } else {
-    // Los «completado» ya terminaron: no salen en anuncios.
-    query = query.in("estado", ["activo", "reservado", "cancelado"]);
+    // Todos: sin los ya terminados.
+    query = query.neq("estado", "completado");
   }
 
-  const { data } = await query;
-  const rows = (data ?? []) as AnuncioBulto[];  const nombres = await nombresPorIds(
+  const { data, error } = await query;
+  if (error) {
+    console.error("[loadAdminPropuestasBulto]", error.message);
+  }
+  const rows = (data ?? []) as AnuncioBulto[];
+  const nombres = await nombresPorIds(
     admin,
     [...new Set(rows.map((r) => r.user_id))]
   );
