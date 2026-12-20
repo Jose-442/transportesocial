@@ -1165,6 +1165,7 @@ export function NuevaRutaForm({
           <Select
             soloEleccion
             noScrollAlAbrir
+            noSaltarAlRellenar
             name="espacio_tamano"
             label="Detalla el espacio del que dispones:"
             options={opcionesEspacio}
@@ -1176,7 +1177,19 @@ export function NuevaRutaForm({
             required
             value={form.espacio_tamano}
             error={fieldErrors.espacio_tamano}
-            onChange={(e) => updateField("espacio_tamano", e.target.value)}
+            onChange={(e) => {
+              updateField("espacio_tamano", e.target.value);
+              window.setTimeout(() => {
+                const precio = document.querySelector<HTMLElement>(
+                  'input[name="precio_neto"]'
+                );
+                if (!precio) return;
+                const campo = precio.closest("[data-campo]");
+                if (campo instanceof HTMLElement) {
+                  scrollAlCampo(campo);
+                }
+              }, 80);
+            }}
           />
           {tipoVehiculo ? (
             <p className="text-xs text-zinc-600">

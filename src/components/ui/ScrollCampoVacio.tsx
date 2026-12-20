@@ -51,6 +51,7 @@ export function ScrollCampoVacio() {
     function alRellenar(campo: HTMLElement, ponerCursor = false) {
       if (escribiendo(campo) && !emailListoParaSaltar(campo)) return;
       if (ponerCursor && noSaltarDesdeTexto(campo)) return;
+      if (campo.hasAttribute("data-no-saltar-al-rellenar")) return;
       // Tras volver del banco: no saltar al pulsar Mascotas (subía a Salida).
       try {
         if (sessionStorage.getItem("transporte-social-quedar-banco") === "1") {
@@ -206,7 +207,11 @@ export function ScrollCampoVacio() {
       window.setTimeout(() => {
         if (campo.hasAttribute("data-campo-vacio")) return;
         if (noSaltarDesdeTexto(campo)) return;
-        alRellenar(campo);
+        // Tras elegir tamaño no saltar a mascotas/banco: hay que poder poner precio.
+        if (campo.hasAttribute("data-no-saltar-al-rellenar")) return;
+        const form = campo.closest("form");
+        // Siguiente vacío DESPUÉS de este campo (antes iba al primero del formulario).
+        scrollAlSiguienteVacio(form ?? document, campo, false);
       }, 160);
     }
 

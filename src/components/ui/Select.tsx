@@ -35,6 +35,8 @@ type Props = SelectHTMLAttributes<HTMLSelectElement> & {
   soloEleccion?: boolean;
   /** No mover el scroll al abrir (móvil: la casilla se iba detrás de la lista). */
   noScrollAlAbrir?: boolean;
+  /** Tras elegir, no saltar al siguiente vacío (p. ej. tamaño → quedarse en precios). */
+  noSaltarAlRellenar?: boolean;
 };
 
 function textoBusqueda(valor: string): string {
@@ -54,6 +56,7 @@ function SelectNativo({
   error,
   options,
   placeholder = "Selecciona…",
+  noSaltarAlRellenar = false,
   className = "",
   id,
   ...props
@@ -70,6 +73,7 @@ function SelectNativo({
       htmlFor={selectId}
       className="block space-y-1.5"
       data-campo=""
+      {...(noSaltarAlRellenar ? { "data-no-saltar-al-rellenar": "" } : {})}
       {...(vacio ? { "data-campo-vacio": "" } : {})}
       {...(error ? { "data-campo-error": "" } : {})}
     >
@@ -110,6 +114,7 @@ export function Select({
   nativo = false,
   soloEleccion = false,
   noScrollAlAbrir = false,
+  noSaltarAlRellenar = false,
   options,
   label,
   ...props
@@ -134,7 +139,14 @@ export function Select({
     );
   }
   if (nativo) {
-    return <SelectNativo {...props} label={label} options={options} />;
+    return (
+      <SelectNativo
+        {...props}
+        label={label}
+        options={options}
+        noSaltarAlRellenar={noSaltarAlRellenar}
+      />
+    );
   }
   return (
     <SelectBuscable
@@ -143,6 +155,7 @@ export function Select({
       options={options}
       soloEleccion={soloEleccion}
       noScrollAlAbrir={noScrollAlAbrir}
+      noSaltarAlRellenar={noSaltarAlRellenar}
     />
   );
 }
@@ -158,6 +171,7 @@ function SelectBuscable({
   listaHastaAbajo = false,
   soloEleccion = false,
   noScrollAlAbrir = false,
+  noSaltarAlRellenar = false,
   className = "",
   id,
   ...props
@@ -262,6 +276,7 @@ function SelectBuscable({
       htmlFor={selectId}
       className="block space-y-1.5"
       data-campo=""
+      {...(noSaltarAlRellenar ? { "data-no-saltar-al-rellenar": "" } : {})}
       {...(vacio ? { "data-campo-vacio": "" } : {})}
       {...(error ? { "data-campo-error": "" } : {})}
     >

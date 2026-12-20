@@ -414,6 +414,7 @@ export function EditarViajePublicado({
               <Select
                 soloEleccion
                 noScrollAlAbrir
+                noSaltarAlRellenar
                 name="espacio_tamano"
                 label="Detalla el espacio del que dispones:"
                 options={ESPACIO_SELECT_OPTIONS}
