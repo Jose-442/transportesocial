@@ -36,23 +36,54 @@ const ESTADOS_BULTO = [
   { id: "cancelado", label: "Cancelados" },
 ];
 
+type ContadoresViaje = {
+  todas: number;
+  activa: number;
+  reservada: number;
+  cancelada: number;
+  caducada: number;
+};
+
 export function AdminAnunciosPanel({
   tab,
   estado,
   viajes,
   bultos,
-  activosVigentes = 0,
+  contadores = {
+    todas: 0,
+    activa: 0,
+    reservada: 0,
+    cancelada: 0,
+    caducada: 0,
+  },
 }: {
   tab: Tab;
   estado: string;
   viajes: ViajeAdminItem[];
   bultos: PropuestaBultoAdminItem[];
-  activosVigentes?: number;
+  contadores?: ContadoresViaje;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const estados = tab === "viajes" ? ESTADOS_VIAJE : ESTADOS_BULTO;
+
+  function etiquetaFiltro(id: string, label: string): string {
+    if (tab !== "viajes") return label;
+    const n =
+      id === "todas"
+        ? contadores.todas
+        : id === "activa"
+          ? contadores.activa
+          : id === "reservada"
+            ? contadores.reservada
+            : id === "cancelada"
+              ? contadores.cancelada
+              : id === "caducada"
+                ? contadores.caducada
+                : null;
+    return n === null ? label : `${label} (${n})`;
+  }
 
   async function eliminarViaje(viaje: ViajeAdminItem) {
     if (
@@ -152,9 +183,7 @@ export function AdminAnunciosPanel({
                 : "bg-zinc-100 text-zinc-700",
             ].join(" ")}
           >
-            {e.id === "activa"
-              ? `${e.label} (${activosVigentes})`
-              : e.label}
+            {etiquetaFiltro(e.id, e.label)}
           </button>
         ))}
       </div>

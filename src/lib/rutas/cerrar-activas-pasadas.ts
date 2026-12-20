@@ -38,3 +38,43 @@ export async function contarViajesActivosVigentes(
   }
   return count ?? 0;
 }
+
+export type ContadoresAnunciosViaje = {
+  todas: number;
+  activa: number;
+  reservada: number;
+  cancelada: number;
+  caducada: number;
+};
+
+/** Conteos para las pestañas de admin Anuncios (sin viajes ya terminados). */
+export async function contarAnunciosViajePorEstado(
+  admin: SupabaseClient
+): Promise<ContadoresAnunciosViaje> {
+  const vacio: ContadoresAnunciosViaje = {
+    todas: 0,
+    activa: 0,
+    reservada: 0,
+    cancelada: 0,
+    caducada: 0,
+  };
+  const { data, error } = await admin
+    .from("rutas_conductores")
+    .select("estado")
+    .neq("estado", "completada");
+
+  if (error) {
+    console.error("[contar-anuncios-viaje]", error.message);
+    return vacio;
+  }
+
+  const counts = { ...vacio };
+  for (const row of data ?? []) {
+    const e = row.estado as keyof ContadoresAnunciosViaje;
+    counts.todas += 1;
+    if (e === "activa" || e === "reservada" || e === "cancelada" || e === "caducada") {
+      counts[e] += 1;
+    }
+  }
+  return counts;
+}

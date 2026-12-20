@@ -10,7 +10,8 @@ import type { AnuncioBulto, RutaConductor } from "@/types/database";
 import { supabaseErrorMessage } from "@/lib/supabase/errors";
 import {
   cerrarRutasActivasPasadas,
-  contarViajesActivosVigentes,
+  contarAnunciosViajePorEstado,
+  type ContadoresAnunciosViaje,
 } from "@/lib/rutas/cerrar-activas-pasadas";
 
 export type ViajeAdminItem = {
@@ -52,12 +53,26 @@ async function nombresPorIds(
   return map;
 }
 
+const CONTADORES_VACIOS: ContadoresAnunciosViaje = {
+  todas: 0,
+  activa: 0,
+  reservada: 0,
+  cancelada: 0,
+  caducada: 0,
+};
+
 export async function loadAdminViajes(
   estado?: string
-): Promise<{ viajes: ViajeAdminItem[]; activosVigentes: number }> {
+): Promise<{
+  viajes: ViajeAdminItem[];
+  activosVigentes: number;
+  contadores: ContadoresAnunciosViaje;
+}> {
   await requireAdminUser();
   const admin = getAdminDb();
-  if (!admin) return { viajes: [], activosVigentes: 0 };
+  if (!admin) {
+    return { viajes: [], activosVigentes: 0, contadores: CONTADORES_VACIOS };
+  }
 
   await cerrarRutasActivasPasadas(admin);
 
@@ -84,9 +99,9 @@ export async function loadAdminViajes(
     query = query.neq("estado", "completada");
   }
 
-  const [{ data, error }, activosVigentes] = await Promise.all([
+  const [{ data, error }, contadores] = await Promise.all([
     query,
-    contarViajesActivosVigentes(admin),
+    contarAnunciosViajePorEstado(admin),
   ]);
   if (error) {
     console.error("[loadAdminViajes]", error.message);
@@ -98,7 +113,8 @@ export async function loadAdminViajes(
   );
 
   return {
-    activosVigentes,
+    activosVigentes: contadores.activa,
+    contadores,
     viajes: rows.map((r) => ({
       id: r.id,
       origen: r.origen,
