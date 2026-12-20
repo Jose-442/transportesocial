@@ -33,6 +33,7 @@ export default async function NuevaCiudadPage({
   let bancoAccountId: string | null = null;
   let mostrarAvisoIdentidad = false;
   let identidadInicial = { phone: "", documento_identidad: "" };
+  let tipoVehiculo: string | null = null;
   if (user) {
     if (connectParam === "refresh") {
       await sincronizarStripeConnectUsuario(user.id);
@@ -55,6 +56,7 @@ export default async function NuevaCiudadPage({
         phone: profile.phone ?? "",
         documento_identidad: profile.documento_identidad ?? "",
       };
+      tipoVehiculo = profile.vehiculo_tipo ?? null;
     }
   }
 
@@ -74,6 +76,7 @@ export default async function NuevaCiudadPage({
         bancoAccountId={bancoAccountId}
         mostrarAvisoIdentidad={mostrarAvisoIdentidad}
         identidadInicial={identidadInicial}
+        tipoVehiculo={tipoVehiculo}
       />
     </div>
   );

@@ -12,7 +12,24 @@ import {
   identidadListaParaPagar,
   MENSAJE_IDENTIDAD_PARA_PUBLICAR,
 } from "@/lib/identidad-pago";
-import { MENSAJE_PRECIO_ENTERO, precioEntero } from "@/lib/precio-minimo";
+import {
+  MENSAJE_PRECIO_ENTERO,
+  mensajePrecioPorDebajo,
+  precioEntero,
+  precioMinimoDesdeMetros,
+  precioVisiblePorDebajo,
+} from "@/lib/precio-minimo";
+import {
+  errorSiPrecioBultoFueraDeRango,
+  KM_REFERENCIA_CIUDAD,
+  tamanosPermitidosParaVehiculo,
+} from "@/lib/precio-bulto-limites";
+import {
+  construirPreciosBulto,
+  precioMinimoNeto,
+  precioMinimoPublicado,
+  tamanoMaximoOfrecido,
+} from "@/lib/precios-bulto";
 import { calcPrecioConComision } from "@/lib/pricing";
 import { getOrCreateProfile } from "@/lib/profile";
 import {
@@ -30,6 +47,7 @@ import {
   declaracionConductorAceptada,
   MENSAJE_DECLARACION_CONDUCTOR,
 } from "@/lib/declaracion-conductor";
+
 export async function crearRutaCiudad(formData: FormData) {
   const supabase = await createClient();
   const {
@@ -85,19 +103,83 @@ export async function crearRutaCiudad(formData: FormData) {
   const conBulto = tipoOfertaLlevaBulto(tipoOferta);
   const conPasajeros = tipoOfertaLlevaPasajeros(tipoOferta);
 
+  const kmCiudad = KM_REFERENCIA_CIUDAD;
+  const minimoVisibleCiudad = precioMinimoDesdeMetros(kmCiudad * 1000);
+
   let espacioDisponible = ESPACIO_SIN_BULTO;
   let precioNeto = 0;
   let precioPublicado = 0;
+  let preciosBultoJson: ReturnType<typeof construirPreciosBulto> | null = null;
   if (conBulto) {
-    const precioBulto = precioEntero(formData.get("precio_neto"));
-    if (precioBulto == null) return { error: MENSAJE_PRECIO_ENTERO };
-    precioNeto = precioBulto;
-    precioPublicado = calcPrecioConComision(precioNeto);
-    const espacioTamano = String(formData.get("espacio_tamano") ?? "").trim();
-    if (!ESPACIO_OPCIONES.includes(espacioTamano as (typeof ESPACIO_OPCIONES)[number])) {
+    const espacioTamanoBulto = String(formData.get("espacio_tamano") ?? "").trim();
+    if (!ESPACIO_OPCIONES.includes(espacioTamanoBulto as (typeof ESPACIO_OPCIONES)[number])) {
       return { error: "Selecciona el espacio del que dispones." };
     }
-    espacioDisponible = combinarEspacio(espacioTamano);
+    const permitidos = tamanosPermitidosParaVehiculo(profile.vehiculo_tipo);
+    if (
+      !permitidos.includes(
+        espacioTamanoBulto as (typeof permitidos)[number]
+      )
+    ) {
+      return {
+        error: "Con tu tipo de vehículo no puedes ofrecer ese tamaño de bulto.",
+      };
+    }
+
+    const pares: { tamano: string; neto: number }[] = [];
+    const precioPrincipal = precioEntero(formData.get("precio_neto"));
+    if (precioPrincipal == null) {
+      return { error: MENSAJE_PRECIO_ENTERO };
+    }
+    pares.push({ tamano: espacioTamanoBulto, neto: precioPrincipal });
+
+    const extraRaw = String(formData.get("precios_bulto_json") ?? "").trim();
+    if (extraRaw) {
+      try {
+        const parsed = JSON.parse(extraRaw) as { tamano?: string; neto?: number }[];
+        if (Array.isArray(parsed)) {
+          for (const row of parsed) {
+            const tam = String(row.tamano ?? "").trim();
+            const neto = precioEntero(row.neto);
+            if (!tam || neto == null) continue;
+            if (tam === espacioTamanoBulto) continue;
+            if (
+              !permitidos.includes(tam as (typeof permitidos)[number])
+            ) {
+              return {
+                error: `Con tu tipo de vehículo no puedes ofrecer ${tam}.`,
+              };
+            }
+            pares.push({ tamano: tam, neto });
+          }
+        }
+      } catch {
+        return { error: "Revisa los precios de los tamaños de bulto." };
+      }
+    }
+
+    preciosBultoJson = construirPreciosBulto(pares);
+    if (preciosBultoJson.length === 0) {
+      return { error: MENSAJE_PRECIO_ENTERO };
+    }
+    const maxTam = tamanoMaximoOfrecido(preciosBultoJson);
+    const minNeto = precioMinimoNeto(preciosBultoJson);
+    const minPub = precioMinimoPublicado(preciosBultoJson);
+    if (!maxTam || minNeto == null || minPub == null) {
+      return { error: MENSAJE_PRECIO_ENTERO };
+    }
+    for (const fila of preciosBultoJson) {
+      const fuera = errorSiPrecioBultoFueraDeRango({
+        tamano: fila.tamano,
+        km: kmCiudad,
+        precioVisible: fila.publicado,
+        tipoVehiculo: profile.vehiculo_tipo,
+      });
+      if (fuera) return { error: `${fila.tamano}: ${fuera}` };
+    }
+    precioNeto = minNeto;
+    precioPublicado = minPub;
+    espacioDisponible = combinarEspacio(maxTam);
   }
 
   const plazasRaw = String(formData.get("plazas_acompanante") ?? "").trim();
@@ -119,6 +201,11 @@ export async function crearRutaCiudad(formData: FormData) {
     if (precioPlaza == null) return { error: MENSAJE_PRECIO_ENTERO };
     precioNetoPlaza = precioPlaza;
     precioPublicadoPlaza = calcPrecioConComision(precioNetoPlaza);
+    if (
+      precioVisiblePorDebajo(precioPublicadoPlaza, minimoVisibleCiudad)
+    ) {
+      return { error: mensajePrecioPorDebajo(minimoVisibleCiudad) };
+    }
   }
 
   if (!conBulto && conPasajeros) {
@@ -143,6 +230,7 @@ export async function crearRutaCiudad(formData: FormData) {
       espacio_disponible: espacioDisponible,
       precio_neto: precioNeto,
       precio_publicado: precioPublicado,
+      ...(preciosBultoJson ? { precios_bulto: preciosBultoJson } : {}),
       acepta_mascotas: mascotasRaw === "si",
       en_ciudad: true,
       barrio_origen: desde.nombre,

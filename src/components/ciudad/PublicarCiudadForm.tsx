@@ -19,7 +19,23 @@ import {
 import { MAX_ASIENTOS_POR_VIAJE } from "@/lib/constants";
 import { ESPACIO_SELECT_OPTIONS } from "@/lib/espacio-opciones";
 import { DRAFT_KEYS } from "@/lib/form-draft";
-import { textoPrecioEntero } from "@/lib/precio-minimo";
+import {
+  mensajePrecioMinimo,
+  precioMinimoDesdeMetros,
+  precioVisiblePorDebajo,
+  textoPrecioEntero,
+} from "@/lib/precio-minimo";
+import {
+  errorSiPrecioBultoFueraDeRango,
+  indiceTamano,
+  KM_REFERENCIA_CIUDAD,
+  netoMaximoDesdePublicado,
+  netoMinimoDesdePublicado,
+  rangoPrecioVisibleBulto,
+  sugerirNetoRecomendado,
+  sugerirNetoTamanoInferior,
+  tamanosPermitidosParaVehiculo,
+} from "@/lib/precio-bulto-limites";
 import { calcPrecioConComision, formatEur } from "@/lib/pricing";
 import {
   tipoOfertaLlevaBulto,
@@ -85,11 +101,13 @@ export function PublicarCiudadForm({
   bancoAccountId = null,
   mostrarAvisoIdentidad = false,
   identidadInicial = { phone: "", documento_identidad: "" },
+  tipoVehiculo = null,
 }: {
   bancoListo?: boolean;
   bancoAccountId?: string | null;
   mostrarAvisoIdentidad?: boolean;
   identidadInicial?: { phone: string; documento_identidad: string };
+  tipoVehiculo?: string | null;
 } = {}) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -108,6 +126,11 @@ export function PublicarCiudadForm({
   const [errorTelefono, setErrorTelefono] = useState<string | null>(null);
   const [errorDocumento, setErrorDocumento] = useState<string | null>(null);
   const [errorIdentidad, setErrorIdentidad] = useState<string | null>(null);
+  /** Tamaños inferiores al principal → neto en euros (string). */
+  const [extrasBulto, setExtrasBulto] = useState<Record<string, string>>({});
+
+  const kmCiudad = KM_REFERENCIA_CIUDAD;
+  const minimoVisible = precioMinimoDesdeMetros(kmCiudad * 1000);
 
   useEffect(() => {
     setFaltaIdentidad(mostrarAvisoIdentidad);
@@ -131,15 +154,49 @@ export function PublicarCiudadForm({
   const opcionesCiudad = ciudadesParaDesplegable();
   const llevaBulto = tipoOfertaLlevaBulto(form.tipo);
   const llevaPlaza = tipoOfertaLlevaPasajeros(form.tipo);
-  const visibleBulto = form.precioBulto
-    ? calcPrecioConComision(Number(form.precioBulto) || 0)
-    : 0;
-  const visiblePlaza = form.precioPlaza
-    ? calcPrecioConComision(Number(form.precioPlaza) || 0)
-    : 0;
+  const neto = Number.parseInt(form.precioBulto, 10) || 0;
+  const publicado = neto > 0 ? calcPrecioConComision(neto) : 0;
+  const netoPlaza = Number.parseInt(form.precioPlaza, 10) || 0;
+  const visiblePlaza = netoPlaza > 0 ? calcPrecioConComision(netoPlaza) : 0;
+
+  const tamanosOk = tamanosPermitidosParaVehiculo(tipoVehiculo);
+  const opcionesEspacio = ESPACIO_SELECT_OPTIONS.filter((o) =>
+    tamanosOk.includes(o.value)
+  );
+
+  useEffect(() => {
+    if (
+      form.espacio &&
+      !tamanosOk.includes(form.espacio as (typeof tamanosOk)[number])
+    ) {
+      setForm((prev) => ({ ...prev, espacio: "" }));
+    }
+    // Solo al cambiar el vehículo / tamaños permitidos.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tipoVehiculo]);
 
   function patch(parcial: Partial<CiudadDraft>) {
     setForm((prev) => ({ ...prev, ...parcial }));
+  }
+
+  function avisoPrecioBultoRango(publicadoPrecio: number): string | null {
+    if (!form.espacio || publicadoPrecio <= 0) return null;
+    return errorSiPrecioBultoFueraDeRango({
+      tamano: form.espacio,
+      km: kmCiudad,
+      precioVisible: publicadoPrecio,
+      tipoVehiculo,
+    });
+  }
+
+  function avisoPrecioBajo(publicadoPrecio: number): string | null {
+    if (
+      publicadoPrecio <= 0 ||
+      !precioVisiblePorDebajo(publicadoPrecio, minimoVisible)
+    ) {
+      return null;
+    }
+    return mensajePrecioMinimo(minimoVisible, kmCiudad);
   }
 
   async function publicar() {
@@ -151,6 +208,38 @@ export function PublicarCiudadForm({
     if (!form.declaracionAceptada) {
       setError(MENSAJE_DECLARACION_CONDUCTOR);
       return;
+    }
+    if (llevaBulto && form.espacio && publicado > 0) {
+      const aviso =
+        avisoPrecioBajo(publicado) ?? avisoPrecioBultoRango(publicado);
+      if (aviso) {
+        setError(aviso);
+        return;
+      }
+      for (const [tam, n] of Object.entries(extrasBulto)) {
+        const netoE = Number.parseInt(n, 10) || 0;
+        if (netoE <= 0) continue;
+        const pubE = calcPrecioConComision(netoE);
+        const avisoE =
+          avisoPrecioBajo(pubE) ??
+          errorSiPrecioBultoFueraDeRango({
+            tamano: tam,
+            km: kmCiudad,
+            precioVisible: pubE,
+            tipoVehiculo,
+          });
+        if (avisoE) {
+          setError(`${tam}: ${avisoE}`);
+          return;
+        }
+      }
+    }
+    if (llevaPlaza && visiblePlaza > 0) {
+      const bajoPlaza = avisoPrecioBajo(visiblePlaza);
+      if (bajoPlaza) {
+        setError(bajoPlaza);
+        return;
+      }
     }
     setError("");
     setEnviando(true);
@@ -185,6 +274,41 @@ export function PublicarCiudadForm({
     formData.set("precio_neto", form.precioBulto);
     formData.set("plazas_acompanante", form.plazas);
     formData.set("precio_neto_plaza", form.precioPlaza);
+    const extrasLista = Object.entries(extrasBulto)
+      .map(([tamano, n]) => {
+        const escrito = n.trim();
+        if (escrito !== "") {
+          return { tamano, neto: Number(escrito) };
+        }
+        const bruto =
+          sugerirNetoTamanoInferior({
+            netoMayor: neto,
+            tamanoMayor: form.espacio,
+            tamanoInferior: tamano,
+          }) ?? 1;
+        const rango = rangoPrecioVisibleBulto({
+          tamano,
+          km: kmCiudad,
+          tipoVehiculo,
+        });
+        const netoMin = rango
+          ? netoMinimoDesdePublicado(rango.minVisible)
+          : 1;
+        const tope = rango
+          ? netoMaximoDesdePublicado(rango.maxVisible)
+          : null;
+        let sugerido = bruto;
+        if (tope != null && sugerido >= tope) {
+          sugerido = Math.max(netoMin, Math.round((netoMin + tope) / 2));
+        } else if (sugerido < netoMin) {
+          sugerido = netoMin;
+        }
+        return { tamano, neto: sugerido };
+      })
+      .filter((f) => Number.isFinite(f.neto) && f.neto > 0);
+    if (extrasLista.length > 0) {
+      formData.set("precios_bulto_json", JSON.stringify(extrasLista));
+    }
     formData.set("acepta_mascotas", form.mascotas);
     formData.set("declaracion_conductor", "1");
     try {
@@ -224,6 +348,15 @@ export function PublicarCiudadForm({
   if (!ready) {
     return <p className="text-sm text-zinc-500">Cargando…</p>;
   }
+
+  const recomendadoPorte =
+    form.espacio && kmCiudad > 0
+      ? sugerirNetoRecomendado({
+          tamano: form.espacio,
+          km: kmCiudad,
+          tipoVehiculo,
+        })
+      : null;
 
   return (
     <form
@@ -297,32 +430,181 @@ export function PublicarCiudadForm({
       {llevaBulto && (
         <>
           <Select
-            label="Espacio para el bulto"
-            placeholder="Elige una opción"
-            value={form.espacio}
-            options={ESPACIO_SELECT_OPTIONS}
+            soloEleccion
+            noScrollAlAbrir
+            noSaltarAlRellenar
+            name="espacio_tamano"
+            label="Detalla el espacio del que dispones:"
+            options={opcionesEspacio}
+            placeholder={
+              opcionesEspacio.length === 4
+                ? "Escoge 1 de estos 4"
+                : `Escoge 1 de estos ${opcionesEspacio.length}`
+            }
             required
-            onChange={(e) => patch({ espacio: e.target.value })}
+            value={form.espacio}
+            onChange={(e) => {
+              patch({ espacio: e.target.value });
+              window.setTimeout(() => {
+                const precio = document.querySelector<HTMLElement>(
+                  'input[name="precio_neto"]'
+                );
+                if (!precio) return;
+                const campo = precio.closest("[data-campo]");
+                if (campo instanceof HTMLElement) {
+                  scrollAlCampo(campo);
+                }
+              }, 80);
+            }}
           />
+          {tipoVehiculo ? (
+            <p className="text-xs text-zinc-600">
+              {opcionesEspacio.length <= 1
+                ? "Con el vehículo que tienes registrado solo puedes ofrecer este tamaño. Si tienes uno más grande, cámbialo en Datos del vehículo."
+                : "Según tu vehículo solo puedes ofrecer estos tamaños. Es un viaje que ya haces: el porte es un ingreso extra, no una mudanza a precio de empresa."}
+            </p>
+          ) : null}
           <Input
-            label="Precio por el porte del bulto"
-            hint="Solo euros enteros"
+            name="precio_neto"
+            label="PON PRECIO AL PORTE"
             type="number"
             inputMode="numeric"
             min="1"
             step="1"
             required
+            placeholder={
+              recomendadoPorte != null
+                ? `Precio recomendado ${recomendadoPorte} €`
+                : undefined
+            }
             value={form.precioBulto}
+            error={
+              avisoPrecioBajo(publicado) ??
+              avisoPrecioBultoRango(publicado) ??
+              undefined
+            }
             onChange={(e) =>
               patch({ precioBulto: textoPrecioEntero(e.target.value) })
             }
           />
-          {visibleBulto > 0 && (
-            <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-              Precio visible para quien reserve el bulto:{" "}
-              <strong>{formatEur(visibleBulto)}</strong>
+          {publicado > 0 &&
+          !avisoPrecioBajo(publicado) &&
+          !avisoPrecioBultoRango(publicado) ? (
+            <p className="text-xs text-zinc-600">
+              (Precio que verá quien reserve {formatEur(publicado)})
             </p>
-          )}
+          ) : null}
+          {form.espacio &&
+            neto > 0 &&
+            tamanosOk.some((t) => indiceTamano(t) < indiceTamano(form.espacio)) && (
+              <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/80 p-3">
+                <p className="text-sm font-semibold text-zinc-800">
+                  ¿También aceptas bultos más pequeños? (opcional)
+                </p>
+                {tamanosOk
+                  .filter(
+                    (t) => indiceTamano(t) < indiceTamano(form.espacio)
+                  )
+                  .map((tam) => {
+                    const activo = Object.prototype.hasOwnProperty.call(
+                      extrasBulto,
+                      tam
+                    );
+                    const sugeridoBruto =
+                      sugerirNetoTamanoInferior({
+                        netoMayor: neto,
+                        tamanoMayor: form.espacio,
+                        tamanoInferior: tam,
+                      }) ?? 1;
+                    const rangoTam = rangoPrecioVisibleBulto({
+                      tamano: tam,
+                      km: kmCiudad,
+                      tipoVehiculo,
+                    });
+                    const netoMinTam = rangoTam
+                      ? netoMinimoDesdePublicado(rangoTam.minVisible)
+                      : 1;
+                    const netoMaxTam = rangoTam
+                      ? netoMaximoDesdePublicado(rangoTam.maxVisible)
+                      : null;
+                    let sugerido = sugeridoBruto;
+                    if (netoMaxTam != null && sugerido >= netoMaxTam) {
+                      sugerido = Math.max(
+                        netoMinTam,
+                        Math.round((netoMinTam + netoMaxTam) / 2)
+                      );
+                    } else if (sugerido < netoMinTam) {
+                      sugerido = netoMinTam;
+                    }
+                    const textoExtra = String(extrasBulto[tam] ?? "").trim();
+                    const netoExtra =
+                      Number.parseInt(
+                        textoExtra !== "" ? textoExtra : String(sugerido),
+                        10
+                      ) || 0;
+                    const publicadoExtra =
+                      netoExtra > 0 ? calcPrecioConComision(netoExtra) : 0;
+                    const avisoExtra =
+                      publicadoExtra > 0
+                        ? avisoPrecioBajo(publicadoExtra) ??
+                          errorSiPrecioBultoFueraDeRango({
+                            tamano: tam,
+                            km: kmCiudad,
+                            precioVisible: publicadoExtra,
+                            tipoVehiculo,
+                          })
+                        : null;
+                    return (
+                      <div key={tam} className="space-y-1">
+                        <label className="flex items-center gap-2 text-sm text-zinc-800">
+                          <input
+                            type="checkbox"
+                            checked={activo}
+                            onChange={(e) => {
+                              setExtrasBulto((prev) => {
+                                const next = { ...prev };
+                                if (e.target.checked) {
+                                  next[tam] = "";
+                                } else {
+                                  delete next[tam];
+                                }
+                                return next;
+                              });
+                            }}
+                          />
+                          {tam}
+                        </label>
+                        {activo ? (
+                          <>
+                            <Input
+                              label="Pon tu precio"
+                              placeholder={`Precio recomendado ${sugerido} €`}
+                              type="number"
+                              inputMode="numeric"
+                              min="1"
+                              step="1"
+                              value={extrasBulto[tam] ?? ""}
+                              error={avisoExtra ?? undefined}
+                              onChange={(e) =>
+                                setExtrasBulto((prev) => ({
+                                  ...prev,
+                                  [tam]: textoPrecioEntero(e.target.value),
+                                }))
+                              }
+                            />
+                            {publicadoExtra > 0 && !avisoExtra ? (
+                              <p className="text-xs text-zinc-600">
+                                (Precio que verá quien reserve{" "}
+                                {formatEur(publicadoExtra)})
+                              </p>
+                            ) : null}
+                          </>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
         </>
       )}
 
@@ -350,24 +632,25 @@ export function PublicarCiudadForm({
             </div>
           </div>
           <Input
-            label="Precio por acompañante"
-            hint="Solo euros enteros"
+            name="precio_neto_plaza"
+            label="PRECIO POR ACOMPAÑANTE"
             type="number"
             inputMode="numeric"
             min="1"
             step="1"
             required
+            placeholder={`Precio recomendado ${netoMinimoDesdePublicado(minimoVisible)} €`}
             value={form.precioPlaza}
+            error={avisoPrecioBajo(visiblePlaza) ?? undefined}
             onChange={(e) =>
               patch({ precioPlaza: textoPrecioEntero(e.target.value) })
             }
           />
-          {visiblePlaza > 0 && (
-            <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-              Precio visible por acompañante:{" "}
-              <strong>{formatEur(visiblePlaza)}</strong>
+          {visiblePlaza > 0 && !avisoPrecioBajo(visiblePlaza) ? (
+            <p className="text-xs text-zinc-600">
+              (Precio que verá quien reserve {formatEur(visiblePlaza)})
             </p>
-          )}
+          ) : null}
         </>
       )}
 

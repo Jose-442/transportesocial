@@ -24,6 +24,13 @@ export const TARIFA_BULTO_POR_TAMANO: Record<
 /** Techo fijo península para XXL (precio visible). */
 export const TECHO_XXL_PENINSULA_EUR = 500;
 
+/**
+ * Km de referencia barrio↔barrio en trayectos urbanos.
+ * No hay coordenadas por barrio: sirve para rangos y «Precio recomendado»
+ * igual que en carretera (unos 20 km de ciudad media).
+ */
+export const KM_REFERENCIA_CIUDAD = 20;
+
 /** Multiplicador solo del máximo. El mínimo no se multiplica. */
 export const MULTIPLICADOR_MAX_VEHICULO: Record<TipoVehiculo, number> = {
   coche: 1,
