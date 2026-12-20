@@ -430,17 +430,21 @@ export function EditarViajePublicado({
                 min="1"
                 step="1"
                 required
-                placeholder={
-                  form.espacio &&
-                  minimoCarretera.km != null &&
-                  minimoCarretera.km > 0
-                    ? `Precio recomendado ${sugerirNetoRecomendado({
-                        tamano: form.espacio,
-                        km: minimoCarretera.km,
-                        tipoVehiculo: form.tipo,
-                      }) ?? ""} €`
-                    : undefined
-                }
+                placeholder={(() => {
+                  if (
+                    !form.espacio ||
+                    minimoCarretera.km == null ||
+                    minimoCarretera.km <= 0
+                  ) {
+                    return undefined;
+                  }
+                  const r = sugerirNetoRecomendado({
+                    tamano: form.espacio,
+                    km: minimoCarretera.km,
+                    tipoVehiculo: form.tipo,
+                  });
+                  return r != null ? `Precio recomendado ${r} €` : undefined;
+                })()}
                 value={form.precioNeto}
                 onChange={(e) =>
                   setForm((prev) => ({
