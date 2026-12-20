@@ -59,6 +59,7 @@ import {
   errorSiPrecioBultoFueraDeRango,
   indiceTamano,
   netoMaximoDesdePublicado,
+  netoMinimoDesdePublicado,
   rangoPrecioVisibleBulto,
   sugerirNetoTamanoInferior,
   tamanosPermitidosParaVehiculo,
@@ -867,11 +868,18 @@ export function NuevaRutaForm({
                 tipoVehiculo,
               })
             : null;
+        const netoMin = rango
+          ? netoMinimoDesdePublicado(rango.minVisible)
+          : 1;
         const tope = rango
           ? netoMaximoDesdePublicado(rango.maxVisible)
           : null;
-        const sugerido =
-          tope != null ? Math.min(bruto, tope) : bruto;
+        let sugerido = bruto;
+        if (tope != null && sugerido >= tope) {
+          sugerido = Math.max(netoMin, Math.round((netoMin + tope) / 2));
+        } else if (sugerido < netoMin) {
+          sugerido = netoMin;
+        }
         return { tamano, neto: sugerido };
       })
       .filter((f) => Number.isFinite(f.neto) && f.neto > 0);
@@ -1206,10 +1214,6 @@ export function NuevaRutaForm({
                 <p className="text-sm font-semibold text-zinc-800">
                   ¿También aceptas bultos más pequeños? (opcional)
                 </p>
-                <p className="text-xs text-zinc-600">
-                  Si marcas alguno, en la búsqueda saldrá «Desde … €» con el
-                  más barato. Los precios se proponen solos; puedes cambiarlos.
-                </p>
                 {tamanosOk
                   .filter(
                     (t) => indiceTamano(t) < indiceTamano(form.espacio_tamano)
@@ -1233,13 +1237,22 @@ export function NuevaRutaForm({
                             tipoVehiculo,
                           })
                         : null;
+                    const netoMinTam = rangoTam
+                      ? netoMinimoDesdePublicado(rangoTam.minVisible)
+                      : 1;
                     const netoMaxTam = rangoTam
                       ? netoMaximoDesdePublicado(rangoTam.maxVisible)
                       : null;
-                    const sugerido =
-                      netoMaxTam != null
-                        ? Math.min(sugeridoBruto, netoMaxTam)
-                        : sugeridoBruto;
+                    // Recomendado: proporción del porte mayor; si pega al tope, mitad del rango (no el máximo).
+                    let sugerido = sugeridoBruto;
+                    if (netoMaxTam != null && sugerido >= netoMaxTam) {
+                      sugerido = Math.max(
+                        netoMinTam,
+                        Math.round((netoMinTam + netoMaxTam) / 2)
+                      );
+                    } else if (sugerido < netoMinTam) {
+                      sugerido = netoMinTam;
+                    }
                     const textoExtra = String(extrasBulto[tam] ?? "").trim();
                     const netoExtra =
                       Number.parseInt(
@@ -1268,7 +1281,8 @@ export function NuevaRutaForm({
                               setExtrasBulto((prev) => {
                                 const next = { ...prev };
                                 if (e.target.checked) {
-                                  next[tam] = String(sugerido);
+                                  // Vacío: se ve el placeholder «Precio recomendado X €».
+                                  next[tam] = "";
                                 } else {
                                   delete next[tam];
                                 }
@@ -1282,16 +1296,12 @@ export function NuevaRutaForm({
                           <>
                             <Input
                               label="Pon tu precio"
-                              placeholder={`Precio recomendado ${sugerido}`}
+                              placeholder={`Precio recomendado ${sugerido} €`}
                               type="number"
                               inputMode="numeric"
                               min="1"
                               step="1"
-                              value={
-                                String(extrasBulto[tam] ?? "").trim() !== ""
-                                  ? (extrasBulto[tam] ?? "")
-                                  : String(sugerido)
-                              }
+                              value={extrasBulto[tam] ?? ""}
                               error={avisoExtra ?? undefined}
                               onChange={(e) =>
                                 setExtrasBulto((prev) => ({
