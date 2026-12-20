@@ -125,7 +125,7 @@ export function BottomNav() {
           aria-label="Arriba"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           style={{ bottom: separacion }}
-          className="fixed right-4 z-50 inline-flex h-12 w-12 items-center justify-center rounded-full bg-zinc-900 text-white shadow-lg"
+          className="fixed right-4 z-50 hidden h-12 w-12 items-center justify-center rounded-full bg-zinc-900 text-white shadow-lg md:inline-flex"
         >
           <span aria-hidden="true" className="text-xl leading-none">
             ↑
