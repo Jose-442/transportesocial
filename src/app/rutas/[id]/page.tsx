@@ -809,7 +809,9 @@ export default async function RutaDetallePage({
         ) : null}
         <div className="grid grid-cols-2 gap-x-3 gap-y-1 md:gap-4">
           <div>
-            <p className="text-xs uppercase tracking-wide text-zinc-500">Día</p>
+            <p className="text-xs uppercase tracking-wide text-zinc-500">
+              Día del viaje
+            </p>
             <p className="mt-0.5 text-sm text-zinc-800 md:mt-1">{dia}</p>
           </div>
           <div>
