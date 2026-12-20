@@ -3,15 +3,25 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import type { AdminNavCounts } from "@/actions/admin-nav-counts";
 
-const NAV: { href: string; label: string; exact?: boolean }[] = [
+const NAV: {
+  href: string;
+  label: string;
+  exact?: boolean;
+  countKey?: keyof AdminNavCounts;
+}[] = [
   { href: "/admin", label: "Inicio", exact: true },
-  { href: "/admin/disputas", label: "Disputas" },
-  { href: "/admin/mensajes", label: "Mensajes" },
-  { href: "/admin/reservas", label: "Reservas" },
-  { href: "/admin/anuncios", label: "Anuncios" },
-  { href: "/admin/usuarios", label: "Usuarios" },
-  { href: "/admin/pagos", label: "Pagos" },
+  { href: "/admin/disputas", label: "Disputas", countKey: "disputas" },
+  {
+    href: "/admin/mensajes",
+    label: "Mensajes",
+    countKey: "mensajesUsuarios",
+  },
+  { href: "/admin/reservas", label: "Reservas", countKey: "reservas" },
+  { href: "/admin/anuncios", label: "Anuncios", countKey: "anuncios" },
+  { href: "/admin/usuarios", label: "Usuarios", countKey: "usuarios" },
+  { href: "/admin/pagos", label: "Pagos", countKey: "pagos" },
 ];
 
 function isActive(pathname: string, href: string, exact?: boolean) {
@@ -22,9 +32,11 @@ function isActive(pathname: string, href: string, exact?: boolean) {
 export function AdminShell({
   title,
   children,
+  counts,
 }: {
   title?: string;
   children: ReactNode;
+  counts?: AdminNavCounts;
 }) {
   const pathname = usePathname();
 
@@ -50,6 +62,10 @@ export function AdminShell({
       <nav className="flex gap-2 overflow-x-auto pb-1 md:flex-wrap">
         {NAV.map((item) => {
           const active = isActive(pathname, item.href, item.exact);
+          const n =
+            item.countKey && counts ? counts[item.countKey] : null;
+          const label =
+            n === null || n === undefined ? item.label : `${item.label} (${n})`;
           return (
             <Link
               key={item.href}
@@ -61,7 +77,7 @@ export function AdminShell({
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200",
               ].join(" ")}
             >
-              {item.label}
+              {label}
             </Link>
           );
         })}
