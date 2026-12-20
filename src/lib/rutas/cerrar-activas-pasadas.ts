@@ -30,8 +30,7 @@ export async function contarViajesActivosVigentes(
   const { count, error } = await admin
     .from("rutas_conductores")
     .select("id", { count: "exact", head: true })
-    .in("estado", ["activa", "reservada"])
-    .gte("fecha_llegada_prevista", new Date().toISOString());
+    .eq("estado", "activa");
 
   if (error) {
     console.error("[contar-viajes-activos]", error.message);

@@ -81,8 +81,7 @@ export async function loadAdminDashboardStats(): Promise<AdminDashboardLoadResul
       return admin
         .from("rutas_conductores")
         .select("id", { count: "exact", head: true })
-        .in("estado", ["activa", "reservada"])
-        .gte("fecha_llegada_prevista", new Date().toISOString());
+        .eq("estado", "activa");
     })(),
     admin
       .from("anuncios_bultos")

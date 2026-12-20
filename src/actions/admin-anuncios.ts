@@ -69,11 +69,13 @@ export async function loadAdminViajes(
     .order("created_at", { ascending: false })
     .limit(80);
 
-  // en_curso / activa = lo mismo que el resumen «Viajes propuestos activos»
+  // Activos = solo publicados libres (no mezclar con reservados).
+  // en_curso se acepta por enlaces antiguos del panel.
   if (estado === "en_curso" || estado === "activa") {
-    query = query
-      .in("estado", ["activa", "reservada"])
-      .gte("fecha_llegada_prevista", new Date().toISOString());
+    query = query.eq("estado", "activa");
+  } else if (estado === "reservada") {
+    // «Completada» en BD = ya hubo reserva y acabó → en admin es Reservado.
+    query = query.in("estado", ["reservada", "completada"]);
   } else if (estado && estado !== "todas") {
     query = query.eq("estado", estado);
   }
@@ -117,13 +119,14 @@ export async function loadAdminPropuestasBulto(
     .order("created_at", { ascending: false })
     .limit(80);
 
-  if (estado && estado !== "todas") {
+  if (estado === "reservado") {
+    query = query.in("estado", ["reservado", "completado"]);
+  } else if (estado && estado !== "todas") {
     query = query.eq("estado", estado);
   }
 
   const { data } = await query;
-  const rows = (data ?? []) as AnuncioBulto[];
-  const nombres = await nombresPorIds(
+  const rows = (data ?? []) as AnuncioBulto[];  const nombres = await nombresPorIds(
     admin,
     [...new Set(rows.map((r) => r.user_id))]
   );

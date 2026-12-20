@@ -35,7 +35,7 @@ export default async function AdminAnunciosPage({
         </p>
         {tab === "viajes" ? (
           <p className="mt-2 text-sm font-semibold text-emerald-800">
-            Viajes activos (fecha aún por llegar):{" "}
+            Viajes activos (publicados, sin reserva):{" "}
             {viajesResult.activosVigentes}
           </p>
         ) : null}

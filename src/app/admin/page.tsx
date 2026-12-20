@@ -145,7 +145,7 @@ export default async function AdminHomePage() {
         <AdminStatCard
           label="Viajes propuestos activos"
           value={stats.viajesActivos}
-          href="/admin/anuncios?estado=en_curso"
+          href="/admin/anuncios?estado=activa"
         />
         <AdminStatCard
           label="Propuestas de envío activas"
