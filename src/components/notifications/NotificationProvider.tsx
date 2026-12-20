@@ -157,12 +157,43 @@ export function NotificationProvider({
       } catch {
         // Si falla el relleno, igual se leen los avisos que ya haya.
       }
+      try {
+        const { reasignarPushACuentaActual } = await import(
+          "@/lib/push/browser"
+        );
+        await reasignarPushACuentaActual();
+      } catch {
+        // Sin push en este dispositivo
+      }
       if (!cancelado) await refresh();
     })();
     return () => {
       cancelado = true;
     };
   }, [userId, refresh]);
+
+  // Al pulsar un aviso push: el service worker puede pedir ir a una URL.
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
+      return;
+    }
+    function onMessage(event: MessageEvent) {
+      const data = event.data as { type?: string; url?: string } | null;
+      if (!data || data.type !== "TS_NAVIGATE" || !data.url) return;
+      try {
+        const destino = new URL(data.url, window.location.origin);
+        if (destino.origin === window.location.origin) {
+          window.location.href = destino.pathname + destino.search + destino.hash;
+        }
+      } catch {
+        // URL rara: ignorar
+      }
+    }
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => {
+      navigator.serviceWorker.removeEventListener("message", onMessage);
+    };
+  }, []);
 
   useEffect(() => {
     if (!userId) return;

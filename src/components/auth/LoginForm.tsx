@@ -82,6 +82,12 @@ export function LoginForm() {
     }
 
     clearDraft(DRAFT_KEYS.login);
+    try {
+      const { reasignarPushACuentaActual } = await import("@/lib/push/browser");
+      await reasignarPushACuentaActual();
+    } catch {
+      // Sin push: seguir al destino
+    }
     // Si el login ya trae vuelta a una reserva (p. ej. con session_id), no pisarla.
     const redirectEsReserva =
       typeof redirect === "string" && redirect.startsWith("/reservas/");

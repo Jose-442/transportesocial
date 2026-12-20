@@ -109,3 +109,29 @@ export async function unsubscribeUserFromPush(): Promise<void> {
     body: JSON.stringify({ endpoint }),
   });
 }
+
+/**
+ * Si este móvil ya tiene avisos activados, vuelve a ligar el dispositivo
+ * a la cuenta con la que estás entrado ahora (evita avisos de otra cuenta).
+ */
+export async function reasignarPushACuentaActual(): Promise<void> {
+  if (!isPushApiSupported()) return;
+  if (typeof Notification === "undefined") return;
+  if (Notification.permission !== "granted") return;
+
+  try {
+    const registration = await registerPushServiceWorker();
+    if (!registration) return;
+    await navigator.serviceWorker.ready;
+    const existing = await registration.pushManager.getSubscription();
+    if (!existing) return;
+
+    await fetch("/api/push/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(existing.toJSON()),
+    });
+  } catch {
+    // Sin red o sin push: no bloquear la sesión
+  }
+}

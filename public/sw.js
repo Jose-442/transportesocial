@@ -38,16 +38,32 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(
     self.clients
       .matchAll({ type: "window", includeUncontrolled: true })
-      .then((clients) => {
-        for (const client of clients) {
-          if ("focus" in client) {
-            client.focus();
-            if ("navigate" in client && target) {
-              return client.navigate(target);
-            }
-            return client;
+      .then((clientList) => {
+        // Preferir la ventana/app ya abierta (misma sesión), no Safari vacío.
+        const mismoOrigen = clientList.filter((client) => {
+          try {
+            return new URL(client.url).origin === self.location.origin;
+          } catch {
+            return false;
           }
+        });
+
+        const preferida =
+          mismoOrigen.find((c) => c.focused) ||
+          mismoOrigen.find((c) => "focus" in c) ||
+          null;
+
+        if (preferida) {
+          const foco = preferida.focus ? preferida.focus() : Promise.resolve();
+          return foco.then(() => {
+            if ("navigate" in preferida && typeof preferida.navigate === "function") {
+              return preferida.navigate(target);
+            }
+            preferida.postMessage({ type: "TS_NAVIGATE", url: target });
+            return preferida;
+          });
         }
+
         if (self.clients.openWindow) {
           return self.clients.openWindow(target);
         }
