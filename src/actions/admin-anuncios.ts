@@ -24,6 +24,8 @@ export type ViajeAdminItem = {
   autor_nombre: string;
   precio_publicado: number;
   created_at: string;
+  /** Solo si cancelada: conductor | cuenta_eliminada */
+  motivo_cancelacion?: RutaConductor["motivo_cancelacion"];
 };
 
 export type PropuestaBultoAdminItem = {
@@ -79,7 +81,7 @@ export async function loadAdminViajes(
   let query = admin
     .from("rutas_conductores")
     .select(
-      "id, origen, destino, estado, fecha_salida, user_id, precio_publicado, created_at"
+      "id, origen, destino, estado, fecha_salida, user_id, precio_publicado, created_at, motivo_cancelacion"
     )
     .order("created_at", { ascending: false })
     .limit(80);
@@ -115,17 +117,24 @@ export async function loadAdminViajes(
   return {
     activosVigentes: contadores.activa,
     contadores,
-    viajes: rows.map((r) => ({
-      id: r.id,
-      origen: r.origen,
-      destino: r.destino,
-      estado: r.estado,
-      fecha_salida: r.fecha_salida,
-      user_id: r.user_id,
-      autor_nombre: nombres.get(r.user_id) ?? "—",
-      precio_publicado: Number(r.precio_publicado),
-      created_at: r.created_at,
-    })),
+    viajes: rows.map((r) => {
+      let motivo = r.motivo_cancelacion ?? null;
+      if (r.estado === "cancelada" && !motivo) {
+        motivo = nombres.has(r.user_id) ? "conductor" : "cuenta_eliminada";
+      }
+      return {
+        id: r.id,
+        origen: r.origen,
+        destino: r.destino,
+        estado: r.estado,
+        fecha_salida: r.fecha_salida,
+        user_id: r.user_id,
+        autor_nombre: nombres.get(r.user_id) ?? "—",
+        precio_publicado: Number(r.precio_publicado),
+        created_at: r.created_at,
+        motivo_cancelacion: motivo,
+      };
+    }),
   };
 }
 

@@ -216,6 +216,15 @@ export function AdminAnunciosPanel({
                       {ESTADO_RUTA_LABELS[v.estado]} · {formatEur(v.precio_publicado)}{" "}
                       · {new Date(v.fecha_salida).toLocaleDateString("es-ES")}
                     </p>
+                    {v.estado === "cancelada" &&
+                    (v.motivo_cancelacion === "conductor" ||
+                      v.motivo_cancelacion === "cuenta_eliminada") ? (
+                      <p className="mt-1 text-sm font-semibold text-red-800">
+                        {v.motivo_cancelacion === "conductor"
+                          ? "Motivo: canceló solo el viaje"
+                          : "Motivo: cancelación de cuenta"}
+                      </p>
+                    ) : null}
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-2">
                     <Link
