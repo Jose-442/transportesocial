@@ -90,7 +90,12 @@ export function BottomNav() {
         if (rect.height < 8 || rect.bottom < window.innerHeight * 0.5) return;
         tope = Math.min(tope, rect.top);
       });
-      setSeparacion(Math.ceil(window.innerHeight - tope) + 12);
+      const alto = Math.ceil(window.innerHeight - tope);
+      document.documentElement.style.setProperty(
+        "--ts-bottom-nav",
+        `${alto}px`
+      );
+      setSeparacion(alto + 12);
     };
     medir();
     const obs = new ResizeObserver(medir);

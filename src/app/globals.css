@@ -3,6 +3,7 @@
 :root {
   --background: #f8fafc;
   --foreground: #18181b;
+  --ts-bottom-nav: 5.5rem;
 }
 
 @theme inline {

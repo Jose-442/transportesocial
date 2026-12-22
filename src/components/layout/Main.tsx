@@ -6,6 +6,7 @@ import { useEffect, type ReactNode } from "react";
 export function Main({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isHome = pathname === "/";
+  const isChat = /^\/reservas\/[^/]+\/chat\/?$/.test(pathname);
 
   useEffect(() => {
     const noSubir = () => {
@@ -45,7 +46,9 @@ export function Main({ children }: { children: ReactNode }) {
         "mx-auto w-full flex-1",
         isHome
           ? "max-w-none bg-emerald-700 px-0 py-0 pb-28 md:pb-24"
-          : "min-h-[calc(100dvh-7rem)] max-w-lg px-4 py-4 pb-36 md:max-w-2xl md:pb-52 lg:max-w-4xl",
+          : isChat
+            ? "flex min-h-0 flex-col max-w-lg px-4 pt-3 pb-[calc(var(--ts-bottom-nav)+0.5rem)] md:max-w-2xl lg:max-w-4xl"
+            : "min-h-[calc(100dvh-7rem)] max-w-lg px-4 py-4 pb-36 md:max-w-2xl md:pb-52 lg:max-w-4xl",
       ].join(" ")}
     >
       {children}

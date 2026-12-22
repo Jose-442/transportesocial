@@ -205,60 +205,66 @@ export default async function ReservaChatPage({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="flex h-[calc(100dvh-3rem-0.75rem-var(--ts-bottom-nav)-0.5rem)] min-h-0 flex-col gap-2 overflow-hidden">
       <MarcarNotificacionesEnlaceLeida
         enlaces={[`/reservas/${id}`, `/reservas/${id}/chat`]}
       />
-      <Link
-        href={`/reservas/${id}`}
-        className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-700"
-      >
-        ← Volver a la reserva
-      </Link>
-      <div className="space-y-2">
-        <ButtonLink
-          href={`/perfil/${otroId}`}
-          variant="secondary"
-          fullWidth
-          className="justify-between gap-3 px-3"
-        >
-          <span className="flex min-w-0 items-center gap-3 text-left">
-            <UserAvatar
-              name={otroNombre}
-              avatarUrl={otro?.avatar_url}
-              size={40}
-            />
-            <span className="truncate text-base font-bold text-zinc-900">
-              {otroNombre}
-            </span>
-          </span>
-          <span>Ver</span>
-        </ButtonLink>
-        <ButtonLink
+      <div className="max-h-[45%] shrink-0 overflow-y-auto">
+        <Link
           href={`/reservas/${id}`}
-          variant="secondary"
-          fullWidth
-          className="justify-between gap-3 px-3"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-700"
         >
-          <span className="min-w-0 text-left text-sm font-semibold text-zinc-800">
-            {tituloViaje}
-          </span>
-          <span className="shrink-0">Ver</span>
-        </ButtonLink>
+          ← Volver a la reserva
+        </Link>
+        <div className="mt-2 space-y-2">
+          <ButtonLink
+            href={`/perfil/${otroId}`}
+            variant="secondary"
+            fullWidth
+            className="justify-between gap-3 px-3"
+          >
+            <span className="flex min-w-0 items-center gap-3 text-left">
+              <UserAvatar
+                name={otroNombre}
+                avatarUrl={otro?.avatar_url}
+                size={40}
+              />
+              <span className="truncate text-base font-bold text-zinc-900">
+                {otroNombre}
+              </span>
+            </span>
+            <span>Ver</span>
+          </ButtonLink>
+          <ButtonLink
+            href={`/reservas/${id}`}
+            variant="secondary"
+            fullWidth
+            className="justify-between gap-3 px-3"
+          >
+            <span className="min-w-0 text-left text-sm font-semibold text-zinc-800">
+              {tituloViaje}
+            </span>
+            <span className="shrink-0">Ver</span>
+          </ButtonLink>
+        </div>
+        {esCliente && revisionFueraWeb ? (
+          <p className="mt-2 text-sm text-amber-950">
+            {MENSAJE_CANCELACION_BLOQUEADA}
+          </p>
+        ) : esCliente &&
+          politica?.puede &&
+          politica.tipo &&
+          textoAyudaCancelar ? (
+          <div className="mt-2">
+            <CancelarReservaBoton
+              reservaId={id}
+              textoBoton={textoBotonCancelacion(politica.tipo)}
+              textoAyuda={textoAyudaCancelar}
+            />
+          </div>
+        ) : null}
       </div>
-      {esCliente && revisionFueraWeb ? (
-        <p className="text-sm text-amber-950">{MENSAJE_CANCELACION_BLOQUEADA}</p>
-      ) : esCliente &&
-        politica?.puede &&
-        politica.tipo &&
-        textoAyudaCancelar ? (
-        <CancelarReservaBoton
-          reservaId={id}
-          textoBoton={textoBotonCancelacion(politica.tipo)}
-          textoAyuda={textoAyudaCancelar}
-        />
-      ) : null}
-      <Card>
+      <Card className="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
         <ChatPanel
           reservaId={id}
           canalId={canal.id}

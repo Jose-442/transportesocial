@@ -241,15 +241,15 @@ export function ChatPanel({
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <p className="text-xs text-zinc-500">
+    <div className="flex h-full min-h-0 flex-1 flex-col gap-2">
+      <p className="shrink-0 text-xs text-zinc-500">
         Usad el chat interno para coordinaros. Por seguridad no está permitido
         compartir ni teléfonos ni correos; el chat es solo para eso.
       </p>
       {mensajes.length > 0 ? (
         <div
           ref={listaRef}
-          className="max-h-80 space-y-2 overflow-y-auto rounded-xl border border-zinc-200 bg-zinc-50 p-3"
+          className="min-h-0 flex-1 space-y-2 overflow-y-auto rounded-xl border border-zinc-200 bg-zinc-50 p-3"
         >
           {mensajes.map((m) => {
             const propio = m.remitente_id === userId;
@@ -347,7 +347,7 @@ export function ChatPanel({
           <div ref={bottomRef} />
         </div>
       ) : null}
-      <form onSubmit={onSubmit} className="space-y-2" onKeyDown={onEnterEnviar}>
+      <form onSubmit={onSubmit} className="shrink-0 space-y-2" onKeyDown={onEnterEnviar}>
         <label className="block space-y-1.5" data-campo="">
           <span className="text-sm font-medium text-zinc-800">Mensaje</span>
           <textarea
