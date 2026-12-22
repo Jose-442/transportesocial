@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Notificacion, Reserva } from "@/types/database";
 import { NotificacionesLista } from "@/components/notifications/NotificacionesLista";
-import { NotificacionesMarcarTodasLeidas } from "@/components/notifications/NotificacionesMarcarTodasLeidas";
 import {
   agruparReservasMismoCobro,
   avisoPendienteAlDia,
@@ -98,7 +97,6 @@ export default async function NotificacionesPage() {
 
   return (
     <div className="space-y-4">
-      <NotificacionesMarcarTodasLeidas />
       <h1 className="text-2xl font-bold text-zinc-900">Notificaciones</h1>
       <NotificacionesLista notificaciones={avisos} />
     </div>
