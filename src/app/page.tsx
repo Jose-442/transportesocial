@@ -517,6 +517,7 @@ export default async function HomePage() {
                 <h1>
                   <span>Viaja barato.</span>
                   <span>Y con bultos y mascotas.</span>
+                  <span>y tambien en moto y en bici</span>
                 </h1>
                 <p className="portada-lead">
                   Conectamos conductores fiables con quienes necesitan viajar,
