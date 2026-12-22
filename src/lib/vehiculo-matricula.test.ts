@@ -84,9 +84,34 @@ describe("matrícula", () => {
     ]);
   });
 
+  it("la bici queda completa solo con el tipo", () => {
+    expect(
+      perfilVehiculoIncompleto({
+        vehiculo_tipo: "bici",
+        vehiculo_marca: null,
+        vehiculo_modelo: null,
+        vehiculo_anio: null,
+        distintivo_ambiental: null,
+        vehiculo_matricula: null,
+      })
+    ).toBe(false);
+  });
+
   it("la ficha pública no pide la matrícula para mostrar el vehículo", () => {
     expect(resumenVehiculoPublico(vehiculoBase)).toBe(
       "Ford Transit (2018) · C (verde)"
     );
+  });
+
+  it("en el perfil, la bici se enseña solo como Bicicleta", () => {
+    expect(
+      resumenVehiculoPublico({
+        vehiculo_tipo: "bici",
+        vehiculo_marca: null,
+        vehiculo_modelo: null,
+        vehiculo_anio: null,
+        distintivo_ambiental: null,
+      })
+    ).toBe("Bicicleta");
   });
 });

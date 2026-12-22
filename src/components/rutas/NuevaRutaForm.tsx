@@ -18,6 +18,7 @@ import { guardarIdentidadParaPagar } from "@/lib/guardar-identidad-pago";
 import { AsientosLibresDots } from "@/components/capacidad/AsientosLibresDots";
 import { scrollAlCampo, scrollAlSiguienteVacio } from "@/lib/scroll-campo";
 import { MAX_ASIENTOS_POR_VIAJE } from "@/lib/constants";
+import { plazasMaximasVehiculo } from "@/lib/vehiculo";
 import { ESPACIO_SELECT_OPTIONS } from "@/lib/espacio-opciones";
 import { calcPrecioConComision, formatEur } from "@/lib/pricing";
 import {
@@ -322,9 +323,9 @@ export function NuevaRutaForm({
   const plazas = parseInt(form.plazas_acompanante, 10);
   const plazasOfrecidas =
     llevaPasajeros &&
-    (form.plazas_acompanante === "1" ||
-      form.plazas_acompanante === "2" ||
-      form.plazas_acompanante === "3") &&
+    Number.isInteger(plazas) &&
+    plazas >= 1 &&
+    plazas <= plazasMaximasVehiculo(tipoVehiculo) &&
     !Number.isNaN(plazas)
       ? plazas
       : 0;
@@ -455,6 +456,10 @@ export function NuevaRutaForm({
     suavesSinConfirmar.length,
   ]);
 
+  const plazasMax = plazasMaximasVehiculo(tipoVehiculo);
+  const tiposOferta = TIPOS_BOTON.filter((opcion) =>
+    plazasMax > 0 ? true : opcion.value === "solo_bulto"
+  );
   const tamanosOk = tamanosPermitidosParaVehiculo(tipoVehiculo);
   const opcionesEspacio = ESPACIO_SELECT_OPTIONS.filter((o) =>
     tamanosOk.includes(o.value)
@@ -468,6 +473,12 @@ export function NuevaRutaForm({
       )
     ) {
       updateField("espacio_tamano", "");
+    }
+    if (
+      plazasMaximasVehiculo(tipoVehiculo) === 0 &&
+      form.tipo_oferta !== "solo_bulto"
+    ) {
+      updateField("tipo_oferta", "solo_bulto");
     }
     // Solo al cambiar el vehículo / tamaños permitidos.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -612,9 +623,9 @@ export function NuevaRutaForm({
     if (conPasajeros) {
       const plazasDraft = parseInt(draft.plazas_acompanante, 10);
       if (
-        draft.plazas_acompanante !== "1" &&
-        draft.plazas_acompanante !== "2" &&
-        draft.plazas_acompanante !== "3"
+        !["1", "2", "3"].includes(draft.plazas_acompanante) ||
+        parseInt(draft.plazas_acompanante, 10) >
+          plazasMaximasVehiculo(tipoVehiculo)
       ) {
         errors.plazas_acompanante = "Marca cuántas plazas ofreces.";
       }
@@ -1144,7 +1155,7 @@ export function NuevaRutaForm({
           ¿Qué ofreces en este viaje?
         </p>
         <div className="flex flex-col gap-2 sm:flex-row">
-          {TIPOS_BOTON.map((opcion) => (
+          {tiposOferta.map((opcion) => (
             <button
               key={opcion.value}
               type="button"
@@ -1385,10 +1396,11 @@ export function NuevaRutaForm({
             )}
           </div>
           <p className="text-xs text-zinc-500">
-            Máximo {MAX_ASIENTOS_POR_VIAJE} plazas por viaje.
+            Máximo {plazasMax || MAX_ASIENTOS_POR_VIAJE}{" "}
+            {plazasMax === 1 ? "plaza" : "plazas"} por viaje.
           </p>
           <div className="flex gap-2">
-            {([1, 2, 3] as const).map((n) => (
+            {Array.from({ length: plazasMax || MAX_ASIENTOS_POR_VIAJE }, (_, i) => i + 1).map((n) => (
               <button
                 key={n}
                 type="button"

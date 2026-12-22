@@ -28,6 +28,15 @@ describe("rangoPrecioVisibleBulto", () => {
     ]);
   });
 
+  it("moto y bici solo ofrecen bulto pequeño", () => {
+    expect(tamanosPermitidosParaVehiculo("moto")).toEqual([
+      "Pequeño (Maleta)",
+    ]);
+    expect(tamanosPermitidosParaVehiculo("bici")).toEqual([
+      "Pequeño (Maleta)",
+    ]);
+  });
+
   it("multiplicador solo sube el máximo", () => {
     const base = rangoPrecioVisibleBulto({
       tamano: "Medio (Frigorífico estándar)",

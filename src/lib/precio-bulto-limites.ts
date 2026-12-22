@@ -41,6 +41,8 @@ export const MULTIPLICADOR_MAX_VEHICULO: Record<TipoVehiculo, number> = {
   furgon_grande: 1.25,
   camion_mediano: 1.4,
   trailer: 1.6,
+  moto: 1,
+  bici: 1,
 };
 
 /** Tamaño máximo que puede ofrecer cada vehículo. */
@@ -53,6 +55,8 @@ export const TAMANO_MAX_VEHICULO: Record<TipoVehiculo, EspacioOpcion> = {
   furgon_grande: "XXL (Mudanza completa)",
   camion_mediano: "XXL (Mudanza completa)",
   trailer: "XXL (Mudanza completa)",
+  moto: "Pequeño (Maleta)",
+  bici: "Pequeño (Maleta)",
 };
 
 const ORDEN_TAMANO: EspacioOpcion[] = [...ESPACIO_OPCIONES];

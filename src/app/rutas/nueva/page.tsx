@@ -8,7 +8,11 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { getOrCreateProfile } from "@/lib/profile";
 import { identidadListaParaPagar } from "@/lib/identidad-pago";
-import { perfilVehiculoIncompleto } from "@/lib/vehiculo";
+import {
+  ERROR_BICI_SOLO_CIUDAD,
+  perfilVehiculoIncompleto,
+} from "@/lib/vehiculo";
+import { ButtonLink } from "@/components/ui/Button";
 import { cargarRutaParaRepetir } from "@/lib/rutas/repetir-ruta";
 import type { NuevaRutaDraft } from "@/lib/form-draft";
 import { redirect } from "next/navigation";
@@ -75,6 +79,17 @@ export default async function NuevaRutaPage({
       bancoAccountId = profile.stripe_connect_account_id ?? null;
       tipoVehiculo = profile.vehiculo_tipo ?? null;
     }
+  }
+
+  if (tipoVehiculo === "bici") {
+    return (
+      <div className="space-y-3">
+        <p className="text-base text-zinc-800">{ERROR_BICI_SOLO_CIUDAD}</p>
+        <ButtonLink href="/ciudad/nueva" fullWidth>
+          Publicar ruta dentro de mi ciudad
+        </ButtonLink>
+      </div>
+    );
   }
 
   return (

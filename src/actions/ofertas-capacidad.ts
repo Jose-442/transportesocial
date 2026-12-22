@@ -7,6 +7,13 @@ import { calcPrecioConComision } from "@/lib/pricing";
 import { MENSAJE_PRECIO_ENTERO, precioEntero } from "@/lib/precio-minimo";
 import { puedeAnadirAsientos } from "@/lib/capacidad/asientos";
 import { ESPACIO_OPCIONES } from "@/lib/espacio-opciones";
+import { plazasAsientoTotalesEnRuta } from "@/lib/capacidad/asientos";
+import { tamanosPermitidosParaVehiculo } from "@/lib/precio-bulto-limites";
+import {
+  ERROR_BICI_SOLO_PAQUETES,
+  ERROR_MOTO_UNA_PLAZA,
+  plazasMaximasVehiculo,
+} from "@/lib/vehiculo";
 import type { OfertaCapacidad } from "@/types/database";
 
 const espaciosValidos = new Set<string>(ESPACIO_OPCIONES);
@@ -74,6 +81,14 @@ export async function crearOfertaCapacidad(formData: FormData) {
 
   const ofertas = (existentes as OfertaCapacidad[]) ?? [];
 
+  const { data: perfilVehiculo } = await supabase
+    .from("profiles")
+    .select("vehiculo_tipo")
+    .eq("id", user.id)
+    .maybeSingle();
+  const tipoVehiculo = perfilVehiculo?.vehiculo_tipo ?? null;
+  const plazasMax = plazasMaximasVehiculo(tipoVehiculo);
+
   let insert: Record<string, unknown> = {
     ruta_conductor_id: rutaId,
     tipo,
@@ -89,6 +104,15 @@ export async function crearOfertaCapacidad(formData: FormData) {
     if (!espaciosValidos.has(espacioTamano)) {
       return { error: "Selecciona un tamaño de espacio válido." };
     }
+    if (
+      !tamanosPermitidosParaVehiculo(tipoVehiculo).includes(
+        espacioTamano as ReturnType<typeof tamanosPermitidosParaVehiculo>[number]
+      )
+    ) {
+      return {
+        error: "Con tu tipo de vehículo no puedes ofrecer ese tamaño de bulto.",
+      };
+    }
     insert = {
       ...insert,
       espacio_tamano: espacioTamano,
@@ -99,6 +123,17 @@ export async function crearOfertaCapacidad(formData: FormData) {
     const plazas = Number(formData.get("plazas_totales"));
     if (!Number.isInteger(plazas) || plazas < 1) {
       return { error: "Indica cuántas plazas ofreces (mínimo 1)." };
+    }
+    if (plazasMax < 1) {
+      return { error: ERROR_BICI_SOLO_PAQUETES };
+    }
+    if (plazasAsientoTotalesEnRuta(ofertas) + plazas > plazasMax) {
+      return {
+        error:
+          plazasMax === 1
+            ? ERROR_MOTO_UNA_PLAZA
+            : "Máximo 3 plazas de acompañante en total por viaje.",
+      };
     }
     if (!puedeAnadirAsientos(ofertas, plazas)) {
       return {

@@ -7,8 +7,9 @@ import { Input, Textarea } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { crearOfertaCapacidad } from "@/actions/ofertas-capacidad";
 import { ESPACIO_SELECT_OPTIONS } from "@/lib/espacio-opciones";
-import { MAX_ASIENTOS_POR_VIAJE } from "@/lib/constants";
-import { plazasAsientoDisponiblesRestantes } from "@/lib/capacidad/asientos";
+import { plazasAsientoTotalesEnRuta } from "@/lib/capacidad/asientos";
+import { tamanosPermitidosParaVehiculo } from "@/lib/precio-bulto-limites";
+import { plazasMaximasVehiculo } from "@/lib/vehiculo";
 import type { OfertaCapacidad } from "@/types/database";
 import { DRAFT_KEYS } from "@/lib/form-draft";
 import { textoPrecioEntero } from "@/lib/precio-minimo";
@@ -19,11 +20,13 @@ export function AnadirCapacidadForm({
   rutaId,
   ofertasExistentes,
   bultoPrincipalReservado = false,
+  tipoVehiculo = null,
 }: {
   rutaId: string;
   ofertasExistentes: OfertaCapacidad[];
   /** Solo true si hay reserva de bulto (ruta_directa), no de plazas. */
   bultoPrincipalReservado?: boolean;
+  tipoVehiculo?: string | null;
 }) {
   const router = useRouter();
   const { form, setForm, clear } = useFormDraft(DRAFT_KEYS.capacidad(rutaId), {
@@ -51,7 +54,15 @@ export function AnadirCapacidadForm({
     return () => window.clearTimeout(espera);
   }, [tipo]);
 
-  const plazasRestantes = plazasAsientoDisponiblesRestantes(ofertasExistentes);
+  const plazasMax = plazasMaximasVehiculo(tipoVehiculo);
+  const plazasRestantes = Math.max(
+    0,
+    plazasMax - plazasAsientoTotalesEnRuta(ofertasExistentes)
+  );
+  const tipoElegido = plazasMax < 1 ? "bulto" : tipo;
+  const opcionesEspacio = ESPACIO_SELECT_OPTIONS.filter((o) =>
+    tamanosPermitidosParaVehiculo(tipoVehiculo).includes(o.value)
+  );
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -62,7 +73,7 @@ export function AnadirCapacidadForm({
 
     const formData = new FormData(e.currentTarget);
     formData.set("ruta_id", rutaId);
-    formData.set("tipo", tipo);
+    formData.set("tipo", tipoElegido);
 
     let result: Awaited<ReturnType<typeof crearOfertaCapacidad>>;
     try {
@@ -105,7 +116,7 @@ export function AnadirCapacidadForm({
           onClick={() => setForm((prev) => ({ ...prev, tipo: "bulto" }))}
           className={[
             "flex-1 rounded-xl border px-3 py-2 text-sm font-medium",
-            tipo === "bulto"
+            tipoElegido === "bulto"
               ? "border-emerald-600 bg-emerald-50 text-emerald-800"
               : "border-zinc-200 text-zinc-700",
           ].join(" ")}
@@ -118,21 +129,21 @@ export function AnadirCapacidadForm({
           disabled={plazasRestantes < 1}
           className={[
             "flex-1 rounded-xl border px-3 py-2 text-sm font-medium disabled:opacity-50",
-            tipo === "asiento"
+            tipoElegido === "asiento"
               ? "border-emerald-600 bg-emerald-50 text-emerald-800"
               : "border-zinc-200 text-zinc-700",
           ].join(" ")}
         >
-          Plazas ({plazasRestantes}/{MAX_ASIENTOS_POR_VIAJE})
+          Plazas ({plazasRestantes}/{plazasMax})
         </button>
       </div>
 
-      {tipo === "bulto" ? (
+      {tipoElegido === "bulto" ? (
         <>
           <Select
             label="Espacio disponible"
             name="espacio_tamano"
-            options={ESPACIO_SELECT_OPTIONS}
+            options={opcionesEspacio}
             required
             value={form.espacio_tamano}
             onChange={(e) =>
@@ -181,7 +192,7 @@ export function AnadirCapacidadForm({
         }
         required
         hint={
-          tipo === "asiento"
+          tipoElegido === "asiento"
             ? "Precio por plaza; los gastos de gestión se añaden al publicar."
             : "Precio neto del bulto; los gastos de gestión se añaden al publicar."
         }

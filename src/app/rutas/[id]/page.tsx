@@ -1050,6 +1050,7 @@ export default async function RutaDetallePage({
             rutaId={ruta.id}
             ofertasExistentes={ofertas}
             bultoPrincipalReservado={ocupacion.bultoOcupado}
+            tipoVehiculo={proponente?.vehiculo_tipo ?? null}
           />
           {ofertas.length > 0 && (
             <div className="mt-4 border-t border-zinc-200 pt-4">

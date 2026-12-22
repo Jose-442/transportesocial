@@ -38,6 +38,7 @@ import {
   tipoOfertaLlevaPasajeros,
 } from "@/lib/ruta-oferta";
 import { perfilVehiculoIncompleto, ERROR_VEHICULO_INCOMPLETO } from "@/lib/vehiculo";
+import { errorOfertaSegunVehiculo } from "@/lib/vehiculo-oferta";
 import {
   assertCanPublish,
   consumePublicationCredit,
@@ -102,6 +103,20 @@ export async function crearRutaCiudad(formData: FormData) {
   }
   const conBulto = tipoOfertaLlevaBulto(tipoOferta);
   const conPasajeros = tipoOfertaLlevaPasajeros(tipoOferta);
+  const plazasPrevias = parseInt(
+    String(formData.get("plazas_acompanante") ?? "").trim(),
+    10
+  );
+  const corteVehiculo = errorOfertaSegunVehiculo({
+    tipoVehiculo: profile.vehiculo_tipo,
+    enCiudad: true,
+    conPasajeros,
+    plazas: Number.isInteger(plazasPrevias) ? plazasPrevias : 0,
+    tamanosBulto: conBulto
+      ? [String(formData.get("espacio_tamano") ?? "").trim()]
+      : [],
+  });
+  if (corteVehiculo) return { error: corteVehiculo };
 
   const kmCiudad = KM_REFERENCIA_CIUDAD;
   const minimoVisibleCiudad = precioMinimoDesdeMetros(kmCiudad * 1000);

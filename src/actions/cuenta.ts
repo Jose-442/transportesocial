@@ -9,12 +9,15 @@ import { ejecutarEliminacionUsuario } from "@/lib/cuenta/ejecutar-eliminacion-us
 import { enviarEnlaceRecuperarContrasena } from "@/lib/auth/enviar-recuperacion";
 import { createBillingPortalSession } from "@/lib/stripe/billing-portal";
 import {
+  ERROR_CAMBIO_VEHICULO_CON_VIAJE,
   isDistintivoAmbiental,
   isTipoVehiculo,
   normalizarMatricula,
+  vehiculoPideFichaCompleta,
   VEHICULO_ANIO_MAX,
   VEHICULO_ANIO_MIN,
 } from "@/lib/vehiculo";
+import { tieneViajePublicadoVivo } from "@/lib/cuenta/vehiculo-viaje-vivo";
 import {
   normalizarDocumentoIdentidad,
   normalizarTelefonoEs,
@@ -85,6 +88,45 @@ export async function actualizarVehiculo(input: {
   matricula: string;
   tipo: string;
 }): Promise<{ error?: string; ok?: boolean }> {
+  if (!isTipoVehiculo(input.tipo)) {
+    return { error: "Selecciona el tipo de vehículo." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "No autenticado." };
+
+  if (await tieneViajePublicadoVivo(supabase, user.id)) {
+    return { error: ERROR_CAMBIO_VEHICULO_CON_VIAJE };
+  }
+
+  if (!vehiculoPideFichaCompleta(input.tipo)) {
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        vehiculo_tipo: input.tipo,
+        vehiculo_marca: null,
+        vehiculo_modelo: null,
+        vehiculo_anio: null,
+        distintivo_ambiental: null,
+        vehiculo_matricula: null,
+      })
+      .eq("id", user.id);
+
+    if (error) return { error: supabaseErrorMessage(error) };
+
+    revalidatePath("/cuenta");
+    revalidatePath(`/perfil/${user.id}`);
+    revalidatePath("/bultos", "layout");
+    revalidatePath("/rutas", "layout");
+    revalidatePath("/rutas/nueva");
+    revalidatePath("/ciudad/nueva");
+    revalidatePath("/publicar");
+    return { ok: true };
+  }
+
   const marca = input.marca.trim();
   const modelo = input.modelo.trim();
   const anio = parseInt(input.anio, 10);
@@ -112,21 +154,12 @@ export async function actualizarVehiculo(input: {
     };
   }
 
-  if (!isTipoVehiculo(input.tipo)) {
-    return { error: "Selecciona el tipo de vehículo." };
-  }
   if (!isDistintivoAmbiental(input.distintivo)) {
     return { error: "Selecciona tu distintivo ambiental." };
   }
   if (!matricula) {
     return { error: "Escribe una matrícula válida. Ejemplo: 1234BCD" };
   }
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: "No autenticado." };
 
   const { error } = await supabase
     .from("profiles")
@@ -147,6 +180,8 @@ export async function actualizarVehiculo(input: {
   revalidatePath("/bultos", "layout");
   revalidatePath("/rutas", "layout");
   revalidatePath("/rutas/nueva");
+  revalidatePath("/ciudad/nueva");
+  revalidatePath("/publicar");
   return { ok: true };
 }
 

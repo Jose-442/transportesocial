@@ -17,6 +17,7 @@ import {
   zonasParaDesplegable,
 } from "@/lib/ciudad/zonas-burgos";
 import { MAX_ASIENTOS_POR_VIAJE } from "@/lib/constants";
+import { plazasMaximasVehiculo } from "@/lib/vehiculo";
 import { ESPACIO_SELECT_OPTIONS } from "@/lib/espacio-opciones";
 import { DRAFT_KEYS } from "@/lib/form-draft";
 import {
@@ -159,6 +160,10 @@ export function PublicarCiudadForm({
   const netoPlaza = Number.parseInt(form.precioPlaza, 10) || 0;
   const visiblePlaza = netoPlaza > 0 ? calcPrecioConComision(netoPlaza) : 0;
 
+  const plazasMax = plazasMaximasVehiculo(tipoVehiculo);
+  const tiposOferta = TIPOS.filter((opcion) =>
+    plazasMax > 0 ? true : opcion.value === "solo_bulto"
+  );
   const tamanosOk = tamanosPermitidosParaVehiculo(tipoVehiculo);
   const opcionesEspacio = ESPACIO_SELECT_OPTIONS.filter((o) =>
     tamanosOk.includes(o.value)
@@ -170,6 +175,9 @@ export function PublicarCiudadForm({
       !tamanosOk.includes(form.espacio as (typeof tamanosOk)[number])
     ) {
       setForm((prev) => ({ ...prev, espacio: "" }));
+    }
+    if (plazasMaximasVehiculo(tipoVehiculo) === 0 && form.tipo !== "solo_bulto") {
+      setForm((prev) => ({ ...prev, tipo: "solo_bulto", plazas: "" }));
     }
     // Solo al cambiar el vehículo / tamaños permitidos.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -232,6 +240,21 @@ export function PublicarCiudadForm({
           setError(`${tam}: ${avisoE}`);
           return;
         }
+      }
+    }
+    if (llevaPlaza) {
+      const plazasElegidas = Number.parseInt(form.plazas, 10);
+      if (
+        !Number.isInteger(plazasElegidas) ||
+        plazasElegidas < 1 ||
+        plazasElegidas > plazasMax
+      ) {
+        setError(
+          plazasMax === 1
+            ? "En moto solo puedes ofrecer 1 plaza."
+            : "Marca cuántas plazas ofreces."
+        );
+        return;
       }
     }
     if (llevaPlaza && visiblePlaza > 0) {
@@ -414,7 +437,7 @@ export function PublicarCiudadForm({
           ¿Qué ofreces en este trayecto?
         </p>
         <div className="flex flex-col gap-2 sm:flex-row">
-          {TIPOS.map((opcion) => (
+          {tiposOferta.map((opcion) => (
             <button
               key={opcion.value}
               type="button"
@@ -616,10 +639,10 @@ export function PublicarCiudadForm({
             {...(!form.plazas ? { "data-campo-vacio": "" } : {})}
           >
             <p className="text-sm font-medium text-zinc-800">
-              Plazas (máximo {MAX_ASIENTOS_POR_VIAJE})
+              Plazas (máximo {plazasMax || MAX_ASIENTOS_POR_VIAJE})
             </p>
             <div className="flex gap-2">
-              {([1, 2, 3] as const).map((n) => (
+              {Array.from({ length: plazasMax || MAX_ASIENTOS_POR_VIAJE }, (_, i) => i + 1).map((n) => (
                 <button
                   key={n}
                   type="button"

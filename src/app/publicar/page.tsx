@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { createClient } from "@/lib/supabase/server";
+import { getOrCreateProfile } from "@/lib/profile";
+import { ERROR_BICI_SOLO_CIUDAD } from "@/lib/vehiculo";
 
 export const metadata = { title: "¿Qué quieres hacer?" };
 
@@ -17,6 +19,9 @@ export default async function PublicarElegirPage({
   } = await supabase.auth.getUser();
   if (!user) redirect("/login?redirect=/publicar");
 
+  const profileResult = await getOrCreateProfile(supabase, user);
+  const esBici = profileResult.profile?.vehiculo_tipo === "bici";
+
   const params = await searchParams;
   const desdeVehiculo =
     (Array.isArray(params.desde) ? params.desde[0] : params.desde) ===
@@ -30,9 +35,13 @@ export default async function PublicarElegirPage({
       </h1>
 
       <Card className="space-y-3">
-        <ButtonLink href={`/rutas/nueva${q}`} variant="primary" fullWidth>
-          Publicar viaje de una localidad a otra
-        </ButtonLink>
+        {esBici ? (
+          <p className="text-sm text-zinc-700">{ERROR_BICI_SOLO_CIUDAD}</p>
+        ) : (
+          <ButtonLink href={`/rutas/nueva${q}`} variant="primary" fullWidth>
+            Publicar viaje de una localidad a otra
+          </ButtonLink>
+        )}
         <ButtonLink href={`/ciudad/nueva${q}`} variant="secondary" fullWidth>
           Publicar ruta dentro de mi ciudad
         </ButtonLink>

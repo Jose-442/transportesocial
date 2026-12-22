@@ -44,6 +44,8 @@ export const TIPOS_VEHICULO = [
   "furgon_grande",
   "camion_mediano",
   "trailer",
+  "moto",
+  "bici",
 ] as const;
 
 export type TipoVehiculo = (typeof TIPOS_VEHICULO)[number];
@@ -57,7 +59,41 @@ export const TIPO_VEHICULO_LABELS: Record<TipoVehiculo, string> = {
   trailer: "Tráiler",
   pickup: "Pickup",
   remolque_abierto: "Remolque abierto",
+  moto: "Moto",
+  bici: "Bicicleta",
 };
+
+export const ERROR_CAMBIO_VEHICULO_CON_VIAJE =
+  "No puedes cambiar el vehículo mientras tengas un viaje publicado con plazas o bultos.";
+
+export const ERROR_BICI_SOLO_CIUDAD =
+  "Con la bicicleta solo puedes publicar trayectos dentro de tu ciudad, y solo paquetes.";
+
+export const ERROR_BICI_SOLO_PAQUETES =
+  "Con la bicicleta solo puedes ofrecer paquetes.";
+
+export const ERROR_MOTO_UNA_PLAZA = "En moto solo puedes ofrecer 1 plaza.";
+
+/** La bici se registra solo con el tipo. El resto pide ficha completa. */
+export function vehiculoPideFichaCompleta(
+  tipo: string | null | undefined
+): boolean {
+  return tipo !== "bici";
+}
+
+export function plazasMaximasVehiculo(
+  tipo: string | null | undefined
+): number {
+  if (tipo === "bici") return 0;
+  if (tipo === "moto") return 1;
+  return 3;
+}
+
+export function vehiculoPuedeCarretera(
+  tipo: string | null | undefined
+): boolean {
+  return tipo !== "bici";
+}
 
 export const TIPO_VEHICULO_OPTIONS = TIPOS_VEHICULO.map((value) => ({
   value,
@@ -91,6 +127,13 @@ export function perfilVehiculoIncompleto(profile: {
   vehiculo_matricula?: string | null;
   vehiculo_tipo?: string | null;
 }): boolean {
+  if (
+    Object.prototype.hasOwnProperty.call(profile, "vehiculo_tipo") &&
+    !isTipoVehiculo(profile.vehiculo_tipo ?? "")
+  ) {
+    return true;
+  }
+  if (profile.vehiculo_tipo === "bici") return false;
   if (!profile.vehiculo_marca?.trim()) return true;
   if (!profile.vehiculo_modelo?.trim()) return true;
   if (
@@ -112,32 +155,36 @@ export function perfilVehiculoIncompleto(profile: {
   ) {
     return true;
   }
-  if (
-    Object.prototype.hasOwnProperty.call(profile, "vehiculo_tipo") &&
-    !isTipoVehiculo(profile.vehiculo_tipo ?? "")
-  ) {
-    return true;
-  }
   return false;
 }
 
 export function resumenVehiculoPublico(profile: {
+  vehiculo_tipo?: string | null;
   vehiculo_marca?: string | null;
   vehiculo_modelo?: string | null;
   vehiculo_anio?: number | null;
   distintivo_ambiental?: string | null;
 }): string | null {
+  if (profile.vehiculo_tipo === "bici") {
+    return TIPO_VEHICULO_LABELS.bici;
+  }
   if (perfilVehiculoIncompleto(profile)) return null;
 
-  const marca = profile.vehiculo_marca!.trim();
-  const modelo = profile.vehiculo_modelo!.trim();
-  const anio = profile.vehiculo_anio!;
-  const distintivo =
-    DISTINTIVO_AMBIENTAL_LABELS[
-      profile.distintivo_ambiental as DistintivoAmbiental
-    ];
+  const marca = profile.vehiculo_marca?.trim() ?? "";
+  const modelo = profile.vehiculo_modelo?.trim() ?? "";
+  const anio = profile.vehiculo_anio;
+  const distintivoClave = profile.distintivo_ambiental;
+  if (
+    !marca ||
+    !modelo ||
+    !anio ||
+    !distintivoClave ||
+    !isDistintivoAmbiental(distintivoClave)
+  ) {
+    return null;
+  }
 
-  return `${marca} ${modelo} (${anio}) · ${distintivo}`;
+  return `${marca} ${modelo} (${anio}) · ${DISTINTIVO_AMBIENTAL_LABELS[distintivoClave]}`;
 }
 
 /** Lo que se puede enseñar del vehículo en listados / ficha pública. La matrícula no entra. */

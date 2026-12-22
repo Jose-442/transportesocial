@@ -25,6 +25,8 @@ import {
 } from "@/actions/stripe-connect";
 import { CUENTA_BTN_SECONDARY } from "@/components/cuenta/cuenta-ui";
 import { parseCuentaVolver, hrefTrasGuardarVehiculo } from "@/lib/cuenta-volver";
+import { tieneViajePublicadoVivo } from "@/lib/cuenta/vehiculo-viaje-vivo";
+import { plazasMaximasVehiculo } from "@/lib/vehiculo";
 
 export const metadata = { title: "Mi cuenta" };
 
@@ -85,6 +87,8 @@ export default async function CuentaPage({
   const profile = result.profile;
   const payoutsEnabled = Boolean(profile.stripe_connect_payouts_enabled);
   const perfilCompactPc = volverTrasVehiculo !== null;
+  const vehiculoBloqueado = await tieneViajePublicadoVivo(supabase, user.id);
+  const plazasVehiculo = plazasMaximasVehiculo(profile.vehiculo_tipo);
 
   return (
     <div className={perfilCompactPc ? "space-y-2" : "space-y-4"}>
@@ -176,16 +180,24 @@ export default async function CuentaPage({
             <p className="mt-1 text-sm text-zinc-600 md:text-base">
               Obligatorio para anunciar un viaje.
             </p>
-            {!perfilCompactPc && (
+            {!perfilCompactPc && plazasVehiculo > 0 && (
               <p className="mt-2 text-base text-zinc-600">
-                En cada viaje solo puedes ofrecer 3 plazas. Si tu vehículo es de
+                En cada viaje solo puedes ofrecer {plazasVehiculo}{" "}
+                {plazasVehiculo === 1 ? "plaza" : "plazas"}. Si tu vehículo es de
                 más, publica más de un viaje con mismo día, misma hora, misma
                 ruta.
+              </p>
+            )}
+            {!perfilCompactPc && plazasVehiculo === 0 && profile.vehiculo_tipo === "bici" && (
+              <p className="mt-2 text-base text-zinc-600">
+                Con la bicicleta solo puedes ofrecer paquetes, y solo dentro de
+                tu ciudad.
               </p>
             )}
           </div>
           <EditarVehiculoForm
             vehiculoInicial={profile}
+            bloqueado={vehiculoBloqueado}
             volverTrasGuardar={
               volverTrasVehiculo
                 ? hrefTrasGuardarVehiculo(volverTrasVehiculo)

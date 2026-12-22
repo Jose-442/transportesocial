@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { actualizarVehiculo } from "@/actions/cuenta";
 import { actualizarRutaPublicada } from "@/actions/rutas";
 import { AsientosLibresDots } from "@/components/capacidad/AsientosLibresDots";
 import { Button } from "@/components/ui/Button";
@@ -11,6 +10,12 @@ import { MunicipioAutocomplete } from "@/components/ui/MunicipioAutocomplete";
 import { DatePickerInput, TimePickerInput } from "@/components/ui/PickerInput";
 import { Select } from "@/components/ui/Select";
 import { MAX_ASIENTOS_POR_VIAJE } from "@/lib/constants";
+import {
+  plazasMaximasVehiculo,
+  TIPO_VEHICULO_LABELS,
+  isTipoVehiculo,
+} from "@/lib/vehiculo";
+import { tamanosPermitidosParaVehiculo } from "@/lib/precio-bulto-limites";
 import { combineDateAndTime } from "@/lib/datetime-form";
 import { ESPACIO_SELECT_OPTIONS } from "@/lib/espacio-opciones";
 import { calcPrecioConComision, formatEur } from "@/lib/pricing";
@@ -30,11 +35,6 @@ import {
   type TipoOfertaRuta,
 } from "@/lib/ruta-oferta";
 import { scrollAlCampo } from "@/lib/scroll-campo";
-import {
-  DISTINTIVO_AMBIENTAL_OPTIONS,
-  TIPO_VEHICULO_OPTIONS,
-  VEHICULO_ANIO_OPTIONS,
-} from "@/lib/vehiculo";
 
 const MASCOTAS_OPCIONES: { value: "no" | "si"; label: string }[] = [
   { value: "no", label: "No" },
@@ -180,8 +180,16 @@ export function EditarViajePublicado({
       rechazar("Selecciona el espacio del que dispones.");
       return;
     }
-    if (llevaPasajeros && (plazasOfrecidas < 1 || plazasOfrecidas > 3)) {
-      rechazar("Marca cuántas plazas ofreces.");
+    if (
+      llevaPasajeros &&
+      (plazasOfrecidas < 1 ||
+        plazasOfrecidas > plazasMaximasVehiculo(vehiculo?.vehiculo_tipo))
+    ) {
+      rechazar(
+        plazasMaximasVehiculo(vehiculo?.vehiculo_tipo) === 1
+          ? "En moto solo puedes ofrecer 1 plaza."
+          : "Marca cuántas plazas ofreces."
+      );
       return;
     }
     if (form.mascotas !== "si" && form.mascotas !== "no") {
@@ -240,21 +248,6 @@ export function EditarViajePublicado({
         return;
       }
 
-      if (vehiculo) {
-        const coche = await actualizarVehiculo({
-          tipo: form.tipo,
-          marca: form.marca,
-          modelo: form.modelo,
-          anio: form.anio,
-          distintivo: form.distintivo,
-          matricula: form.matricula,
-        });
-        if (coche.error) {
-          setError(coche.error);
-          router.refresh();
-          return;
-        }
-      }
     } finally {
       soltar();
     }
@@ -280,73 +273,13 @@ export function EditarViajePublicado({
       </Button>
       {abierto && (
         <form ref={formRef} onSubmit={onSubmit} className="mt-3 space-y-3">
-          {vehiculo && (
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-              <Select
-                label="Tipo de vehículo"
-                value={form.tipo}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, tipo: e.target.value }))
-                }
-                options={TIPO_VEHICULO_OPTIONS}
-                nativo
-                required
-              />
-              <Input
-                label="Marca"
-                value={form.marca}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, marca: e.target.value }))
-                }
-                required
-                maxLength={60}
-              />
-              <Input
-                label="Modelo"
-                value={form.modelo}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, modelo: e.target.value }))
-                }
-                required
-                maxLength={60}
-              />
-              <Input
-                label="Matrícula"
-                value={form.matricula}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    matricula: e.target.value.toUpperCase(),
-                  }))
-                }
-                required
-                maxLength={12}
-                autoCapitalize="characters"
-                spellCheck={false}
-                hint="Dato privado y protegido. Tu matrícula nunca se mostrará públicamente. Solo para verificar la seguridad del viaje."
-              />
-              <Select
-                label="Año de matriculación"
-                value={form.anio}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, anio: e.target.value }))
-                }
-                options={VEHICULO_ANIO_OPTIONS}
-                nativo
-                required
-              />
-              <Select
-                label="Distintivo ambiental"
-                value={form.distintivo}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, distintivo: e.target.value }))
-                }
-                options={DISTINTIVO_AMBIENTAL_OPTIONS}
-                nativo
-                required
-              />
-            </div>
-          )}
+          {vehiculo?.vehiculo_tipo && isTipoVehiculo(vehiculo.vehiculo_tipo) ? (
+            <p className="text-sm text-zinc-600">
+              Vehículo de este viaje:{" "}
+              {TIPO_VEHICULO_LABELS[vehiculo.vehiculo_tipo]}. No se puede
+              cambiar mientras el viaje esté publicado.
+            </p>
+          ) : null}
 
           <MunicipioAutocomplete
             name="origen"
@@ -394,7 +327,11 @@ export function EditarViajePublicado({
               ¿Qué ofreces en este viaje?
             </p>
             <div className="flex flex-col gap-2 sm:flex-row">
-              {TIPOS_BOTON.map((opcion) => (
+              {TIPOS_BOTON.filter((opcion) =>
+                plazasMaximasVehiculo(vehiculo?.vehiculo_tipo) > 0
+                  ? true
+                  : opcion.value === "solo_bulto"
+              ).map((opcion) => (
                 <button
                   key={opcion.value}
                   type="button"
@@ -417,7 +354,11 @@ export function EditarViajePublicado({
                 noSaltarAlRellenar
                 name="espacio_tamano"
                 label="Detalla el espacio del que dispones:"
-                options={ESPACIO_SELECT_OPTIONS}
+                options={ESPACIO_SELECT_OPTIONS.filter((o) =>
+                  tamanosPermitidosParaVehiculo(vehiculo?.vehiculo_tipo).includes(
+                    o.value
+                  )
+                )}
                 placeholder="Escoge 1 de estos 4"
                 required
                 value={form.espacio}
@@ -444,7 +385,7 @@ export function EditarViajePublicado({
                   const r = sugerirNetoRecomendado({
                     tamano: form.espacio,
                     km: minimoCarretera.km,
-                    tipoVehiculo: form.tipo,
+                    tipoVehiculo: vehiculo?.vehiculo_tipo,
                   });
                   return r != null ? `Precio recomendado ${r} €` : undefined;
                 })()}
@@ -487,10 +428,20 @@ export function EditarViajePublicado({
                 )}
               </div>
               <p className="text-xs text-zinc-500">
-                Máximo {MAX_ASIENTOS_POR_VIAJE} plazas por viaje.
+                Máximo{" "}
+                {plazasMaximasVehiculo(vehiculo?.vehiculo_tipo) ||
+                  MAX_ASIENTOS_POR_VIAJE}{" "}
+                plazas por viaje.
               </p>
               <div className="flex gap-2">
-                {([1, 2, 3] as const).map((n) => (
+                {Array.from(
+                  {
+                    length:
+                      plazasMaximasVehiculo(vehiculo?.vehiculo_tipo) ||
+                      MAX_ASIENTOS_POR_VIAJE,
+                  },
+                  (_, i) => i + 1
+                ).map((n) => (
                   <button
                     key={n}
                     type="button"

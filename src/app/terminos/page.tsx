@@ -309,6 +309,22 @@ export default function TerminosPage() {
               vigente.
             </li>
             <li>
+              Si el vehículo registrado es una moto, el Conductor puede ofrecer
+              como máximo 1 plaza de acompañante y solo un bulto pequeño. Quien
+              viaje detrás debe llevar casco.
+            </li>
+            <li>
+              Si el vehículo registrado es una bicicleta, solo puede publicar
+              trayectos dentro de su ciudad y solo puede ofrecer paquetes, no
+              plazas. La bicicleta no pide matrícula ni los demás datos de un
+              coche.
+            </li>
+            <li>
+              Cada cuenta tiene un solo vehículo: el que ha registrado. Puede
+              cambiarlo solo si no tiene un viaje publicado con plazas o
+              bultos.
+            </li>
+            <li>
               El Titular no responde por daños personales, accidentes, retrasos
               o altercados ocurridos dentro del vehículo durante el trayecto.
             </li>

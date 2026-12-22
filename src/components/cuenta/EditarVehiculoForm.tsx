@@ -15,14 +15,17 @@ import { scrollAlSiguienteVacio } from "@/lib/scroll-campo";
 import { useFormDraft } from "@/lib/use-form-draft";
 import {
   DISTINTIVO_AMBIENTAL_OPTIONS,
+  ERROR_CAMBIO_VEHICULO_CON_VIAJE,
   TIPO_VEHICULO_OPTIONS,
   VEHICULO_ANIO_OPTIONS,
+  vehiculoPideFichaCompleta,
 } from "@/lib/vehiculo";
 import type { Profile } from "@/types/database";
 
 export function EditarVehiculoForm({
   vehiculoInicial,
   volverTrasGuardar = null,
+  bloqueado = false,
 }: {
   vehiculoInicial: Pick<
     Profile,
@@ -34,6 +37,7 @@ export function EditarVehiculoForm({
     | "vehiculo_tipo"
   >;
   volverTrasGuardar?: string | null;
+  bloqueado?: boolean;
 }) {
   const { form, setForm, clear } = useFormDraft(DRAFT_KEYS.editarVehiculo, {
     tipo: vehiculoInicial.vehiculo_tipo ?? "",
@@ -46,6 +50,7 @@ export function EditarVehiculoForm({
     distintivo: vehiculoInicial.distintivo_ambiental ?? "",
   });
   const { tipo, marca, modelo, matricula, anio, distintivo } = form;
+  const pideFicha = vehiculoPideFichaCompleta(tipo);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errorTipo, setErrorTipo] = useState<string | null>(null);
@@ -68,6 +73,10 @@ export function EditarVehiculoForm({
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (bloqueado) {
+      setError(ERROR_CAMBIO_VEHICULO_CON_VIAJE);
+      return;
+    }
     setLoading(true);
     setError(null);
     setErrorTipo(null);
@@ -114,6 +123,9 @@ export function EditarVehiculoForm({
       className="space-y-3"
       data-salto-solo-desplegable=""
     >
+      {bloqueado ? (
+        <p className="text-sm text-zinc-700">{ERROR_CAMBIO_VEHICULO_CON_VIAJE}</p>
+      ) : null}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <Select
           label="Tipo de vehículo"
@@ -123,68 +135,87 @@ export function EditarVehiculoForm({
           error={errorTipo ?? undefined}
           nativo
           required
+          disabled={bloqueado}
         />
-        <Input
-          label="Marca"
-          value={marca}
-          onChange={(e) => tocarCampo("marca", e.target.value)}
-          placeholder="Ej. Ford"
-          required
-          maxLength={60}
-        />
-        <Input
-          label="Modelo"
-          value={modelo}
-          onChange={(e) => tocarCampo("modelo", e.target.value)}
-          placeholder="Ej. Transit"
-          required
-          maxLength={60}
-          error={
-            error === "Indica el modelo del vehículo." ? error : undefined
-          }
-        />
-        <Input
-          label="Matrícula"
-          value={matricula}
-          onChange={(e) => tocarCampo("matricula", e.target.value.toUpperCase())}
-          placeholder="1234BCD"
-          required
-          maxLength={12}
-          autoCapitalize="characters"
-          spellCheck={false}
-          hint="Dato privado y protegido. Tu matrícula nunca se mostrará públicamente. Solo para verificar la seguridad del viaje."
-        />
-        <Select
-          label="Año de matriculación"
-          value={anio}
-          onChange={(e) => tocarCampo("anio", e.target.value)}
-          options={VEHICULO_ANIO_OPTIONS}
-          nativo
-          required
-        />
-        <Select
-          label="Distintivo ambiental"
-          value={distintivo}
-          onChange={(e) => tocarCampo("distintivo", e.target.value)}
-          options={DISTINTIVO_AMBIENTAL_OPTIONS}
-          nativo
-          required
-        />
+        {pideFicha ? (
+          <>
+            <Input
+              label="Marca"
+              value={marca}
+              onChange={(e) => tocarCampo("marca", e.target.value)}
+              placeholder="Ej. Ford"
+              required
+              maxLength={60}
+              disabled={bloqueado}
+            />
+            <Input
+              label="Modelo"
+              value={modelo}
+              onChange={(e) => tocarCampo("modelo", e.target.value)}
+              placeholder="Ej. Transit"
+              required
+              maxLength={60}
+              disabled={bloqueado}
+              error={
+                error === "Indica el modelo del vehículo." ? error : undefined
+              }
+            />
+            <Input
+              label="Matrícula"
+              value={matricula}
+              onChange={(e) =>
+                tocarCampo("matricula", e.target.value.toUpperCase())
+              }
+              placeholder="1234BCD"
+              required
+              maxLength={12}
+              autoCapitalize="characters"
+              spellCheck={false}
+              disabled={bloqueado}
+              hint="Dato privado y protegido. Tu matrícula nunca se mostrará públicamente. Solo para verificar la seguridad del viaje."
+            />
+            <Select
+              label="Año de matriculación"
+              value={anio}
+              onChange={(e) => tocarCampo("anio", e.target.value)}
+              options={VEHICULO_ANIO_OPTIONS}
+              nativo
+              required
+              disabled={bloqueado}
+            />
+            <Select
+              label="Distintivo ambiental"
+              value={distintivo}
+              onChange={(e) => tocarCampo("distintivo", e.target.value)}
+              options={DISTINTIVO_AMBIENTAL_OPTIONS}
+              nativo
+              required
+              disabled={bloqueado}
+            />
+          </>
+        ) : tipo === "bici" ? (
+          <p className="text-sm text-zinc-600 lg:col-span-2">
+            Con la bicicleta no hace falta matrícula, marca, modelo, año ni
+            distintivo.
+          </p>
+        ) : null}
       </div>
       {error && error !== "Indica el modelo del vehículo." && (
         <p className="text-sm text-red-600">{error}</p>
       )}
-      <div data-scroll-fin="">
-        <Button
-          type="submit"
-          variant="secondary"
-          fullWidth
-          className={CUENTA_BTN_SECONDARY}
-          disabled={loading}
-        >
-          {loading ? "Guardando…" : "Guardar vehículo"}
-        </Button>
-      </div>
+      {!bloqueado ? (
+        <div data-scroll-fin="">
+          <Button
+            type="submit"
+            variant="secondary"
+            fullWidth
+            className={CUENTA_BTN_SECONDARY}
+            disabled={loading}
+          >
+            {loading ? "Guardando…" : "Guardar vehículo"}
+          </Button>
+        </div>
+      ) : null}
     </form>
   );
 }

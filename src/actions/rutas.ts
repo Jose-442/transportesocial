@@ -24,6 +24,7 @@ import {
   MENSAJE_IDENTIDAD_PARA_PUBLICAR,
 } from "@/lib/identidad-pago";
 import { perfilVehiculoIncompleto, ERROR_VEHICULO_INCOMPLETO } from "@/lib/vehiculo";
+import { errorOfertaSegunVehiculo } from "@/lib/vehiculo-oferta";
 import {
   parseTipoOfertaRuta,
   tipoOfertaLlevaBulto,
@@ -102,6 +103,20 @@ export async function crearRuta(formData: FormData) {
   }
   const conBulto = tipoOfertaLlevaBulto(tipoOferta);
   const conPasajeros = tipoOfertaLlevaPasajeros(tipoOferta);
+  const plazasPrevias = parseInt(
+    String(formData.get("plazas_acompanante") ?? "").trim(),
+    10
+  );
+  const corteVehiculo = errorOfertaSegunVehiculo({
+    tipoVehiculo: profile.vehiculo_tipo,
+    enCiudad: false,
+    conPasajeros,
+    plazas: Number.isInteger(plazasPrevias) ? plazasPrevias : 0,
+    tamanosBulto: conBulto
+      ? [String(formData.get("espacio_tamano") ?? "").trim()]
+      : [],
+  });
+  if (corteVehiculo) return { error: corteVehiculo };
 
   let espacioDisponible = ESPACIO_SIN_BULTO;
   let espacioTamanoBulto = "";
@@ -474,7 +489,9 @@ export async function actualizarRutaPublicada(
 
   const { data: ruta } = await supabase
     .from("rutas_conductores")
-    .select("id, user_id, estado, origen, destino, fecha_salida, fecha_llegada_prevista")
+    .select(
+      "id, user_id, estado, origen, destino, fecha_salida, fecha_llegada_prevista, en_ciudad"
+    )
     .eq("id", rutaId)
     .single();
 
@@ -503,6 +520,26 @@ export async function actualizarRutaPublicada(
   }
   const conBulto = tipoOfertaLlevaBulto(tipoOferta);
   const conPasajeros = tipoOfertaLlevaPasajeros(tipoOferta);
+
+  const { data: perfilEditTipo } = await supabase
+    .from("profiles")
+    .select("vehiculo_tipo")
+    .eq("id", user.id)
+    .maybeSingle();
+  const plazasEdit = parseInt(
+    String(formData.get("plazas_acompanante") ?? "").trim(),
+    10
+  );
+  const corteEdit = errorOfertaSegunVehiculo({
+    tipoVehiculo: perfilEditTipo?.vehiculo_tipo,
+    enCiudad: Boolean(ruta.en_ciudad),
+    conPasajeros,
+    plazas: Number.isInteger(plazasEdit) ? plazasEdit : 0,
+    tamanosBulto: conBulto
+      ? [String(formData.get("espacio_tamano") ?? "").trim()]
+      : [],
+  });
+  if (corteEdit) return { error: corteEdit };
 
   let espacioDisponible = ESPACIO_SIN_BULTO;
   let espacioTamanoBulto = "";
