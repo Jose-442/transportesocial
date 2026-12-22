@@ -314,12 +314,6 @@ export default function TerminosPage() {
               viaje detrás debe llevar casco.
             </li>
             <li>
-              Si el vehículo registrado es una bicicleta, solo puede publicar
-              trayectos dentro de su ciudad y solo puede ofrecer paquetes, no
-              plazas. La bicicleta no pide matrícula ni los demás datos de un
-              coche.
-            </li>
-            <li>
               Cada cuenta tiene un solo vehículo: el que ha registrado. Puede
               cambiarlo solo si no tiene un viaje publicado con plazas o
               bultos.

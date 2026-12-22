@@ -188,12 +188,6 @@ export default async function CuentaPage({
                 ruta.
               </p>
             )}
-            {!perfilCompactPc && plazasVehiculo === 0 && profile.vehiculo_tipo === "bici" && (
-              <p className="mt-2 text-base text-zinc-600">
-                Con la bicicleta solo puedes ofrecer paquetes, y solo dentro de
-                tu ciudad.
-              </p>
-            )}
           </div>
           <EditarVehiculoForm
             vehiculoInicial={profile}

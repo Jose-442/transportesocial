@@ -84,7 +84,7 @@ describe("matrícula", () => {
     ]);
   });
 
-  it("la bici queda completa solo con el tipo", () => {
+  it("la bici ya no vale como vehículo registrado", () => {
     expect(
       perfilVehiculoIncompleto({
         vehiculo_tipo: "bici",
@@ -94,7 +94,7 @@ describe("matrícula", () => {
         distintivo_ambiental: null,
         vehiculo_matricula: null,
       })
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("la ficha pública no pide la matrícula para mostrar el vehículo", () => {
@@ -103,7 +103,7 @@ describe("matrícula", () => {
     );
   });
 
-  it("en el perfil, la bici se enseña solo como Bicicleta", () => {
+  it("en el perfil, la bici no se enseña como vehículo", () => {
     expect(
       resumenVehiculoPublico({
         vehiculo_tipo: "bici",
@@ -112,6 +112,6 @@ describe("matrícula", () => {
         vehiculo_anio: null,
         distintivo_ambiental: null,
       })
-    ).toBe("Bicicleta");
+    ).toBeNull();
   });
 });

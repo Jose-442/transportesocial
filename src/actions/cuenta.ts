@@ -13,7 +13,6 @@ import {
   isDistintivoAmbiental,
   isTipoVehiculo,
   normalizarMatricula,
-  vehiculoPideFichaCompleta,
   VEHICULO_ANIO_MAX,
   VEHICULO_ANIO_MIN,
 } from "@/lib/vehiculo";
@@ -100,31 +99,6 @@ export async function actualizarVehiculo(input: {
 
   if (await tieneViajePublicadoVivo(supabase, user.id)) {
     return { error: ERROR_CAMBIO_VEHICULO_CON_VIAJE };
-  }
-
-  if (!vehiculoPideFichaCompleta(input.tipo)) {
-    const { error } = await supabase
-      .from("profiles")
-      .update({
-        vehiculo_tipo: input.tipo,
-        vehiculo_marca: null,
-        vehiculo_modelo: null,
-        vehiculo_anio: null,
-        distintivo_ambiental: null,
-        vehiculo_matricula: null,
-      })
-      .eq("id", user.id);
-
-    if (error) return { error: supabaseErrorMessage(error) };
-
-    revalidatePath("/cuenta");
-    revalidatePath(`/perfil/${user.id}`);
-    revalidatePath("/bultos", "layout");
-    revalidatePath("/rutas", "layout");
-    revalidatePath("/rutas/nueva");
-    revalidatePath("/ciudad/nueva");
-    revalidatePath("/publicar");
-    return { ok: true };
   }
 
   const marca = input.marca.trim();

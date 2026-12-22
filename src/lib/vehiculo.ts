@@ -45,7 +45,6 @@ export const TIPOS_VEHICULO = [
   "camion_mediano",
   "trailer",
   "moto",
-  "bici",
 ] as const;
 
 export type TipoVehiculo = (typeof TIPOS_VEHICULO)[number];
@@ -60,7 +59,6 @@ export const TIPO_VEHICULO_LABELS: Record<TipoVehiculo, string> = {
   pickup: "Pickup",
   remolque_abierto: "Remolque abierto",
   moto: "Moto",
-  bici: "Bicicleta",
 };
 
 export const ERROR_CAMBIO_VEHICULO_CON_VIAJE =
@@ -73,13 +71,6 @@ export const ERROR_BICI_SOLO_PAQUETES =
   "Con la bicicleta solo puedes ofrecer paquetes.";
 
 export const ERROR_MOTO_UNA_PLAZA = "En moto solo puedes ofrecer 1 plaza.";
-
-/** La bici se registra solo con el tipo. El resto pide ficha completa. */
-export function vehiculoPideFichaCompleta(
-  tipo: string | null | undefined
-): boolean {
-  return tipo !== "bici";
-}
 
 export function plazasMaximasVehiculo(
   tipo: string | null | undefined
@@ -133,7 +124,6 @@ export function perfilVehiculoIncompleto(profile: {
   ) {
     return true;
   }
-  if (profile.vehiculo_tipo === "bici") return false;
   if (!profile.vehiculo_marca?.trim()) return true;
   if (!profile.vehiculo_modelo?.trim()) return true;
   if (
@@ -165,9 +155,6 @@ export function resumenVehiculoPublico(profile: {
   vehiculo_anio?: number | null;
   distintivo_ambiental?: string | null;
 }): string | null {
-  if (profile.vehiculo_tipo === "bici") {
-    return TIPO_VEHICULO_LABELS.bici;
-  }
   if (perfilVehiculoIncompleto(profile)) return null;
 
   const marca = profile.vehiculo_marca?.trim() ?? "";

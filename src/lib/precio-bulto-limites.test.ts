@@ -28,11 +28,8 @@ describe("rangoPrecioVisibleBulto", () => {
     ]);
   });
 
-  it("moto y bici solo ofrecen bulto pequeño", () => {
+  it("la moto solo ofrece bulto pequeño", () => {
     expect(tamanosPermitidosParaVehiculo("moto")).toEqual([
-      "Pequeño (Maleta)",
-    ]);
-    expect(tamanosPermitidosParaVehiculo("bici")).toEqual([
       "Pequeño (Maleta)",
     ]);
   });
