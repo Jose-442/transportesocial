@@ -1,6 +1,7 @@
 "use server";
 
 import { getAdminDb, requireAdminUser } from "@/lib/admin/require-admin";
+import { cerrarRutasActivasPasadas } from "@/lib/rutas/cerrar-activas-pasadas";
 
 export type AdminNavCounts = {
   disputas: number;
@@ -26,6 +27,8 @@ export async function loadAdminNavCounts(): Promise<AdminNavCounts> {
   const admin = getAdminDb();
   if (!admin) return VACIOS;
 
+  await cerrarRutasActivasPasadas(admin);
+
   const [
     disputas,
     mensajesAutores,
@@ -40,7 +43,7 @@ export async function loadAdminNavCounts(): Promise<AdminNavCounts> {
     admin
       .from("rutas_conductores")
       .select("id", { count: "exact", head: true })
-      .neq("estado", "completada"),
+      .eq("estado", "activa"),
     admin.from("profiles").select("id", { count: "exact", head: true }),
     admin.from("transacciones").select("id", { count: "exact", head: true }),
   ]);
