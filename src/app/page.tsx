@@ -287,6 +287,16 @@ export default async function HomePage() {
                 margin: 0;
               }
             }
+            @media (min-width: 1530px) {
+              .portada-lead {
+                max-width: none;
+                width: max-content;
+              }
+              .portada-lead span {
+                display: block;
+                white-space: nowrap;
+              }
+            }
 
             .portada-prioridad {
               margin: 0 0 12px;
@@ -603,9 +613,9 @@ export default async function HomePage() {
                   <span>y tambien en moto</span>
                 </h1>
                 <p className="portada-lead">
-                  Conectamos conductores fiables con quienes necesitan viajar,
-                  enviar un paquete o desplazarse con su mascota compartiendo
-                  ruta.
+                  <span>Conectamos conductores fiables con</span>{" "}
+                  <span>quienes necesitan viajar, enviar un paquete o</span>{" "}
+                  <span>desplazarse con su mascota compartiendo ruta.</span>
                 </p>
               </div>
             </div>
