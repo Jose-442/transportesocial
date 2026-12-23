@@ -4,7 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { traducirErrorAuth } from "@/lib/auth-errors";
-import { avisoEspacioContrasena } from "@/lib/contrasena";
+import {
+  avisoEspacioContrasena,
+  avisoMinimoContrasena,
+} from "@/lib/contrasena";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Button } from "@/components/ui/Button";
 
@@ -23,6 +26,13 @@ export function NuevaContrasenaForm() {
     if (espacio) {
       setLoading(false);
       setError(espacio);
+      return;
+    }
+
+    const minimo = avisoMinimoContrasena(password);
+    if (minimo) {
+      setLoading(false);
+      setError(minimo);
       return;
     }
 

@@ -4,7 +4,10 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { traducirErrorAuth } from "@/lib/auth-errors";
-import { avisoEspacioContrasena } from "@/lib/contrasena";
+import {
+  avisoEspacioContrasena,
+  avisoMinimoContrasena,
+} from "@/lib/contrasena";
 import { parseSafeInternalRedirect } from "@/lib/safe-redirect";
 import { clearDraft, DRAFT_KEYS } from "@/lib/form-draft";
 import { Input } from "@/components/ui/Input";
@@ -40,6 +43,13 @@ export function LoginForm() {
     if (espacio) {
       setLoading(false);
       setError(espacio);
+      return;
+    }
+
+    const minimo = avisoMinimoContrasena(passwordVal);
+    if (minimo) {
+      setLoading(false);
+      setError(minimo);
       return;
     }
 
@@ -115,7 +125,7 @@ export function LoginForm() {
       />
       <PasswordInput
         name="password"
-        label="Contraseña"
+        label="Contraseña (la que quieras)"
         autoComplete="current-password"
         required
         value={password}

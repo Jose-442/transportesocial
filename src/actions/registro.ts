@@ -2,7 +2,10 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { traducirErrorAuth } from "@/lib/auth-errors";
-import { avisoEspacioContrasena } from "@/lib/contrasena";
+import {
+  avisoEspacioContrasena,
+  avisoMinimoContrasena,
+} from "@/lib/contrasena";
 import { sendWelcomeEmail } from "@/lib/email/welcome";
 
 /** No dice si el email ya existe (así no se puede fisgar cuentas). */
@@ -19,6 +22,9 @@ export async function registrarUsuario(input: {
   const displayName = input.displayName.trim();
   const espacio = avisoEspacioContrasena(password);
   if (espacio) return { error: espacio };
+
+  const minimo = avisoMinimoContrasena(password);
+  if (minimo) return { error: minimo };
 
   if (!email || !password || !displayName) {
     return { error: "Completa todos los campos obligatorios." };

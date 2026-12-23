@@ -8,6 +8,12 @@ describe("traducirErrorAuth", () => {
     );
   });
 
+  it("si la contraseña es corta, solo dice el mínimo", () => {
+    expect(traducirErrorAuth("Password should be at least 6 characters")).toBe(
+      "mínimo 6 caracteres"
+    );
+  });
+
   it("traduce límite de envío de correo", () => {
     expect(traducirErrorAuth("Email rate limit exceeded")).toContain("1 hora");
   });

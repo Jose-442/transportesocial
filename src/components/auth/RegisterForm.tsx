@@ -12,6 +12,10 @@ import {
 } from "@/lib/register-draft";
 import { uploadAvatar } from "@/lib/upload-avatar";
 import { registrarUsuario } from "@/actions/registro";
+import {
+  avisoEspacioContrasena,
+  avisoMinimoContrasena,
+} from "@/lib/contrasena";
 import { parseSafeInternalRedirect } from "@/lib/safe-redirect";
 import { saveRegistroVolverUrl } from "@/lib/terminos-volver-registro";
 import { Input } from "@/components/ui/Input";
@@ -85,6 +89,17 @@ export function RegisterForm({
       );
       return;
     }
+    const espacio = avisoEspacioContrasena(password);
+    if (espacio) {
+      setError(espacio);
+      return;
+    }
+    const minimo = avisoMinimoContrasena(password);
+    if (minimo) {
+      setError(minimo);
+      return;
+    }
+
     setLoading(true);
     setError("");
 
@@ -206,7 +221,7 @@ export function RegisterForm({
         onChange={(e) => setEmail(e.target.value)}
       />
       <PasswordInput
-        label="Contraseña"
+        label="Contraseña (la que quieras)"
         autoComplete="new-password"
         required
         hint="No pedimos tarjeta al registrarte."

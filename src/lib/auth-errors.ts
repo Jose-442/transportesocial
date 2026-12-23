@@ -4,8 +4,7 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   "Invalid login credentials": "Email o contraseña incorrectos.",
   "User already registered":
     "Este email ya está registrado. Prueba a entrar o recupera tu contraseña.",
-  "Password should be at least 6 characters":
-    "La contraseña debe tener al menos 6 caracteres.",
+  "Password should be at least 6 characters": "mínimo 6 caracteres",
   "Signup requires a valid password": "Introduce una contraseña válida.",
   "Unable to validate email address: invalid format":
     "El formato del email no es válido.",
@@ -21,6 +20,7 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
 const AUTH_ERROR_PATTERNS: Array<[RegExp, string]> = [
   [/missing email or phone/i, "Escribe el email y la contraseña."],
   [/invalid login credentials/i, "Email o contraseña incorrectos."],
+  [/password should be at least 6 characters/i, "mínimo 6 caracteres"],
   [/email not confirmed/i,
     "Debes confirmar tu correo antes de entrar. Revisa tu bandeja de entrada y la carpeta de spam."],
   [/user already registered/i,
