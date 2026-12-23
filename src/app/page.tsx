@@ -179,8 +179,9 @@ export default async function HomePage() {
               }
               .portada-red-espana svg {
                 display: block;
-                width: 100%;
+                width: 86%;
                 height: auto;
+                margin: 0 auto;
               }
             }
 
@@ -215,7 +216,7 @@ export default async function HomePage() {
 
             /* Logo: en móvil cabe; en PC caja 242 (no empuja layout) */
             .portada-logo {
-              width: min(168px, 46vw);
+              width: min(210px, 62vw);
               max-width: 100%;
               flex-shrink: 0;
               position: relative;
