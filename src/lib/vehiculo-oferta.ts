@@ -3,6 +3,7 @@ import {
   ERROR_BICI_SOLO_PAQUETES,
   ERROR_MOTO_UNA_PLAZA,
   plazasMaximasVehiculo,
+  plazasOfrecidasValidas,
   vehiculoPuedeCarretera,
 } from "@/lib/vehiculo";
 import { tamanosPermitidosParaVehiculo } from "@/lib/precio-bulto-limites";
@@ -22,7 +23,7 @@ export function errorOfertaSegunVehiculo(opts: {
   if (plazasMaximasVehiculo(tipo) === 0 && opts.conPasajeros) {
     return ERROR_BICI_SOLO_PAQUETES;
   }
-  if (opts.conPasajeros && opts.plazas > plazasMaximasVehiculo(tipo)) {
+  if (opts.conPasajeros && !plazasOfrecidasValidas(tipo, opts.plazas)) {
     return tipo === "moto"
       ? ERROR_MOTO_UNA_PLAZA
       : "Marca cuántas plazas ofreces.";

@@ -5,7 +5,6 @@ import { createClient } from "@/lib/supabase/server";
 import { supabaseErrorMessage } from "@/lib/supabase/errors";
 import { calcPrecioConComision } from "@/lib/pricing";
 import { MENSAJE_PRECIO_ENTERO, precioEntero } from "@/lib/precio-minimo";
-import { puedeAnadirAsientos } from "@/lib/capacidad/asientos";
 import { ESPACIO_OPCIONES } from "@/lib/espacio-opciones";
 import { plazasAsientoTotalesEnRuta } from "@/lib/capacidad/asientos";
 import { tamanosPermitidosParaVehiculo } from "@/lib/precio-bulto-limites";
@@ -13,6 +12,7 @@ import {
   ERROR_BICI_SOLO_PAQUETES,
   ERROR_MOTO_UNA_PLAZA,
   plazasMaximasVehiculo,
+  plazasOfrecidasValidas,
 } from "@/lib/vehiculo";
 import type { OfertaCapacidad } from "@/types/database";
 
@@ -121,24 +121,22 @@ export async function crearOfertaCapacidad(formData: FormData) {
     };
   } else {
     const plazas = Number(formData.get("plazas_totales"));
-    if (!Number.isInteger(plazas) || plazas < 1) {
-      return { error: "Indica cuántas plazas ofreces (mínimo 1)." };
-    }
-    if (plazasMax < 1) {
+    if (plazasMax === 0) {
       return { error: ERROR_BICI_SOLO_PAQUETES };
     }
-    if (plazasAsientoTotalesEnRuta(ofertas) + plazas > plazasMax) {
+    if (!plazasOfrecidasValidas(tipoVehiculo, plazas)) {
       return {
         error:
           plazasMax === 1
             ? ERROR_MOTO_UNA_PLAZA
-            : "Máximo 3 plazas de acompañante en total por viaje.",
+            : "Indica cuántas plazas ofreces (mínimo 1).",
       };
     }
-    if (!puedeAnadirAsientos(ofertas, plazas)) {
-      return {
-        error: "Máximo 3 plazas de acompañante en total por viaje.",
-      };
+    if (
+      plazasMax != null &&
+      plazasAsientoTotalesEnRuta(ofertas) + plazas > plazasMax
+    ) {
+      return { error: ERROR_MOTO_UNA_PLAZA };
     }
     insert = {
       ...insert,

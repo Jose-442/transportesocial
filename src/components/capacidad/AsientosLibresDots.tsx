@@ -1,5 +1,3 @@
-import { MAX_ASIENTOS_POR_VIAJE } from "@/lib/constants";
-
 type Props = {
   ofrecidas: number;
   ocupadas: number;
@@ -15,11 +13,12 @@ const sizeClasses = {
 export function AsientosLibresDots({
   ofrecidas,
   ocupadas,
-  max = MAX_ASIENTOS_POR_VIAJE,
+  max,
   size = "md",
 }: Props) {
-  const ofrecidasClamped = Math.min(max, Math.max(0, ofrecidas));
-  const ocupadasClamped = Math.min(max, Math.max(0, ocupadas));
+  const tope = Math.max(0, max ?? ofrecidas);
+  const ofrecidasClamped = Math.min(tope, Math.max(0, ofrecidas));
+  const ocupadasClamped = Math.min(tope, Math.max(0, ocupadas));
   const libres = Math.max(
     0,
     ofrecidasClamped - Math.min(ocupadasClamped, ofrecidasClamped)
@@ -28,13 +27,13 @@ export function AsientosLibresDots({
 
   return (
     <div
-      className="flex items-center gap-2"
+      className="flex flex-wrap items-center gap-2"
       role="img"
       aria-label={`${libres} asiento${libres !== 1 ? "s" : ""} libre${
         libres !== 1 ? "s" : ""
-      } de ${max}`}
+      } de ${tope}`}
     >
-      {Array.from({ length: max }, (_, i) => {
+      {Array.from({ length: tope }, (_, i) => {
         const ocupado = i < ocupadasClamped;
         const ofrecido = i < ofrecidasClamped;
         const color = ocupado

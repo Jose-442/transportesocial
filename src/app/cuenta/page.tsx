@@ -180,12 +180,9 @@ export default async function CuentaPage({
             <p className="mt-1 text-sm text-zinc-600 md:text-base">
               Obligatorio para anunciar un viaje.
             </p>
-            {!perfilCompactPc && plazasVehiculo > 0 && (
+            {!perfilCompactPc && plazasVehiculo === 1 && (
               <p className="mt-2 text-base text-zinc-600">
-                En cada viaje solo puedes ofrecer {plazasVehiculo}{" "}
-                {plazasVehiculo === 1 ? "plaza" : "plazas"}. Si tu vehículo es de
-                más, publica más de un viaje con mismo día, misma hora, misma
-                ruta.
+                En cada viaje solo puedes ofrecer 1 plaza.
               </p>
             )}
           </div>

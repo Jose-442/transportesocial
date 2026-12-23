@@ -17,8 +17,8 @@ import { cuentaHrefConVolver } from "@/lib/cuenta-volver";
 import { guardarIdentidadParaPagar } from "@/lib/guardar-identidad-pago";
 import { AsientosLibresDots } from "@/components/capacidad/AsientosLibresDots";
 import { scrollAlCampo, scrollAlSiguienteVacio } from "@/lib/scroll-campo";
-import { MAX_ASIENTOS_POR_VIAJE } from "@/lib/constants";
-import { plazasMaximasVehiculo } from "@/lib/vehiculo";
+import { plazasMaximasVehiculo, plazasOfrecidasValidas } from "@/lib/vehiculo";
+import { CampoPlazasPublicar } from "@/components/rutas/CampoPlazasPublicar";
 import { ESPACIO_SELECT_OPTIONS } from "@/lib/espacio-opciones";
 import { calcPrecioConComision, formatEur } from "@/lib/pricing";
 import {
@@ -320,15 +320,9 @@ export function NuevaRutaForm({
 
   const neto = parseFloat(form.precio_neto) || 0;
   const publicado = neto > 0 ? calcPrecioConComision(neto) : 0;
-  const plazas = parseInt(form.plazas_acompanante, 10);
+  const plazas = Number(form.plazas_acompanante);
   const plazasOfrecidas =
-    llevaPasajeros &&
-    Number.isInteger(plazas) &&
-    plazas >= 1 &&
-    plazas <= plazasMaximasVehiculo(tipoVehiculo) &&
-    !Number.isNaN(plazas)
-      ? plazas
-      : 0;
+    llevaPasajeros && plazasOfrecidasValidas(tipoVehiculo, plazas) ? plazas : 0;
   const netoPlaza = parseFloat(form.precio_neto_plaza) || 0;
   const publicadoPlaza =
     netoPlaza > 0 ? calcPrecioConComision(netoPlaza) : 0;
@@ -458,7 +452,7 @@ export function NuevaRutaForm({
 
   const plazasMax = plazasMaximasVehiculo(tipoVehiculo);
   const tiposOferta = TIPOS_BOTON.filter((opcion) =>
-    plazasMax > 0 ? true : opcion.value === "solo_bulto"
+    plazasMax !== 0 ? true : opcion.value === "solo_bulto"
   );
   const tamanosOk = tamanosPermitidosParaVehiculo(tipoVehiculo);
   const opcionesEspacio = ESPACIO_SELECT_OPTIONS.filter((o) =>
@@ -621,16 +615,15 @@ export function NuevaRutaForm({
     }
 
     if (conPasajeros) {
-      const plazasDraft = parseInt(draft.plazas_acompanante, 10);
-      if (
-        !["1", "2", "3"].includes(draft.plazas_acompanante) ||
-        parseInt(draft.plazas_acompanante, 10) >
-          plazasMaximasVehiculo(tipoVehiculo)
-      ) {
-        errors.plazas_acompanante = "Marca cuántas plazas ofreces.";
+      const plazasDraft = Number(draft.plazas_acompanante);
+      if (!plazasOfrecidasValidas(tipoVehiculo, plazasDraft)) {
+        errors.plazas_acompanante =
+          plazasMaximasVehiculo(tipoVehiculo) === 1
+            ? "En moto solo puedes ofrecer 1 plaza."
+            : "Marca cuántas plazas ofreces.";
       }
       const precioPlaza = precioEntero(draft.precio_neto_plaza);
-      if (plazasDraft > 0 && precioPlaza == null) {
+      if (plazasOfrecidasValidas(tipoVehiculo, plazasDraft) && precioPlaza == null) {
         errors.precio_neto_plaza =
           "Indica el precio por acompañante en euros enteros.";
       }
@@ -1395,27 +1388,13 @@ export function NuevaRutaForm({
               <AsientosLibresDots ofrecidas={plazasOfrecidas} ocupadas={0} />
             )}
           </div>
-          <p className="text-xs text-zinc-500">
-            Máximo {plazasMax || MAX_ASIENTOS_POR_VIAJE}{" "}
-            {plazasMax === 1 ? "plaza" : "plazas"} por viaje.
-          </p>
-          <div className="flex gap-2">
-            {Array.from({ length: plazasMax || MAX_ASIENTOS_POR_VIAJE }, (_, i) => i + 1).map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => updateField("plazas_acompanante", String(n))}
-                className={botonClase(form.plazas_acompanante === String(n))}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
-          {fieldErrors.plazas_acompanante && (
-            <p className="text-sm text-red-700">
-              {fieldErrors.plazas_acompanante}
-            </p>
-          )}
+          <CampoPlazasPublicar
+            value={form.plazas_acompanante}
+            onChange={(valor) => updateField("plazas_acompanante", valor)}
+            tope={plazasMax}
+            error={fieldErrors.plazas_acompanante}
+            botonClase={botonClase}
+          />
 
           {plazasOfrecidas > 0 && (
             <>

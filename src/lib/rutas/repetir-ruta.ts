@@ -54,7 +54,7 @@ export async function cargarRutaParaRepetir(
     (o) => o.tipo === "asiento"
   );
   const plazas =
-    asiento && asiento.plazas_totales >= 1 && asiento.plazas_totales <= 3
+    asiento && asiento.plazas_totales >= 1
       ? String(asiento.plazas_totales)
       : "";
 

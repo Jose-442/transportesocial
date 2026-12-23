@@ -246,7 +246,7 @@ function normalizePlazasAcompananteDraft(
   raw: Record<string, unknown>
 ): Pick<NuevaRutaDraft, "plazas_acompanante" | "plazas_marcadas"> {
   const p = String(raw.plazas_acompanante ?? "");
-  const valid = p === "0" || p === "1" || p === "2" || p === "3" ? p : "";
+  const valid = p === "0" || /^[1-9]\d*$/.test(p) ? p : "";
   const marcadas = raw.plazas_marcadas === true;
 
   if (marcadas) {
@@ -256,7 +256,7 @@ function normalizePlazasAcompananteDraft(
     };
   }
 
-  if (valid === "0" || valid === "2" || valid === "3") {
+  if (valid === "0" || (valid !== "" && valid !== "1")) {
     return { plazas_acompanante: valid, plazas_marcadas: true };
   }
 
@@ -275,11 +275,12 @@ function inferTipoOfertaDraft(
   if (parsed) return parsed;
 
   const espacio = String(raw.espacio_tamano ?? "").trim();
-  if (espacio && (plazas === "1" || plazas === "2" || plazas === "3")) {
+  const hayPlazas = /^[1-9]\d*$/.test(plazas);
+  if (espacio && hayPlazas) {
     return "bulto_y_pasajeros";
   }
   if (espacio) return "solo_bulto";
-  if (plazas === "1" || plazas === "2" || plazas === "3") {
+  if (hayPlazas) {
     return "solo_pasajeros";
   }
   return "";

@@ -5,7 +5,6 @@ import { createClient } from "@/lib/supabase/server";
 import { supabaseErrorMessage } from "@/lib/supabase/errors";
 import { columnasCoordenadas } from "@/lib/cae-reserva";
 import { ciudadUrbana, zonaDeCiudad } from "@/lib/ciudad/zonas-burgos";
-import { MAX_ASIENTOS_POR_VIAJE } from "@/lib/constants";
 import { combineDateAndTime } from "@/lib/datetime-form";
 import { combinarEspacio, ESPACIO_OPCIONES, ESPACIO_SIN_BULTO } from "@/lib/espacio-opciones";
 import {
@@ -37,7 +36,11 @@ import {
   tipoOfertaLlevaBulto,
   tipoOfertaLlevaPasajeros,
 } from "@/lib/ruta-oferta";
-import { perfilVehiculoIncompleto, ERROR_VEHICULO_INCOMPLETO } from "@/lib/vehiculo";
+import {
+  ERROR_VEHICULO_INCOMPLETO,
+  PLAZAS_TOPE_BASE_DATOS,
+  perfilVehiculoIncompleto,
+} from "@/lib/vehiculo";
 import { errorOfertaSegunVehiculo } from "@/lib/vehiculo-oferta";
 import {
   assertCanPublish,
@@ -103,9 +106,8 @@ export async function crearRutaCiudad(formData: FormData) {
   }
   const conBulto = tipoOfertaLlevaBulto(tipoOferta);
   const conPasajeros = tipoOfertaLlevaPasajeros(tipoOferta);
-  const plazasPrevias = parseInt(
-    String(formData.get("plazas_acompanante") ?? "").trim(),
-    10
+  const plazasPrevias = Number(
+    String(formData.get("plazas_acompanante") ?? "").trim()
   );
   const corteVehiculo = errorOfertaSegunVehiculo({
     tipoVehiculo: profile.vehiculo_tipo,
@@ -198,12 +200,12 @@ export async function crearRutaCiudad(formData: FormData) {
   }
 
   const plazasRaw = String(formData.get("plazas_acompanante") ?? "").trim();
-  const plazasAcompanante = parseInt(plazasRaw, 10);
+  const plazasAcompanante = Number(plazasRaw);
   if (conPasajeros) {
     if (
       !Number.isInteger(plazasAcompanante) ||
       plazasAcompanante < 1 ||
-      plazasAcompanante > MAX_ASIENTOS_POR_VIAJE
+      plazasAcompanante > PLAZAS_TOPE_BASE_DATOS
     ) {
       return { error: "Marca cuántas plazas ofreces." };
     }

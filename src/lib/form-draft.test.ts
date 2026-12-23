@@ -80,6 +80,15 @@ describe("normalizeNuevaRutaDraft plazas", () => {
     expect(draft.plazas_acompanante).toBe("2");
   });
 
+  it("conserva más de 3 plazas en el borrador", () => {
+    const draft = normalizeNuevaRutaDraft({
+      plazas_acompanante: "7",
+      precio_neto_plaza: "12",
+    });
+    expect(draft.plazas_acompanante).toBe("7");
+    expect(draft.tipo_oferta).toBe("solo_pasajeros");
+  });
+
   it("conserva la respuesta de mascotas del borrador", () => {
     expect(
       normalizeNuevaRutaDraft({ acepta_mascotas: "si" }).acepta_mascotas

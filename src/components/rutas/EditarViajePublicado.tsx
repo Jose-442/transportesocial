@@ -9,12 +9,13 @@ import { Input } from "@/components/ui/Input";
 import { MunicipioAutocomplete } from "@/components/ui/MunicipioAutocomplete";
 import { DatePickerInput, TimePickerInput } from "@/components/ui/PickerInput";
 import { Select } from "@/components/ui/Select";
-import { MAX_ASIENTOS_POR_VIAJE } from "@/lib/constants";
 import {
   plazasMaximasVehiculo,
+  plazasOfrecidasValidas,
   TIPO_VEHICULO_LABELS,
   isTipoVehiculo,
 } from "@/lib/vehiculo";
+import { CampoPlazasPublicar } from "@/components/rutas/CampoPlazasPublicar";
 import { tamanosPermitidosParaVehiculo } from "@/lib/precio-bulto-limites";
 import { combineDateAndTime } from "@/lib/datetime-form";
 import { ESPACIO_SELECT_OPTIONS } from "@/lib/espacio-opciones";
@@ -126,9 +127,13 @@ export function EditarViajePublicado({
 
   const llevaBulto = tipoOfertaLlevaBulto(form.tipoOferta);
   const llevaPasajeros = tipoOfertaLlevaPasajeros(form.tipoOferta);
-  const plazasNumero = parseInt(form.plazas, 10);
-  const plazasOfrecidas =
-    Number.isInteger(plazasNumero) && plazasNumero > 0 ? plazasNumero : 0;
+  const plazasNumero = Number(form.plazas);
+  const plazasOfrecidas = plazasOfrecidasValidas(
+    vehiculo?.vehiculo_tipo,
+    plazasNumero
+  )
+    ? plazasNumero
+    : 0;
   const publicado = calcPrecioConComision(parseFloat(form.precioNeto) || 0);
   const publicadoPlaza = calcPrecioConComision(
     parseFloat(form.precioNetoPlaza) || 0
@@ -182,8 +187,7 @@ export function EditarViajePublicado({
     }
     if (
       llevaPasajeros &&
-      (plazasOfrecidas < 1 ||
-        plazasOfrecidas > plazasMaximasVehiculo(vehiculo?.vehiculo_tipo))
+      !plazasOfrecidasValidas(vehiculo?.vehiculo_tipo, plazasOfrecidas)
     ) {
       rechazar(
         plazasMaximasVehiculo(vehiculo?.vehiculo_tipo) === 1
@@ -328,7 +332,7 @@ export function EditarViajePublicado({
             </p>
             <div className="flex flex-col gap-2 sm:flex-row">
               {TIPOS_BOTON.filter((opcion) =>
-                plazasMaximasVehiculo(vehiculo?.vehiculo_tipo) > 0
+                plazasMaximasVehiculo(vehiculo?.vehiculo_tipo) !== 0
                   ? true
                   : opcion.value === "solo_bulto"
               ).map((opcion) => (
@@ -427,33 +431,14 @@ export function EditarViajePublicado({
                   />
                 )}
               </div>
-              <p className="text-xs text-zinc-500">
-                Máximo{" "}
-                {plazasMaximasVehiculo(vehiculo?.vehiculo_tipo) ||
-                  MAX_ASIENTOS_POR_VIAJE}{" "}
-                plazas por viaje.
-              </p>
-              <div className="flex gap-2">
-                {Array.from(
-                  {
-                    length:
-                      plazasMaximasVehiculo(vehiculo?.vehiculo_tipo) ||
-                      MAX_ASIENTOS_POR_VIAJE,
-                  },
-                  (_, i) => i + 1
-                ).map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() =>
-                      setForm((prev) => ({ ...prev, plazas: String(n) }))
-                    }
-                    className={botonClase(form.plazas === String(n))}
-                  >
-                    {n}
-                  </button>
-                ))}
-              </div>
+              <CampoPlazasPublicar
+                value={form.plazas}
+                onChange={(valor) =>
+                  setForm((prev) => ({ ...prev, plazas: valor }))
+                }
+                tope={plazasMaximasVehiculo(vehiculo?.vehiculo_tipo)}
+                botonClase={botonClase}
+              />
               {plazasOfrecidas > 0 && (
                 <>
                   <Input

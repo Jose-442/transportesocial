@@ -7,7 +7,6 @@ import { combinarEspacio, ESPACIO_OPCIONES, ESPACIO_SIN_BULTO } from "@/lib/espa
 import { formatCiudad } from "@/lib/format-ciudad";
 import { etiquetaMunicipio, resolverMunicipioFormulario } from "@/lib/municipios-espana";
 import { columnasCoordenadas } from "@/lib/cae-reserva";
-import { MAX_ASIENTOS_POR_VIAJE } from "@/lib/constants";
 import { calcPrecioConComision } from "@/lib/pricing";
 import { MENSAJE_PRECIO_ENTERO, precioEntero } from "@/lib/precio-minimo";
 import { errorSiPrecioBajoMinimo, kmPorCarretera } from "@/lib/km-carretera";
@@ -23,7 +22,11 @@ import {
   identidadListaParaPagar,
   MENSAJE_IDENTIDAD_PARA_PUBLICAR,
 } from "@/lib/identidad-pago";
-import { perfilVehiculoIncompleto, ERROR_VEHICULO_INCOMPLETO } from "@/lib/vehiculo";
+import {
+  ERROR_VEHICULO_INCOMPLETO,
+  PLAZAS_TOPE_BASE_DATOS,
+  perfilVehiculoIncompleto,
+} from "@/lib/vehiculo";
 import { errorOfertaSegunVehiculo } from "@/lib/vehiculo-oferta";
 import {
   parseTipoOfertaRuta,
@@ -103,9 +106,8 @@ export async function crearRuta(formData: FormData) {
   }
   const conBulto = tipoOfertaLlevaBulto(tipoOferta);
   const conPasajeros = tipoOfertaLlevaPasajeros(tipoOferta);
-  const plazasPrevias = parseInt(
-    String(formData.get("plazas_acompanante") ?? "").trim(),
-    10
+  const plazasPrevias = Number(
+    String(formData.get("plazas_acompanante") ?? "").trim()
   );
   const corteVehiculo = errorOfertaSegunVehiculo({
     tipoVehiculo: profile.vehiculo_tipo,
@@ -174,12 +176,12 @@ export async function crearRuta(formData: FormData) {
   }
 
   const plazasRaw = String(formData.get("plazas_acompanante") ?? "").trim();
-  const plazasAcompanante = parseInt(plazasRaw, 10);
+  const plazasAcompanante = Number(plazasRaw);
   if (conPasajeros) {
     if (
       !Number.isInteger(plazasAcompanante) ||
       plazasAcompanante < 1 ||
-      plazasAcompanante > MAX_ASIENTOS_POR_VIAJE
+      plazasAcompanante > PLAZAS_TOPE_BASE_DATOS
     ) {
       return { error: "Marca cuántas plazas ofreces." };
     }
@@ -526,9 +528,8 @@ export async function actualizarRutaPublicada(
     .select("vehiculo_tipo")
     .eq("id", user.id)
     .maybeSingle();
-  const plazasEdit = parseInt(
-    String(formData.get("plazas_acompanante") ?? "").trim(),
-    10
+  const plazasEdit = Number(
+    String(formData.get("plazas_acompanante") ?? "").trim()
   );
   const corteEdit = errorOfertaSegunVehiculo({
     tipoVehiculo: perfilEditTipo?.vehiculo_tipo,
@@ -568,12 +569,12 @@ export async function actualizarRutaPublicada(
   }
 
   const plazasRaw = String(formData.get("plazas_acompanante") ?? "").trim();
-  const plazasAcompanante = parseInt(plazasRaw, 10);
+  const plazasAcompanante = Number(plazasRaw);
   if (conPasajeros) {
     if (
       !Number.isInteger(plazasAcompanante) ||
       plazasAcompanante < 1 ||
-      plazasAcompanante > MAX_ASIENTOS_POR_VIAJE
+      plazasAcompanante > PLAZAS_TOPE_BASE_DATOS
     ) {
       return { error: "Marca cuántas plazas ofreces." };
     }

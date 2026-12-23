@@ -6,7 +6,6 @@ import {
   CONDUCTOR_APPROVAL_HOURS,
   DISPUTE_WINDOW_HOURS,
   COMMISSION_PERCENT_LABEL,
-  MAX_ASIENTOS_POR_VIAJE,
   REVIEW_WINDOW_DAYS,
 } from "@/lib/constants";
 import { DECLARACION_CONDUCTOR } from "@/lib/declaracion-conductor";
@@ -288,9 +287,9 @@ export default function TerminosPage() {
           </h3>
           <ul className="list-disc space-y-2 pl-5">
             <li>
-              El Conductor puede ofrecer, al publicar un viaje, entre 1 y{" "}
-              {MAX_ASIENTOS_POR_VIAJE} plazas de acompañante (máximo{" "}
-              {MAX_ASIENTOS_POR_VIAJE} por trayecto).
+              El Conductor puede ofrecer, al publicar un viaje, las plazas de
+              acompañante que decida. Él responde de que sean libres y
+              homologadas.
             </li>
             <li>
               Las plazas se reservan y pagan por adelantado en la Plataforma,
@@ -324,9 +323,7 @@ export default function TerminosPage() {
             </li>
             <li>
               Tras reservarse el bulto principal, el Conductor puede ofrecer
-              capacidad adicional (más bultos o más plazas), siempre dentro del
-              límite de {MAX_ASIENTOS_POR_VIAJE} plazas de acompañante en total
-              por trayecto.
+              capacidad adicional (más bultos o más plazas).
             </li>
             <li>
               Si viaja un menor de 18 años como pasajero, debe ir acompañado en

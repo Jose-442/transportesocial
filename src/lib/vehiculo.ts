@@ -72,12 +72,33 @@ export const ERROR_BICI_SOLO_PAQUETES =
 
 export const ERROR_MOTO_UNA_PLAZA = "En moto solo puedes ofrecer 1 plaza.";
 
+/** Tope de la columna en la base de datos. No es un máximo de la web. */
+export const PLAZAS_TOPE_BASE_DATOS = 32767;
+
+/** null = sin tope. La moto solo puede ofrecer 1 plaza. */
 export function plazasMaximasVehiculo(
   tipo: string | null | undefined
-): number {
+): number | null {
   if (tipo === "bici") return 0;
   if (tipo === "moto") return 1;
-  return 3;
+  return null;
+}
+
+export function plazasOfrecidasValidas(
+  tipo: string | null | undefined,
+  plazas: number
+): boolean {
+  if (
+    !Number.isInteger(plazas) ||
+    plazas < 1 ||
+    plazas > PLAZAS_TOPE_BASE_DATOS
+  ) {
+    return false;
+  }
+  const tope = plazasMaximasVehiculo(tipo);
+  if (tope === 0) return false;
+  if (tope == null) return true;
+  return plazas <= tope;
 }
 
 export function vehiculoPuedeCarretera(

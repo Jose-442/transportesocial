@@ -36,14 +36,25 @@ describe("errorOfertaSegunVehiculo", () => {
     ).toMatch(/1 plaza/);
   });
 
-  it("el coche sigue pudiendo 3 plazas", () => {
+  it("el coche puede ofrecer más de 3 plazas", () => {
     expect(
       errorOfertaSegunVehiculo({
         tipoVehiculo: "coche",
         enCiudad: false,
         conPasajeros: true,
-        plazas: 3,
+        plazas: 7,
       })
     ).toBeNull();
+  });
+
+  it("el coche no ofrece un número de plazas que no cabe en la web", () => {
+    expect(
+      errorOfertaSegunVehiculo({
+        tipoVehiculo: "coche",
+        enCiudad: false,
+        conPasajeros: true,
+        plazas: 32768,
+      })
+    ).toMatch(/plazas/);
   });
 });

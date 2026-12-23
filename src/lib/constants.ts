@@ -20,6 +20,4 @@ export const CANCELACION_ANTICIPADA_HORAS = 24;
 export const DISPUTE_WINDOW_HOURS = 8;
 export const AUTO_DELIVERED_AFTER_ARRIVAL_HOURS = 2;
 export const REVIEW_WINDOW_DAYS = 14;
-export const MAX_ASIENTOS_POR_VIAJE = 3;
-
 export const APP_NAME = "Transporte Social";

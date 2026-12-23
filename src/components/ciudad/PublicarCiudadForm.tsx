@@ -16,8 +16,8 @@ import {
   ciudadUrbana,
   zonasParaDesplegable,
 } from "@/lib/ciudad/zonas-burgos";
-import { MAX_ASIENTOS_POR_VIAJE } from "@/lib/constants";
-import { plazasMaximasVehiculo } from "@/lib/vehiculo";
+import { plazasMaximasVehiculo, plazasOfrecidasValidas } from "@/lib/vehiculo";
+import { CampoPlazasPublicar } from "@/components/rutas/CampoPlazasPublicar";
 import { ESPACIO_SELECT_OPTIONS } from "@/lib/espacio-opciones";
 import { DRAFT_KEYS } from "@/lib/form-draft";
 import {
@@ -162,7 +162,7 @@ export function PublicarCiudadForm({
 
   const plazasMax = plazasMaximasVehiculo(tipoVehiculo);
   const tiposOferta = TIPOS.filter((opcion) =>
-    plazasMax > 0 ? true : opcion.value === "solo_bulto"
+    plazasMax !== 0 ? true : opcion.value === "solo_bulto"
   );
   const tamanosOk = tamanosPermitidosParaVehiculo(tipoVehiculo);
   const opcionesEspacio = ESPACIO_SELECT_OPTIONS.filter((o) =>
@@ -243,12 +243,8 @@ export function PublicarCiudadForm({
       }
     }
     if (llevaPlaza) {
-      const plazasElegidas = Number.parseInt(form.plazas, 10);
-      if (
-        !Number.isInteger(plazasElegidas) ||
-        plazasElegidas < 1 ||
-        plazasElegidas > plazasMax
-      ) {
+      const plazasElegidas = Number(form.plazas);
+      if (!plazasOfrecidasValidas(tipoVehiculo, plazasElegidas)) {
         setError(
           plazasMax === 1
             ? "En moto solo puedes ofrecer 1 plaza."
@@ -638,21 +634,12 @@ export function PublicarCiudadForm({
             data-campo=""
             {...(!form.plazas ? { "data-campo-vacio": "" } : {})}
           >
-            <p className="text-sm font-medium text-zinc-800">
-              Plazas (máximo {plazasMax || MAX_ASIENTOS_POR_VIAJE})
-            </p>
-            <div className="flex gap-2">
-              {Array.from({ length: plazasMax || MAX_ASIENTOS_POR_VIAJE }, (_, i) => i + 1).map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => patch({ plazas: String(n) })}
-                  className={botonClase(form.plazas === String(n))}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
+            <CampoPlazasPublicar
+              value={form.plazas}
+              onChange={(valor) => patch({ plazas: valor })}
+              tope={plazasMax}
+              botonClase={botonClase}
+            />
           </div>
           <Input
             name="precio_neto_plaza"

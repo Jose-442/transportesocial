@@ -55,11 +55,10 @@ export function AnadirCapacidadForm({
   }, [tipo]);
 
   const plazasMax = plazasMaximasVehiculo(tipoVehiculo);
-  const plazasRestantes = Math.max(
-    0,
-    plazasMax - plazasAsientoTotalesEnRuta(ofertasExistentes)
-  );
-  const tipoElegido = plazasMax < 1 ? "bulto" : tipo;
+  const plazasUsadas = plazasAsientoTotalesEnRuta(ofertasExistentes);
+  const plazasRestantes =
+    plazasMax == null ? null : Math.max(0, plazasMax - plazasUsadas);
+  const tipoElegido = plazasMax === 0 ? "bulto" : tipo;
   const opcionesEspacio = ESPACIO_SELECT_OPTIONS.filter((o) =>
     tamanosPermitidosParaVehiculo(tipoVehiculo).includes(o.value)
   );
@@ -126,7 +125,7 @@ export function AnadirCapacidadForm({
         <button
           type="button"
           onClick={() => setForm((prev) => ({ ...prev, tipo: "asiento" }))}
-          disabled={plazasRestantes < 1}
+          disabled={plazasRestantes !== null && plazasRestantes < 1}
           className={[
             "flex-1 rounded-xl border px-3 py-2 text-sm font-medium disabled:opacity-50",
             tipoElegido === "asiento"
@@ -134,7 +133,9 @@ export function AnadirCapacidadForm({
               : "border-zinc-200 text-zinc-700",
           ].join(" ")}
         >
-          Plazas ({plazasRestantes}/{plazasMax})
+          {plazasRestantes == null || plazasMax == null
+            ? "Plazas"
+            : `Plazas (${plazasRestantes}/${plazasMax})`}
         </button>
       </div>
 
@@ -166,13 +167,17 @@ export function AnadirCapacidadForm({
           name="plazas_totales"
           type="number"
           min={1}
-          max={plazasRestantes}
+          max={plazasRestantes ?? undefined}
           value={form.plazas_totales}
           onChange={(e) =>
             setForm((prev) => ({ ...prev, plazas_totales: e.target.value }))
           }
           required
-          hint={`Máximo ${plazasRestantes} plazas más en este viaje.`}
+          hint={
+            plazasRestantes == null
+              ? undefined
+              : `Máximo ${plazasRestantes} plazas más en este viaje.`
+          }
         />
       )}
 
