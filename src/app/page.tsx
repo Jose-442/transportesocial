@@ -695,11 +695,11 @@ export default async function HomePage() {
         <section className="portada-banda">
           <div className="portada-frases">
             <p>
-              Compartiendo gastos
-              <br />
               Más económico, más eficiente, menos tiempo
               <br />
               Ahorra en cada trayecto
+              <br />
+              También en moto
             </p>
             <div className="portada-sofa">
               {/* eslint-disable-next-line @next/next/no-img-element */}
