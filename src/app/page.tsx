@@ -126,6 +126,30 @@ export default async function HomePage() {
               }
             }
 
+            .portada-red-espana {
+              display: none;
+            }
+            @media (max-width: 767px) {
+              .portada-hero {
+                padding-top: 8px;
+              }
+              .portada-red-espana {
+                display: block;
+                width: calc(100% + 32px);
+                max-width: none;
+                margin: 0 -16px 8px;
+                padding: 0;
+                box-sizing: border-box;
+                color: #fff;
+                line-height: 0;
+              }
+              .portada-red-espana svg {
+                display: block;
+                width: 100%;
+                height: auto;
+              }
+            }
+
             .portada-logo-row {
               display: flex;
               flex-direction: column;
@@ -504,6 +528,27 @@ export default async function HomePage() {
         <section className="portada-hero">
           <div className="portada-hero-izq">
             <div className="portada-logo-row">
+              <p className="portada-red-espana">
+                <svg
+                  viewBox="0 0 1000 140"
+                  role="img"
+                  aria-label="La red española de viajes"
+                >
+                  <text
+                    x="500"
+                    y="104"
+                    textAnchor="middle"
+                    fill="#ffffff"
+                    fontFamily="Segoe UI, system-ui, sans-serif"
+                    fontWeight="700"
+                    fontSize="92"
+                    textLength="1000"
+                    lengthAdjust="spacingAndGlyphs"
+                  >
+                    La red española de viajes
+                  </text>
+                </svg>
+              </p>
               <div className="portada-logo">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
