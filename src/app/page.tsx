@@ -129,6 +129,40 @@ export default async function HomePage() {
             .portada-red-espana {
               display: none;
             }
+            .portada-red-espana-pc {
+              display: none;
+            }
+            @media (min-width: 768px) {
+              .portada-hero {
+                position: relative;
+              }
+              .portada-red-espana {
+                display: block;
+                position: absolute;
+                top: 16px;
+                right: 40px;
+                z-index: 3;
+                margin: 0;
+                white-space: nowrap;
+                line-height: 1.2;
+              }
+              .portada-red-espana-pc {
+                display: block;
+                color: #fff;
+                font-family: "Segoe UI", system-ui, sans-serif;
+                font-weight: 700;
+                font-size: calc(1.2rem + 2pt);
+                white-space: nowrap;
+              }
+              .portada-red-espana svg {
+                display: none;
+              }
+            }
+            @media (min-width: 1280px) {
+              .portada-red-espana {
+                right: 56px;
+              }
+            }
             @media (max-width: 767px) {
               .portada-hero {
                 padding-top: 8px;
@@ -529,6 +563,9 @@ export default async function HomePage() {
           <div className="portada-hero-izq">
             <div className="portada-logo-row">
               <p className="portada-red-espana">
+                <span className="portada-red-espana-pc">
+                  La red española de viajes
+                </span>
                 <svg
                   viewBox="0 0 1000 140"
                   role="img"
