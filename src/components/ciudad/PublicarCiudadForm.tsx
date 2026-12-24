@@ -18,6 +18,7 @@ import {
 } from "@/lib/ciudad/zonas-burgos";
 import { plazasMaximasVehiculo, plazasOfrecidasValidas } from "@/lib/vehiculo";
 import { CampoPlazasPublicar } from "@/components/rutas/CampoPlazasPublicar";
+import { CampoSobrePublicar } from "@/components/rutas/CampoSobrePublicar";
 import { ESPACIO_SELECT_OPTIONS } from "@/lib/espacio-opciones";
 import { DRAFT_KEYS } from "@/lib/form-draft";
 import {
@@ -72,6 +73,8 @@ type CiudadDraft = {
   precioPlaza: string;
   mascotas: "" | "si" | "no";
   declaracionAceptada: boolean;
+  sobre: boolean;
+  precioSobre: string;
 };
 
 const VACIO: CiudadDraft = {
@@ -87,6 +90,8 @@ const VACIO: CiudadDraft = {
   precioPlaza: "",
   mascotas: "",
   declaracionAceptada: false,
+  sobre: false,
+  precioSobre: "",
 };
 
 function botonClase(activo: boolean): string {
@@ -160,6 +165,8 @@ export function PublicarCiudadForm({
   const publicado = neto > 0 ? calcPrecioConComision(neto) : 0;
   const netoPlaza = Number.parseInt(form.precioPlaza, 10) || 0;
   const visiblePlaza = netoPlaza > 0 ? calcPrecioConComision(netoPlaza) : 0;
+  const netoSobre = Number.parseInt(form.precioSobre, 10) || 0;
+  const visibleSobre = netoSobre > 0 ? calcPrecioConComision(netoSobre) : 0;
 
   const plazasMax = plazasMaximasVehiculo(tipoVehiculo);
   const tiposOferta = TIPOS.filter((opcion) =>
@@ -268,6 +275,21 @@ export function PublicarCiudadForm({
         return;
       }
     }
+    if (!form.tipo && !form.sobre) {
+      setError("Marca si ofreces bulto, pasajeros o las dos cosas.");
+      return;
+    }
+    if (form.sobre) {
+      if (netoSobre <= 0) {
+        setError("Indica el precio del sobre o cajita muy pequeña.");
+        return;
+      }
+      const bajoSobre = avisoPrecioBajo(visibleSobre);
+      if (bajoSobre) {
+        setError(bajoSobre);
+        return;
+      }
+    }
     setError("");
     setEnviando(true);
 
@@ -301,6 +323,10 @@ export function PublicarCiudadForm({
     formData.set("precio_neto", form.precioBulto);
     formData.set("plazas_acompanante", form.plazas);
     formData.set("precio_neto_plaza", form.precioPlaza);
+    if (form.sobre) {
+      formData.set("lleva_sobre", "1");
+      formData.set("precio_neto_sobre", form.precioSobre);
+    }
     const extrasLista = Object.entries(extrasBulto)
       .map(([tamano, n]) => {
         const escrito = n.trim();
@@ -436,7 +462,7 @@ export function PublicarCiudadForm({
       <div
         className="space-y-2"
         data-campo=""
-        {...(!form.tipo ? { "data-campo-vacio": "" } : {})}
+        {...(!form.tipo && !form.sobre ? { "data-campo-vacio": "" } : {})}
       >
         <p className="text-sm font-medium text-zinc-800">
           ¿Qué ofreces en este trayecto?
@@ -454,6 +480,14 @@ export function PublicarCiudadForm({
           ))}
         </div>
       </div>
+
+      <CampoSobrePublicar
+        marcado={Boolean(form.sobre)}
+        precio={form.precioSobre ?? ""}
+        onMarcado={(sobre) => patch({ sobre })}
+        onPrecio={(precioSobre) => patch({ precioSobre })}
+        avisoPrecio={form.sobre ? avisoPrecioBajo(visibleSobre) : null}
+      />
 
       {llevaBulto && (
         <>
@@ -677,7 +711,7 @@ export function PublicarCiudadForm({
         </>
       )}
 
-      {(llevaBulto || llevaPlaza) && (
+      {(llevaBulto || llevaPlaza || form.sobre) && (
         <ConectarBancoAlPublicar
           payoutsEnabled={bancoListo}
           accountId={bancoAccountId}

@@ -49,7 +49,7 @@ export type PerfilPublico = Pick<
   | "rating_cantidad"
 >;
 
-export type TipoOfertaCapacidad = "bulto" | "asiento";
+export type TipoOfertaCapacidad = "bulto" | "asiento" | "sobre";
 export type EstadoOfertaCapacidad = "disponible" | "agotado";
 
 export type OfertaCapacidad = {

@@ -9,6 +9,8 @@ import { identidadListaParaPagar } from "@/lib/identidad-pago";
 import { ReservarRutaForm } from "@/components/reservas/ReservarRutaForm";
 import { AnadirCapacidadForm } from "@/components/capacidad/AnadirCapacidadForm";
 import { OfertasCapacidadReserva } from "@/components/capacidad/OfertasCapacidadReserva";
+import { ReservarSobreForm } from "@/components/reservas/ReservarSobreForm";
+import { TEXTO_SOBRE } from "@/lib/sobre";
 import { ResumenAsientosViaje } from "@/components/capacidad/ResumenAsientosViaje";
 import { ScrollToHash } from "@/components/ScrollToHash";
 import { createClient } from "@/lib/supabase/server";
@@ -431,6 +433,9 @@ export default async function RutaDetallePage({
   );
   const ofertasDisponibles = ofertas.filter(ofertaDisponible);
   const ofertaBultoLibre = ofertasDisponibles.find((o) => o.tipo === "bulto");
+  const ofertaSobre = ofertas.find(
+    (o) => o.tipo === "sobre" && o.estado === "disponible"
+  );
   const tieneCapacidadExtra = Boolean(ofertaBultoLibre);
   const { ofrecidas: asientoOfrecidas, ocupadas: asientoOcupadas } =
     resumenAsientosRuta(ofertas);
@@ -488,20 +493,22 @@ export default async function RutaDetallePage({
 
   const ofreceBultoAnuncio = rutaOfreceBulto(ruta.espacio_disponible);
   const ofertaAsiento = ofertas.find((o) => o.tipo === "asiento");
-  const tipoOfertaAnuncio: TipoOfertaRuta =
+  const tipoOfertaAnuncio: TipoOfertaRuta | "" =
     ofreceBultoAnuncio && asientoOfrecidas > 0
       ? "bulto_y_pasajeros"
       : ofreceBultoAnuncio
         ? "solo_bulto"
         : asientoOfrecidas > 0
           ? "solo_pasajeros"
-          : "solo_bulto";
+          : ofertaSobre
+            ? ""
+            : "solo_bulto";
   const espacioPartido = partirEspacioGuardado(ruta.espacio_disponible);
 
   let edicionViaje: {
     fecha: string;
     hora: string;
-    tipoOferta: TipoOfertaRuta;
+    tipoOferta: TipoOfertaRuta | "";
     espacio: string;
     detalleEspacio: string;
     precioNeto: string;
@@ -509,6 +516,8 @@ export default async function RutaDetallePage({
     precioNetoPlaza: string;
     mascotas: "" | "si" | "no";
     vehiculo: VehiculoEdicion | null;
+    llevaSobre: boolean;
+    precioNetoSobre: string;
   } | null = null;
 
   if (esPropio && ruta.estado === "activa" && user && !ruta.en_ciudad) {
@@ -534,6 +543,8 @@ export default async function RutaDetallePage({
         precioNeto: ofreceBultoAnuncio ? eurosCampo(ruta.precio_neto) : "",
         plazas: asientoOfrecidas > 0 ? String(asientoOfrecidas) : "",
         precioNetoPlaza: eurosCampo(ofertaAsiento?.precio_neto),
+        llevaSobre: Boolean(ofertaSobre),
+        precioNetoSobre: ofertaSobre ? eurosCampo(ofertaSobre.precio_neto) : "",
         mascotas:
           ruta.acepta_mascotas === true
             ? "si"
@@ -571,6 +582,8 @@ export default async function RutaDetallePage({
         precioNetoPlaza={edicionViaje.precioNetoPlaza}
         mascotas={edicionViaje.mascotas}
         vehiculo={edicionViaje.vehiculo}
+        llevaSobre={edicionViaje.llevaSobre}
+        precioNetoSobre={edicionViaje.precioNetoSobre}
       />
     ) : null;
 
@@ -833,6 +846,17 @@ export default async function RutaDetallePage({
                 ? "El espacio para bulto de este viaje ya está reservado."
                 : "Este viaje no ofrece espacio para bultos."}
           </p>
+          {ofertaSobre ? (
+            <div className="mt-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                {TEXTO_SOBRE}
+              </p>
+              <p className="mt-0.5 text-sm text-zinc-800">
+                {formatEur(Number(ofertaSobre.precio_publicado))} · va aparte del
+                bulto y no ocupa ese hueco.
+              </p>
+            </div>
+          ) : null}
           {ofreceBulto && precioBultoMostrar != null && (
             <div className="mt-2 md:mt-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
@@ -1028,6 +1052,21 @@ export default async function RutaDetallePage({
         </Card>
       )}
 
+      {!esPropio &&
+      user &&
+      ofertaSobre &&
+      (ruta.estado === "activa" || ruta.estado === "reservada") ? (
+        <Card className="space-y-3">
+          <ReservarSobreForm
+            oferta={ofertaSobre}
+            faltaIdentidad={faltaIdentidad}
+            identidadInicial={identidadInicial}
+            puntosRuta={puntosDeLaRuta}
+            tramoBusqueda={tramoParaFormulario}
+          />
+        </Card>
+      ) : null}
+
       {esPropio && !conductorAceptaReservas && ruta.estado === "activa" && (
         <ConectarBancoAlPublicar
           payoutsEnabled={false}
@@ -1097,7 +1136,10 @@ export default async function RutaDetallePage({
 
       {!esPropio &&
         !user &&
-        (ruta.estado === "activa" || plazasAsientoLibres || tieneCapacidadExtra) && (
+        (ruta.estado === "activa" ||
+          plazasAsientoLibres ||
+          tieneCapacidadExtra ||
+          Boolean(ofertaSobre)) && (
         <p className="mb-4 text-center text-2xl font-bold leading-snug text-zinc-800">
           <Link
             href={loginHref}

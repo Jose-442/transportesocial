@@ -71,6 +71,7 @@ export function OfertasCapacidadReserva({
   const router = useRouter();
   const disponibles = ofertas.filter((o) => {
     if (o.estado !== "disponible" || plazasLibresOferta(o) <= 0) return false;
+    if (o.tipo === "sobre") return false;
     if (soloTipo && o.tipo !== soloTipo) return false;
     if (rutaEstado === "activa" && o.tipo !== "asiento" && !soloTipo) {
       return false;

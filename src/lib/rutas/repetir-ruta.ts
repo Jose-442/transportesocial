@@ -50,9 +50,9 @@ export async function cargarRutaParaRepetir(
     .select("*")
     .eq("ruta_conductor_id", rutaId)
     .order("created_at", { ascending: true });
-  const asiento = ((ofertasRaw as OfertaCapacidad[] | null) ?? []).find(
-    (o) => o.tipo === "asiento"
-  );
+  const ofertasRepetir = (ofertasRaw as OfertaCapacidad[] | null) ?? [];
+  const asiento = ofertasRepetir.find((o) => o.tipo === "asiento");
+  const sobre = ofertasRepetir.find((o) => o.tipo === "sobre");
   const plazas =
     asiento && asiento.plazas_totales >= 1
       ? String(asiento.plazas_totales)
@@ -60,7 +60,7 @@ export async function cargarRutaParaRepetir(
 
   const conBulto = rutaOfreceBulto(ruta.espacio_disponible);
   const conPasajeros = plazas !== "";
-  if (!conBulto && !conPasajeros) return null;
+  if (!conBulto && !conPasajeros && !sobre) return null;
   const espacio = conBulto
     ? partirEspacioGuardado(ruta.espacio_disponible)
     : { tamano: "", detalle: "" };
@@ -83,7 +83,9 @@ export async function cargarRutaParaRepetir(
         ? "bulto_y_pasajeros"
         : conBulto
           ? "solo_bulto"
-          : "solo_pasajeros",
+          : conPasajeros
+            ? "solo_pasajeros"
+            : "",
     espacio_tamano: espacio.tamano,
     espacio_detalle: espacio.detalle,
     plazas_acompanante: conPasajeros ? plazas : "0",
@@ -96,5 +98,7 @@ export async function cargarRutaParaRepetir(
         : ruta.acepta_mascotas === false
           ? "no"
           : "",
+    lleva_sobre: Boolean(sobre),
+    precio_neto_sobre: sobre ? eurosCampo(sobre.precio_neto) : "",
   };
 }

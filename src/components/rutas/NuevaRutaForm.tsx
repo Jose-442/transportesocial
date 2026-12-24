@@ -19,6 +19,7 @@ import { AsientosLibresDots } from "@/components/capacidad/AsientosLibresDots";
 import { scrollAlCampo, scrollAlSiguienteVacio } from "@/lib/scroll-campo";
 import { plazasMaximasVehiculo, plazasOfrecidasValidas } from "@/lib/vehiculo";
 import { CampoPlazasPublicar } from "@/components/rutas/CampoPlazasPublicar";
+import { CampoSobrePublicar } from "@/components/rutas/CampoSobrePublicar";
 import { ESPACIO_SELECT_OPTIONS } from "@/lib/espacio-opciones";
 import { calcPrecioConComision, formatEur } from "@/lib/pricing";
 import {
@@ -78,6 +79,7 @@ type RutaFieldKey =
   | "plazas_acompanante"
   | "precio_neto"
   | "precio_neto_plaza"
+  | "precio_neto_sobre"
   | "acepta_mascotas";
 
 const MASCOTAS_OPCIONES: {
@@ -318,6 +320,8 @@ export function NuevaRutaForm({
 
   const llevaBulto = tipoOfertaLlevaBulto(form.tipo_oferta);
   const llevaPasajeros = tipoOfertaLlevaPasajeros(form.tipo_oferta);
+  const netoSobre = Number.parseInt(form.precio_neto_sobre, 10) || 0;
+  const publicadoSobre = netoSobre > 0 ? calcPrecioConComision(netoSobre) : 0;
 
   const neto = parseFloat(form.precio_neto) || 0;
   const publicado = neto > 0 ? calcPrecioConComision(neto) : 0;
@@ -605,8 +609,12 @@ export function NuevaRutaForm({
     } else if (!/^\d{2}:\d{2}$/.test(draft.hora_salida)) {
       errors.hora_salida = "Hora no válida.";
     }
-    if (!draft.tipo_oferta) {
+    if (!draft.tipo_oferta && !draft.lleva_sobre) {
       errors.tipo_oferta = "Marca si ofreces bulto, pasajeros o las dos cosas.";
+    }
+    if (draft.lleva_sobre && precioEntero(draft.precio_neto_sobre) == null) {
+      errors.precio_neto_sobre =
+        "Indica el precio del sobre o cajita muy pequeña.";
     }
 
     const conBulto = tipoOfertaLlevaBulto(draft.tipo_oferta);
@@ -736,8 +744,10 @@ export function NuevaRutaForm({
       ? avisoPrecioBajo(publicado) ?? avisoPrecioBultoRango(publicado)
       : null;
     const bajoPlaza = llevaPasajeros ? avisoPrecioBajo(publicadoPlaza) : null;
+    const bajoSobre = form.lleva_sobre ? avisoPrecioBajo(publicadoSobre) : null;
     if (bajoBulto) validationErrors.precio_neto = bajoBulto;
     if (bajoPlaza) validationErrors.precio_neto_plaza = bajoPlaza;
+    if (bajoSobre) validationErrors.precio_neto_sobre = bajoSobre;
     if (llevaBulto && minimoCarretera.km != null && minimoCarretera.km > 0) {
       for (const [tam, n] of Object.entries(extrasBulto)) {
         const netoE = Number.parseInt(n, 10) || 0;
@@ -864,6 +874,10 @@ export function NuevaRutaForm({
     formData.set("plazas_acompanante", form.plazas_acompanante);
     formData.set("precio_neto_plaza", form.precio_neto_plaza);
     formData.set("precio_neto", form.precio_neto);
+    if (form.lleva_sobre) {
+      formData.set("lleva_sobre", "1");
+      formData.set("precio_neto_sobre", form.precio_neto_sobre);
+    }
     const extrasLista = Object.entries(extrasBulto)
       .map(([tamano, n]) => {
         const escrito = n.trim();
@@ -1152,7 +1166,7 @@ export function NuevaRutaForm({
       <div
         className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/80 p-4"
         data-campo=""
-        {...(!form.tipo_oferta ? { "data-campo-vacio": "" } : {})}
+        {...(!form.tipo_oferta && !form.lleva_sobre ? { "data-campo-vacio": "" } : {})}
         {...(fieldErrors.tipo_oferta ? { "data-campo-error": "" } : {})}
       >
         <p className="text-xs font-semibold uppercase tracking-wide text-zinc-800">
@@ -1174,6 +1188,21 @@ export function NuevaRutaForm({
           <p className="text-sm text-red-700">{fieldErrors.tipo_oferta}</p>
         )}
       </div>
+
+      <CampoSobrePublicar
+        marcado={Boolean(form.lleva_sobre)}
+        precio={form.precio_neto_sobre ?? ""}
+        onMarcado={(lleva_sobre) =>
+          setForm((prev) => ({ ...prev, lleva_sobre }))
+        }
+        onPrecio={(precio_neto_sobre) =>
+          setForm((prev) => ({ ...prev, precio_neto_sobre }))
+        }
+        avisoPrecio={
+          fieldErrors.precio_neto_sobre ??
+          (form.lleva_sobre ? avisoPrecioBajo(publicadoSobre) : null)
+        }
+      />
 
       {llevaBulto && (
         <>
@@ -1452,7 +1481,7 @@ export function NuevaRutaForm({
         </div>
       )}
 
-      {(llevaBulto || llevaPasajeros) && (
+      {(llevaBulto || llevaPasajeros || form.lleva_sobre) && (
         <ConectarBancoAlPublicar
           payoutsEnabled={bancoListo}
           accountId={bancoAccountId}

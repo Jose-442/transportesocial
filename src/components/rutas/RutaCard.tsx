@@ -46,6 +46,7 @@ export function RutaCard({
     espacio_disponible: espacioBulto,
     asientoOfrecidas: asientoLibres,
     bultoDisponible: conBulto,
+    sobreDisponible: Boolean(item.sobreDisponible),
     estado: ruta.estado,
   };
 
@@ -141,6 +142,14 @@ export function RutaCard({
                   {formatEur(precioBulto)}
                   <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
                     {item.precioBultoDesde ? "Desde · bulto" : "Por bulto"}
+                  </span>
+                </p>
+              )}
+              {item.sobreDisponible && item.precioSobrePublicado != null && (
+                <p className="text-lg font-bold leading-tight text-emerald-700">
+                  {formatEur(item.precioSobrePublicado)}
+                  <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+                    Sobre o cajita
                   </span>
                 </p>
               )}

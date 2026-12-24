@@ -9,6 +9,7 @@ export type OfertaRutaInput = {
   asientoOfrecidas?: number;
   bultoDisponible?: boolean;
   tieneCapacidadExtra?: boolean;
+  sobreDisponible?: boolean;
   estado: RutaConductor["estado"];
 };
 
@@ -29,8 +30,10 @@ function ofreceBultoEnListado(input: OfertaRutaInput): boolean {
 export function lineasOfertaRuta(input: OfertaRutaInput): string[] {
   const { espacio_disponible } = input;
   const conBulto = ofreceBultoEnListado(input);
-  if (!conBulto) return [];
-  return [lineaBulto(espacio_disponible)];
+  const lineas: string[] = [];
+  if (conBulto) lineas.push(lineaBulto(espacio_disponible));
+  if (input.sobreDisponible) lineas.push("Sobre o cajita muy pequeña");
+  return lineas;
 }
 
 /** Etiqueta del listado junto a los pintitos. */
@@ -59,6 +62,7 @@ export function badgeOfertaRuta(input: OfertaRutaInput): string {
   if (!conBulto) {
     if (plazas === 1) return "Solo pasajeros 1 plaza";
     if (plazas > 1) return `Solo pasajeros ${plazas} plazas`;
+    if (plazas <= 0 && input.sobreDisponible) return "Sobre o cajita";
     return "Solo pasajeros";
   }
   if (plazas <= 0) return "Solo bulto";

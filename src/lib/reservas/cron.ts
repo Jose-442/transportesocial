@@ -601,10 +601,19 @@ export async function avisarReservaAceptada(
   opts?: { omitirAvisos?: boolean }
 ) {
   if (reserva.ruta_conductor_id) {
-    await db
-      .from("rutas_conductores")
-      .update({ estado: "reservada" })
-      .eq("id", reserva.ruta_conductor_id);
+    const { rutaSoloTieneReservasDeSobre } = await import(
+      "@/lib/capacidad/guardar-sobre"
+    );
+    const soloSobre = await rutaSoloTieneReservasDeSobre(
+      db,
+      reserva.ruta_conductor_id
+    );
+    if (!soloSobre) {
+      await db
+        .from("rutas_conductores")
+        .update({ estado: "reservada" })
+        .eq("id", reserva.ruta_conductor_id);
+    }
   }
 
   await abrirChatReserva(db, reserva.id);

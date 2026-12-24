@@ -54,7 +54,11 @@ function lineasServicio(fila: FilaDesglosePago): LineaDesglose[] {
 
   return [
     {
-      concepto: esReservaDePlazas(fila) ? conceptoPlazas(fila.cantidad) : "Porte de bulto",
+      concepto: esReservaDePlazas(fila)
+        ? conceptoPlazas(fila.cantidad)
+        : /sobre o cajita/i.test(fila.bulto_descripcion ?? "")
+          ? "Sobre o cajita muy pequeña"
+          : "Porte de bulto",
       centimos: aCentimos(fila.precio_neto),
     },
   ].filter((linea) => linea.centimos > 0);

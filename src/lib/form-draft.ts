@@ -210,6 +210,8 @@ export type NuevaRutaDraft = {
   precio_neto: string;
   /** "" = sin marcar; "si" | "no" */
   acepta_mascotas: "" | "si" | "no";
+  lleva_sobre: boolean;
+  precio_neto_sobre: string;
 };
 
 export const EMPTY_NUEVA_RUTA_DRAFT: NuevaRutaDraft = {
@@ -226,6 +228,8 @@ export const EMPTY_NUEVA_RUTA_DRAFT: NuevaRutaDraft = {
   precio_neto_plaza: "",
   precio_neto: "",
   acepta_mascotas: "",
+  lleva_sobre: false,
+  precio_neto_sobre: "",
 };
 
 function normalizeParadasDraft(raw: Record<string, unknown>): ParadaRutaDraft[] {
@@ -332,5 +336,7 @@ export function normalizeNuevaRutaDraft(
     precio_neto_plaza: String(raw.precio_neto_plaza ?? ""),
     precio_neto: String(raw.precio_neto ?? ""),
     acepta_mascotas,
+    lleva_sobre: raw.lleva_sobre === true || raw.lleva_sobre === "1",
+    precio_neto_sobre: String(raw.precio_neto_sobre ?? ""),
   };
 }

@@ -512,6 +512,10 @@ async function estaReservaSobrevende(
   const lista = (filas as { id: string; cantidad?: number }[]) ?? [];
   const totales = Number(oferta.plazas_totales ?? 0);
 
+  if (oferta.tipo === "sobre") {
+    return {};
+  }
+
   if (oferta.tipo === "bulto") {
     const primera = lista[0];
     if (primera && primera.id !== reservaId) {
@@ -934,7 +938,14 @@ export async function reembolsarReserva(
           "disputa",
         ])
         .limit(1);
-      if ((otrasRuta ?? []).length === 0) {
+      const { rutaSoloTieneReservasDeSobre } = await import(
+        "@/lib/capacidad/guardar-sobre"
+      );
+      const soloSobre = await rutaSoloTieneReservasDeSobre(
+        admin,
+        fila.ruta_conductor_id
+      );
+      if ((otrasRuta ?? []).length === 0 || soloSobre) {
         await admin
           .from("rutas_conductores")
           .update({ estado: "activa" })

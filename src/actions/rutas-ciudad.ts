@@ -12,6 +12,11 @@ import {
   MENSAJE_IDENTIDAD_PARA_PUBLICAR,
 } from "@/lib/identidad-pago";
 import {
+  errorSobreSinPrecio,
+  leerSobreDelFormulario,
+} from "@/lib/sobre";
+import { guardarOfertaSobre } from "@/lib/capacidad/guardar-sobre";
+import {
   MENSAJE_PRECIO_ENTERO,
   mensajePrecioPorDebajo,
   precioEntero,
@@ -102,7 +107,10 @@ export async function crearRutaCiudad(formData: FormData) {
   }
 
   const tipoOferta = parseTipoOfertaRuta(formData.get("tipo_oferta"));
-  if (!tipoOferta) {
+  const sobre = leerSobreDelFormulario(formData);
+  const errorSobre = errorSobreSinPrecio(sobre);
+  if (errorSobre) return { error: errorSobre };
+  if (!tipoOferta && !sobre.activo) {
     return { error: "Marca si ofreces bulto, pasajeros o las dos cosas." };
   }
   const conBulto = tipoOfertaLlevaBulto(tipoOferta);
@@ -238,6 +246,17 @@ export async function crearRutaCiudad(formData: FormData) {
     precioNeto = precioNetoPlaza;
     precioPublicado = precioPublicadoPlaza;
   }
+  if (!conBulto && !conPasajeros && sobre.neto != null && sobre.publicado != null) {
+    precioNeto = sobre.neto;
+    precioPublicado = sobre.publicado;
+  }
+  if (
+    sobre.activo &&
+    sobre.publicado != null &&
+    precioVisiblePorDebajo(sobre.publicado, minimoVisibleCiudad)
+  ) {
+    return { error: mensajePrecioPorDebajo(minimoVisibleCiudad) };
+  }
 
   const mascotasRaw = String(formData.get("acepta_mascotas") ?? "").trim();
   if (mascotasRaw !== "si" && mascotasRaw !== "no") {
@@ -280,6 +299,14 @@ export async function crearRutaCiudad(formData: FormData) {
     if (ofertaError) {
       await supabase.from("rutas_conductores").delete().eq("id", data.id);
       return { error: supabaseErrorMessage(ofertaError) };
+    }
+  }
+
+  if (sobre.activo) {
+    const guardadoSobre = await guardarOfertaSobre(supabase, data.id, sobre);
+    if (guardadoSobre.error) {
+      await supabase.from("rutas_conductores").delete().eq("id", data.id);
+      return { error: guardadoSobre.error };
     }
   }
 

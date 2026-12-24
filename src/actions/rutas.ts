@@ -11,6 +11,11 @@ import { calcPrecioConComision } from "@/lib/pricing";
 import { MENSAJE_PRECIO_ENTERO, precioEntero } from "@/lib/precio-minimo";
 import { errorSiPrecioBajoMinimo, kmPorCarretera } from "@/lib/km-carretera";
 import {
+  errorSobreSinPrecio,
+  leerSobreDelFormulario,
+} from "@/lib/sobre";
+import { guardarOfertaSobre } from "@/lib/capacidad/guardar-sobre";
+import {
   errorSiPrecioBultoFueraDeRango,
   espacioTamanoParaGuardar,
 } from "@/lib/precio-bulto-limites";
@@ -104,7 +109,10 @@ export async function crearRuta(formData: FormData) {
   }
 
   const tipoOferta = parseTipoOfertaRuta(formData.get("tipo_oferta"));
-  if (!tipoOferta) {
+  const sobre = leerSobreDelFormulario(formData);
+  const errorSobre = errorSobreSinPrecio(sobre);
+  if (errorSobre) return { error: errorSobre };
+  if (!tipoOferta && !sobre.activo) {
     return { error: "Marca si ofreces bulto, pasajeros o las dos cosas." };
   }
   const conBulto = tipoOfertaLlevaBulto(tipoOferta);
@@ -214,6 +222,10 @@ export async function crearRuta(formData: FormData) {
   if (!conBulto && conPasajeros) {
     precioNeto = precioNetoPlaza;
     precioPublicado = precioPublicadoPlaza;
+  }
+  if (!conBulto && !conPasajeros && sobre.neto != null && sobre.publicado != null) {
+    precioNeto = sobre.neto;
+    precioPublicado = sobre.publicado;
   }
 
   const mascotasRaw = String(formData.get("acepta_mascotas") ?? "").trim();
@@ -340,6 +352,15 @@ export async function crearRuta(formData: FormData) {
     }
   }
 
+  if (sobre.activo && sobre.publicado != null) {
+    const minimoSobre = await errorSiPrecioBajoMinimo({
+      origen,
+      destino,
+      preciosVisibles: [sobre.publicado],
+    });
+    if (minimoSobre) return { error: minimoSobre };
+  }
+
   const { data, error } = await supabase
     .from("rutas_conductores")
     .insert({
@@ -385,6 +406,13 @@ export async function crearRuta(formData: FormData) {
         data.id,
         supabaseErrorMessage(ofertaError)
       );
+    }
+  }
+
+  if (sobre.activo) {
+    const guardadoSobre = await guardarOfertaSobre(supabase, data.id, sobre);
+    if (guardadoSobre.error) {
+      return rollbackRutaTrasFallo(supabase, data.id, guardadoSobre.error);
     }
   }
 
@@ -528,7 +556,10 @@ export async function actualizarRutaPublicada(
   }
 
   const tipoOferta = parseTipoOfertaRuta(formData.get("tipo_oferta"));
-  if (!tipoOferta) {
+  const sobre = leerSobreDelFormulario(formData);
+  const errorSobre = errorSobreSinPrecio(sobre);
+  if (errorSobre) return { error: errorSobre };
+  if (!tipoOferta && !sobre.activo) {
     return { error: "Marca si ofreces bulto, pasajeros o las dos cosas." };
   }
   const conBulto = tipoOfertaLlevaBulto(tipoOferta);
@@ -614,6 +645,10 @@ export async function actualizarRutaPublicada(
     precioNeto = precioNetoPlaza;
     precioPublicado = precioPublicadoPlaza;
   }
+  if (!conBulto && !conPasajeros && sobre.neto != null && sobre.publicado != null) {
+    precioNeto = sobre.neto;
+    precioPublicado = sobre.publicado;
+  }
 
   const mascotasRaw = String(formData.get("acepta_mascotas") ?? "").trim();
   if (mascotasRaw !== "si" && mascotasRaw !== "no") {
@@ -655,6 +690,15 @@ export async function actualizarRutaPublicada(
       tipoVehiculo: perfilEdit?.vehiculo_tipo,
     });
     if (fuera) return { error: fuera };
+  }
+
+  if (sobre.activo && sobre.publicado != null) {
+    const minimoSobre = await errorSiPrecioBajoMinimo({
+      origen,
+      destino,
+      preciosVisibles: [sobre.publicado],
+    });
+    if (minimoSobre) return { error: minimoSobre };
   }
 
   const fechaSalida = String(formData.get("fecha_salida") ?? "").trim();
@@ -783,6 +827,9 @@ export async function actualizarRutaPublicada(
       }
     }
   }
+
+  const guardadoSobre = await guardarOfertaSobre(supabase, rutaId, sobre);
+  if (guardadoSobre.error) return { error: guardadoSobre.error };
 
   revalidatePath("/cuenta");
   revalidatePath("/rutas");

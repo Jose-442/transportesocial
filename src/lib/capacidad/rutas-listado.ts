@@ -32,6 +32,8 @@ export type RutaListadoItem = RutaConductor & {
   precioBultoDesde?: boolean;
   /** Tamaño del bulto libre a mostrar en el listado. */
   espacioBultoListado?: string | null;
+  sobreDisponible?: boolean;
+  precioSobrePublicado?: number | null;
   paradas?: ParadaRuta[];
   /** La búsqueda pedía un tramo de esta ruta (no solo extremos). */
   busquedaEsTramo?: boolean;
@@ -42,7 +44,12 @@ export function quedaSitioEnRuta(item: RutaListadoItem): boolean {
     0,
     (item.asientoOfrecidas ?? 0) - (item.asientoOcupadas ?? 0)
   );
-  return Boolean(item.bultoDisponible || libres > 0 || item.tieneCapacidadExtra);
+  return Boolean(
+    item.bultoDisponible ||
+      libres > 0 ||
+      item.tieneCapacidadExtra ||
+      item.sobreDisponible
+  );
 }
 
 export async function enriquecerRutasConDisponibilidad(
@@ -76,6 +83,9 @@ export async function enriquecerRutasConDisponibilidad(
     const disponibles = ofertasRuta.filter(ofertaDisponible);
     const { ofrecidas, ocupadas } = resumenAsientosRuta(ofertasRuta);
     const ofertaBultoLibre = disponibles.find((o) => o.tipo === "bulto");
+    const ofertaSobre = ofertasRuta.find(
+      (o) => o.tipo === "sobre" && o.estado === "disponible"
+    );
     const bultoOriginalLibre =
       rutaOfreceBulto(ruta.espacio_disponible) && !ocupacion.bultoOcupado;
     const bultoDisponible = bultoOriginalLibre || Boolean(ofertaBultoLibre);
@@ -111,6 +121,10 @@ export async function enriquecerRutasConDisponibilidad(
       precioBultoPublicado,
       precioBultoDesde,
       espacioBultoListado,
+      sobreDisponible: Boolean(ofertaSobre),
+      precioSobrePublicado: ofertaSobre
+        ? Number(ofertaSobre.precio_publicado)
+        : null,
     };
   });
 }

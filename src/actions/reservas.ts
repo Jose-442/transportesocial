@@ -972,6 +972,10 @@ export async function solicitarReservaCapacidad(
     return { error: "Los bultos extra solo están disponibles tras reservar el viaje principal." };
   }
 
+  if (oferta.tipo === "sobre" && oferta.estado !== "disponible") {
+    return { error: "Este viaje no ofrece sobre o cajita muy pequeña." };
+  }
+
   if (ruta.user_id === user.id) {
     return { error: "No puedes reservar tu propio viaje." };
   }
@@ -982,9 +986,14 @@ export async function solicitarReservaCapacidad(
 
   let porte: Awaited<ReturnType<typeof leerDeclaracionPorteReserva>> | null =
     null;
-  if (oferta.tipo === "bulto") {
+  if (oferta.tipo === "bulto" || oferta.tipo === "sobre") {
     if (cantidad !== 1) {
-      return { error: "Solo puedes reservar un bulto por oferta." };
+      return {
+        error:
+          oferta.tipo === "sobre"
+            ? "Solo puedes reservar un sobre o cajita cada vez."
+            : "Solo puedes reservar un bulto por oferta.",
+      };
     }
     porte = await leerDeclaracionPorteReserva(supabase, user.id, formData);
     if ("error" in porte) return { error: porte.error };
@@ -1009,7 +1018,8 @@ export async function solicitarReservaCapacidad(
   const esTramo = tramoCapacidad.es_tramo;
   const pideRebajaMarcado = marcoPideRebaja(formData.get("pide_rebaja"));
   const pideRebaja =
-    pideRebajaMarcado && (oferta.tipo === "bulto" || esTramo);
+    pideRebajaMarcado &&
+    (oferta.tipo === "bulto" || oferta.tipo === "sobre" || esTramo);
   if (pideRebaja && !cabeRebaja(ruta.fecha_llegada_prevista)) {
     return {
       error: "La rebaja solo se puede solicitar hasta 48 horas antes del viaje.",
@@ -1017,9 +1027,11 @@ export async function solicitarReservaCapacidad(
   }
 
   const bultoDescripcion =
-    oferta.tipo === "bulto"
-      ? textoDescripcionBulto(descripcion)
-      : `Plaza${cantidad > 1 ? "s" : ""} de acompañante (×${cantidad})`;
+    oferta.tipo === "sobre"
+      ? descripcion.trim() || "Sobre o cajita muy pequeña"
+      : oferta.tipo === "bulto"
+        ? textoDescripcionBulto(descripcion)
+        : `Plaza${cantidad > 1 ? "s" : ""} de acompañante (×${cantidad})`;
 
   // Reserva atómica en BD (bloquea la oferta): evita dos pagos por la misma plaza.
   const { data: reservaIdRaw, error } = await supabase.rpc(
@@ -1033,7 +1045,10 @@ export async function solicitarReservaCapacidad(
       p_comision: precioTotal - precioNeto,
       p_fecha_llegada: ruta.fecha_llegada_prevista,
       p_bulto_descripcion: bultoDescripcion,
-      p_bulto_medidas: oferta.tipo === "bulto" ? medidas || null : null,
+      p_bulto_medidas:
+        oferta.tipo === "bulto" || oferta.tipo === "sobre"
+          ? medidas || null
+          : null,
       p_es_tramo: Boolean(esTramo),
       p_tramo_origen: tramoCapacidad.tramo_origen ?? null,
       p_tramo_destino: tramoCapacidad.tramo_destino ?? null,

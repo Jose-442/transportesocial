@@ -16,6 +16,7 @@ import {
   isTipoVehiculo,
 } from "@/lib/vehiculo";
 import { CampoPlazasPublicar } from "@/components/rutas/CampoPlazasPublicar";
+import { CampoSobrePublicar } from "@/components/rutas/CampoSobrePublicar";
 import {
   tamanoBultoFijo,
   tamanosPermitidosParaVehiculo,
@@ -87,13 +88,15 @@ export function EditarViajePublicado({
   mascotas,
   vehiculo,
   className,
+  llevaSobre = false,
+  precioNetoSobre = "",
 }: {
   rutaId: string;
   origen: string;
   destino: string;
   fecha: string;
   hora: string;
-  tipoOferta: TipoOfertaRuta;
+  tipoOferta: TipoOfertaRuta | "";
   espacio: string;
   detalleEspacio: string;
   precioNeto: string;
@@ -102,6 +105,8 @@ export function EditarViajePublicado({
   mascotas: "" | "si" | "no";
   vehiculo: VehiculoEdicion | null;
   className?: string;
+  llevaSobre?: boolean;
+  precioNetoSobre?: string;
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -120,6 +125,8 @@ export function EditarViajePublicado({
     plazas,
     precioNetoPlaza,
     mascotas,
+    llevaSobre,
+    precioNetoSobre,
     tipo: vehiculo?.vehiculo_tipo ?? "",
     marca: vehiculo?.vehiculo_marca ?? "",
     modelo: vehiculo?.vehiculo_modelo ?? "",
@@ -140,6 +147,9 @@ export function EditarViajePublicado({
   const publicado = calcPrecioConComision(parseFloat(form.precioNeto) || 0);
   const publicadoPlaza = calcPrecioConComision(
     parseFloat(form.precioNetoPlaza) || 0
+  );
+  const publicadoSobre = calcPrecioConComision(
+    parseFloat(form.precioNetoSobre) || 0
   );
   const minimoCarretera = usePrecioMinimoCarretera(
     form.origen,
@@ -180,8 +190,12 @@ export function EditarViajePublicado({
       rechazar("Indica el día y la hora de salida.");
       return;
     }
-    if (!form.tipoOferta) {
+    if (!form.tipoOferta && !form.llevaSobre) {
       rechazar("Marca si ofreces bulto, pasajeros o las dos cosas.");
+      return;
+    }
+    if (form.llevaSobre && !(Number.parseInt(form.precioNetoSobre, 10) > 0)) {
+      rechazar("Indica el precio del sobre o cajita muy pequeña.");
       return;
     }
     if (llevaBulto && !form.espacio && !tamanoBultoFijo(vehiculo?.vehiculo_tipo)) {
@@ -219,7 +233,8 @@ export function EditarViajePublicado({
     }
     const bajo =
       (llevaBulto ? avisoPrecioBajo(publicado) : null) ??
-      (llevaPasajeros ? avisoPrecioBajo(publicadoPlaza) : null);
+      (llevaPasajeros ? avisoPrecioBajo(publicadoPlaza) : null) ??
+      (form.llevaSobre ? avisoPrecioBajo(publicadoSobre) : null);
     if (bajo) {
       rechazar(bajo);
       return;
@@ -249,6 +264,10 @@ export function EditarViajePublicado({
     datos.set("precio_neto_plaza", form.precioNetoPlaza);
     datos.set("precio_neto", form.precioNeto);
     datos.set("acepta_mascotas", form.mascotas);
+    if (form.llevaSobre) {
+      datos.set("lleva_sobre", "1");
+      datos.set("precio_neto_sobre", form.precioNetoSobre);
+    }
 
     try {
       const viaje = await actualizarRutaPublicada(rutaId, datos);
@@ -355,6 +374,18 @@ export function EditarViajePublicado({
               ))}
             </div>
           </div>
+
+          <CampoSobrePublicar
+            marcado={Boolean(form.llevaSobre)}
+            precio={form.precioNetoSobre}
+            onMarcado={(llevaSobre) =>
+              setForm((prev) => ({ ...prev, llevaSobre }))
+            }
+            onPrecio={(precioNetoSobre) =>
+              setForm((prev) => ({ ...prev, precioNetoSobre }))
+            }
+            avisoPrecio={form.llevaSobre ? avisoPrecioBajo(publicadoSobre) : null}
+          />
 
           {llevaBulto && (
             <>
