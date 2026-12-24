@@ -352,15 +352,6 @@ export async function crearRuta(formData: FormData) {
     }
   }
 
-  if (sobre.activo && sobre.publicado != null) {
-    const minimoSobre = await errorSiPrecioBajoMinimo({
-      origen,
-      destino,
-      preciosVisibles: [sobre.publicado],
-    });
-    if (minimoSobre) return { error: minimoSobre };
-  }
-
   const { data, error } = await supabase
     .from("rutas_conductores")
     .insert({
@@ -690,15 +681,6 @@ export async function actualizarRutaPublicada(
       tipoVehiculo: perfilEdit?.vehiculo_tipo,
     });
     if (fuera) return { error: fuera };
-  }
-
-  if (sobre.activo && sobre.publicado != null) {
-    const minimoSobre = await errorSiPrecioBajoMinimo({
-      origen,
-      destino,
-      preciosVisibles: [sobre.publicado],
-    });
-    if (minimoSobre) return { error: minimoSobre };
   }
 
   const fechaSalida = String(formData.get("fecha_salida") ?? "").trim();

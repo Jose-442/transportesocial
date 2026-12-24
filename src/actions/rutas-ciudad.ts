@@ -250,14 +250,6 @@ export async function crearRutaCiudad(formData: FormData) {
     precioNeto = sobre.neto;
     precioPublicado = sobre.publicado;
   }
-  if (
-    sobre.activo &&
-    sobre.publicado != null &&
-    precioVisiblePorDebajo(sobre.publicado, minimoVisibleCiudad)
-  ) {
-    return { error: mensajePrecioPorDebajo(minimoVisibleCiudad) };
-  }
-
   const mascotasRaw = String(formData.get("acepta_mascotas") ?? "").trim();
   if (mascotasRaw !== "si" && mascotasRaw !== "no") {
     return { error: "Indica si aceptas mascotas en este viaje." };

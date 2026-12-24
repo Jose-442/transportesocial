@@ -166,7 +166,6 @@ export function PublicarCiudadForm({
   const netoPlaza = Number.parseInt(form.precioPlaza, 10) || 0;
   const visiblePlaza = netoPlaza > 0 ? calcPrecioConComision(netoPlaza) : 0;
   const netoSobre = Number.parseInt(form.precioSobre, 10) || 0;
-  const visibleSobre = netoSobre > 0 ? calcPrecioConComision(netoSobre) : 0;
 
   const plazasMax = plazasMaximasVehiculo(tipoVehiculo);
   const tiposOferta = TIPOS.filter((opcion) =>
@@ -282,11 +281,6 @@ export function PublicarCiudadForm({
     if (form.sobre) {
       if (netoSobre <= 0) {
         setError("Indica el precio del sobre o cajita muy pequeña.");
-        return;
-      }
-      const bajoSobre = avisoPrecioBajo(visibleSobre);
-      if (bajoSobre) {
-        setError(bajoSobre);
         return;
       }
     }
@@ -486,7 +480,7 @@ export function PublicarCiudadForm({
         precio={form.precioSobre ?? ""}
         onMarcado={(sobre) => patch({ sobre })}
         onPrecio={(precioSobre) => patch({ precioSobre })}
-        avisoPrecio={form.sobre ? avisoPrecioBajo(visibleSobre) : null}
+        avisoPrecio={null}
       />
 
       {llevaBulto && (

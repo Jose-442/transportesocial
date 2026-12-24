@@ -320,9 +320,6 @@ export function NuevaRutaForm({
 
   const llevaBulto = tipoOfertaLlevaBulto(form.tipo_oferta);
   const llevaPasajeros = tipoOfertaLlevaPasajeros(form.tipo_oferta);
-  const netoSobre = Number.parseInt(form.precio_neto_sobre, 10) || 0;
-  const publicadoSobre = netoSobre > 0 ? calcPrecioConComision(netoSobre) : 0;
-
   const neto = parseFloat(form.precio_neto) || 0;
   const publicado = neto > 0 ? calcPrecioConComision(neto) : 0;
   const plazas = Number(form.plazas_acompanante);
@@ -744,10 +741,8 @@ export function NuevaRutaForm({
       ? avisoPrecioBajo(publicado) ?? avisoPrecioBultoRango(publicado)
       : null;
     const bajoPlaza = llevaPasajeros ? avisoPrecioBajo(publicadoPlaza) : null;
-    const bajoSobre = form.lleva_sobre ? avisoPrecioBajo(publicadoSobre) : null;
     if (bajoBulto) validationErrors.precio_neto = bajoBulto;
     if (bajoPlaza) validationErrors.precio_neto_plaza = bajoPlaza;
-    if (bajoSobre) validationErrors.precio_neto_sobre = bajoSobre;
     if (llevaBulto && minimoCarretera.km != null && minimoCarretera.km > 0) {
       for (const [tam, n] of Object.entries(extrasBulto)) {
         const netoE = Number.parseInt(n, 10) || 0;
@@ -1198,10 +1193,7 @@ export function NuevaRutaForm({
         onPrecio={(precio_neto_sobre) =>
           setForm((prev) => ({ ...prev, precio_neto_sobre }))
         }
-        avisoPrecio={
-          fieldErrors.precio_neto_sobre ??
-          (form.lleva_sobre ? avisoPrecioBajo(publicadoSobre) : null)
-        }
+        avisoPrecio={fieldErrors.precio_neto_sobre ?? null}
       />
 
       {llevaBulto && (

@@ -148,9 +148,6 @@ export function EditarViajePublicado({
   const publicadoPlaza = calcPrecioConComision(
     parseFloat(form.precioNetoPlaza) || 0
   );
-  const publicadoSobre = calcPrecioConComision(
-    parseFloat(form.precioNetoSobre) || 0
-  );
   const minimoCarretera = usePrecioMinimoCarretera(
     form.origen,
     form.destino,
@@ -233,8 +230,7 @@ export function EditarViajePublicado({
     }
     const bajo =
       (llevaBulto ? avisoPrecioBajo(publicado) : null) ??
-      (llevaPasajeros ? avisoPrecioBajo(publicadoPlaza) : null) ??
-      (form.llevaSobre ? avisoPrecioBajo(publicadoSobre) : null);
+      (llevaPasajeros ? avisoPrecioBajo(publicadoPlaza) : null);
     if (bajo) {
       rechazar(bajo);
       return;
@@ -384,7 +380,7 @@ export function EditarViajePublicado({
             onPrecio={(precioNetoSobre) =>
               setForm((prev) => ({ ...prev, precioNetoSobre }))
             }
-            avisoPrecio={form.llevaSobre ? avisoPrecioBajo(publicadoSobre) : null}
+            avisoPrecio={null}
           />
 
           {llevaBulto && (
