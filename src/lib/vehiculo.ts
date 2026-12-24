@@ -36,6 +36,7 @@ export const VEHICULO_MARCA_MAX = 60;
 export const VEHICULO_MODELO_MAX = 60;
 
 export const TIPOS_VEHICULO = [
+  "moto",
   "coche",
   "monovolumen",
   "pickup",
@@ -44,7 +45,6 @@ export const TIPOS_VEHICULO = [
   "furgon_grande",
   "camion_mediano",
   "trailer",
-  "moto",
 ] as const;
 
 export type TipoVehiculo = (typeof TIPOS_VEHICULO)[number];
