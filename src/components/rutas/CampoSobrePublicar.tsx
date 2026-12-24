@@ -3,7 +3,7 @@
 import { Input } from "@/components/ui/Input";
 import { calcPrecioConComision, formatEur } from "@/lib/pricing";
 import { textoPrecioEntero } from "@/lib/precio-minimo";
-import { TEXTO_SOBRE } from "@/lib/sobre";
+import { FRASE_SOBRE_PUBLICAR, TEXTO_SOBRE } from "@/lib/sobre";
 
 export function CampoSobrePublicar({
   marcado,
@@ -31,7 +31,7 @@ export function CampoSobrePublicar({
           className="mt-1 size-4 shrink-0 accent-emerald-600"
         />
         <span className="font-medium leading-snug text-zinc-800">
-          Llevo {TEXTO_SOBRE.toLowerCase()}
+          {FRASE_SOBRE_PUBLICAR}
         </span>
       </label>
       {marcado ? (

@@ -7,6 +7,10 @@ import {
 /** Texto que pidió el conductor para la casilla y el apartado. */
 export const TEXTO_SOBRE = "Sobre o cajita muy pequeña";
 
+/** Frase de la casilla al publicar. La escribió José. */
+export const FRASE_SOBRE_PUBLICAR =
+  "¿Tienes hueco para sobre o cajita pequeña? este tipo de porte lleva su propio precio aparte (lleva las que quieras).";
+
 /** Tope alto: el sobre no se agota ni marca el viaje lleno. */
 export const PLAZAS_OFERTA_SOBRE = 1000;
 
