@@ -67,6 +67,20 @@ export function esEspacioOpcion(valor: string): valor is EspacioOpcion {
   return (ESPACIO_OPCIONES as readonly string[]).includes(valor);
 }
 
+/** En moto el bulto es siempre el pequeño. No se pregunta el tamaño. */
+export function tamanoBultoFijo(
+  tipo: string | null | undefined
+): EspacioOpcion | null {
+  return tipo === "moto" ? "Pequeño (Maleta)" : null;
+}
+
+export function espacioTamanoParaGuardar(
+  tipo: string | null | undefined,
+  elegido: string
+): string {
+  return tamanoBultoFijo(tipo) ?? elegido;
+}
+
 export function tamanosPermitidosParaVehiculo(
   tipo: string | null | undefined
 ): EspacioOpcion[] {

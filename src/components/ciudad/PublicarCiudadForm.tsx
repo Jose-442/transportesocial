@@ -35,6 +35,7 @@ import {
   rangoPrecioVisibleBulto,
   sugerirNetoRecomendado,
   sugerirNetoTamanoInferior,
+  tamanoBultoFijo,
   tamanosPermitidosParaVehiculo,
 } from "@/lib/precio-bulto-limites";
 import { calcPrecioConComision, formatEur } from "@/lib/pricing";
@@ -165,11 +166,18 @@ export function PublicarCiudadForm({
     plazasMax !== 0 ? true : opcion.value === "solo_bulto"
   );
   const tamanosOk = tamanosPermitidosParaVehiculo(tipoVehiculo);
+  const espacioFijo = tamanoBultoFijo(tipoVehiculo);
   const opcionesEspacio = ESPACIO_SELECT_OPTIONS.filter((o) =>
     tamanosOk.includes(o.value)
   );
 
   useEffect(() => {
+    if (espacioFijo) {
+      if (form.espacio !== espacioFijo) {
+        setForm((prev) => ({ ...prev, espacio: espacioFijo }));
+      }
+      return;
+    }
     if (
       form.espacio &&
       !tamanosOk.includes(form.espacio as (typeof tamanosOk)[number])
@@ -289,7 +297,7 @@ export function PublicarCiudadForm({
     formData.set("fecha_salida", form.fecha);
     formData.set("hora_salida", form.hora);
     formData.set("tipo_oferta", form.tipo);
-    formData.set("espacio_tamano", form.espacio);
+    formData.set("espacio_tamano", espacioFijo ?? form.espacio);
     formData.set("precio_neto", form.precioBulto);
     formData.set("plazas_acompanante", form.plazas);
     formData.set("precio_neto_plaza", form.precioPlaza);
@@ -368,10 +376,11 @@ export function PublicarCiudadForm({
     return <p className="text-sm text-zinc-500">Cargando…</p>;
   }
 
+  const espacioElegido = espacioFijo ?? form.espacio;
   const recomendadoPorte =
-    form.espacio && kmCiudad > 0
+    espacioElegido && kmCiudad > 0
       ? sugerirNetoRecomendado({
-          tamano: form.espacio,
+          tamano: espacioElegido,
           km: kmCiudad,
           tipoVehiculo,
         })
@@ -448,6 +457,8 @@ export function PublicarCiudadForm({
 
       {llevaBulto && (
         <>
+          {espacioFijo ? null : (
+            <>
           <Select
             soloEleccion
             noScrollAlAbrir
@@ -483,6 +494,8 @@ export function PublicarCiudadForm({
                 : "Según tu vehículo solo puedes ofrecer estos tamaños. Es un viaje que ya haces: el porte es un ingreso extra, no una mudanza a precio de empresa."}
             </p>
           ) : null}
+            </>
+          )}
           <Input
             name="precio_neto"
             label="PON PRECIO AL PORTE"

@@ -3,7 +3,9 @@ import {
   errorSiPrecioBultoFueraDeRango,
   netoMaximoDesdePublicado,
   rangoPrecioVisibleBulto,
+  espacioTamanoParaGuardar,
   sugerirNetoTamanoInferior,
+  tamanoBultoFijo,
   tamanosPermitidosParaVehiculo,
   TECHO_XXL_PENINSULA_EUR,
 } from "@/lib/precio-bulto-limites";
@@ -32,6 +34,9 @@ describe("rangoPrecioVisibleBulto", () => {
     expect(tamanosPermitidosParaVehiculo("moto")).toEqual([
       "Pequeño (Maleta)",
     ]);
+    expect(tamanoBultoFijo("moto")).toBe("Pequeño (Maleta)");
+    expect(tamanoBultoFijo("coche")).toBeNull();
+    expect(espacioTamanoParaGuardar("moto", "")).toBe("Pequeño (Maleta)");
   });
 
   it("multiplicador solo sube el máximo", () => {

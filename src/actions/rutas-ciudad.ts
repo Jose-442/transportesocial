@@ -20,6 +20,7 @@ import {
 } from "@/lib/precio-minimo";
 import {
   errorSiPrecioBultoFueraDeRango,
+  espacioTamanoParaGuardar,
   KM_REFERENCIA_CIUDAD,
   tamanosPermitidosParaVehiculo,
 } from "@/lib/precio-bulto-limites";
@@ -115,7 +116,12 @@ export async function crearRutaCiudad(formData: FormData) {
     conPasajeros,
     plazas: Number.isInteger(plazasPrevias) ? plazasPrevias : 0,
     tamanosBulto: conBulto
-      ? [String(formData.get("espacio_tamano") ?? "").trim()]
+      ? [
+          espacioTamanoParaGuardar(
+            profile.vehiculo_tipo,
+            String(formData.get("espacio_tamano") ?? "").trim()
+          ),
+        ]
       : [],
   });
   if (corteVehiculo) return { error: corteVehiculo };
@@ -128,7 +134,10 @@ export async function crearRutaCiudad(formData: FormData) {
   let precioPublicado = 0;
   let preciosBultoJson: ReturnType<typeof construirPreciosBulto> | null = null;
   if (conBulto) {
-    const espacioTamanoBulto = String(formData.get("espacio_tamano") ?? "").trim();
+    const espacioTamanoBulto = espacioTamanoParaGuardar(
+      profile.vehiculo_tipo,
+      String(formData.get("espacio_tamano") ?? "").trim()
+    );
     if (!ESPACIO_OPCIONES.includes(espacioTamanoBulto as (typeof ESPACIO_OPCIONES)[number])) {
       return { error: "Selecciona el espacio del que dispones." };
     }

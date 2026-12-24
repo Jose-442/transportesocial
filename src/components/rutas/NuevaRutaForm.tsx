@@ -64,6 +64,7 @@ import {
   rangoPrecioVisibleBulto,
   sugerirNetoRecomendado,
   sugerirNetoTamanoInferior,
+  tamanoBultoFijo,
   tamanosPermitidosParaVehiculo,
 } from "@/lib/precio-bulto-limites";
 
@@ -455,11 +456,18 @@ export function NuevaRutaForm({
     plazasMax !== 0 ? true : opcion.value === "solo_bulto"
   );
   const tamanosOk = tamanosPermitidosParaVehiculo(tipoVehiculo);
+  const espacioFijo = tamanoBultoFijo(tipoVehiculo);
   const opcionesEspacio = ESPACIO_SELECT_OPTIONS.filter((o) =>
     tamanosOk.includes(o.value)
   );
 
   useEffect(() => {
+    if (espacioFijo) {
+      if (form.espacio_tamano !== espacioFijo) {
+        updateField("espacio_tamano", espacioFijo);
+      }
+      return;
+    }
     if (
       form.espacio_tamano &&
       !tamanosOk.includes(
@@ -605,7 +613,7 @@ export function NuevaRutaForm({
     const conPasajeros = tipoOfertaLlevaPasajeros(draft.tipo_oferta);
 
     if (conBulto) {
-      if (!draft.espacio_tamano) {
+      if (!draft.espacio_tamano && !tamanoBultoFijo(tipoVehiculo)) {
         errors.espacio_tamano = "Selecciona el espacio del que dispones.";
       }
       const precioNeto = precioEntero(draft.precio_neto);
@@ -849,7 +857,10 @@ export function NuevaRutaForm({
       )
     );
     formData.set("tipo_oferta", form.tipo_oferta);
-    formData.set("espacio_tamano", form.espacio_tamano);
+    formData.set(
+      "espacio_tamano",
+      tamanoBultoFijo(tipoVehiculo) ?? form.espacio_tamano
+    );
     formData.set("plazas_acompanante", form.plazas_acompanante);
     formData.set("precio_neto_plaza", form.precio_neto_plaza);
     formData.set("precio_neto", form.precio_neto);
@@ -1166,6 +1177,8 @@ export function NuevaRutaForm({
 
       {llevaBulto && (
         <>
+          {espacioFijo ? null : (
+            <>
           <Select
             soloEleccion
             noScrollAlAbrir
@@ -1202,14 +1215,17 @@ export function NuevaRutaForm({
                 : "Según tu vehículo solo puedes ofrecer estos tamaños. Es un viaje que ya haces: el porte es un ingreso extra, no una mudanza a precio de empresa."}
             </p>
           ) : null}
+            </>
+          )}
           {avisoMinimoKm}
           {(() => {
+            const tamanoPorte = espacioFijo ?? form.espacio_tamano;
             const recomendadoPorte =
-              form.espacio_tamano &&
+              tamanoPorte &&
               minimoCarretera.km != null &&
               minimoCarretera.km > 0
                 ? sugerirNetoRecomendado({
-                    tamano: form.espacio_tamano,
+                    tamano: tamanoPorte,
                     km: minimoCarretera.km,
                     tipoVehiculo,
                   })

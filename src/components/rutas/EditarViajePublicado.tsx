@@ -16,7 +16,10 @@ import {
   isTipoVehiculo,
 } from "@/lib/vehiculo";
 import { CampoPlazasPublicar } from "@/components/rutas/CampoPlazasPublicar";
-import { tamanosPermitidosParaVehiculo } from "@/lib/precio-bulto-limites";
+import {
+  tamanoBultoFijo,
+  tamanosPermitidosParaVehiculo,
+} from "@/lib/precio-bulto-limites";
 import { combineDateAndTime } from "@/lib/datetime-form";
 import { ESPACIO_SELECT_OPTIONS } from "@/lib/espacio-opciones";
 import { calcPrecioConComision, formatEur } from "@/lib/pricing";
@@ -181,7 +184,7 @@ export function EditarViajePublicado({
       rechazar("Marca si ofreces bulto, pasajeros o las dos cosas.");
       return;
     }
-    if (llevaBulto && !form.espacio) {
+    if (llevaBulto && !form.espacio && !tamanoBultoFijo(vehiculo?.vehiculo_tipo)) {
       rechazar("Selecciona el espacio del que dispones.");
       return;
     }
@@ -234,7 +237,10 @@ export function EditarViajePublicado({
     datos.set("fecha_salida", form.fecha);
     datos.set("fecha_llegada_prevista", llegada);
     datos.set("tipo_oferta", form.tipoOferta);
-    datos.set("espacio_tamano", form.espacio);
+    datos.set(
+      "espacio_tamano",
+      tamanoBultoFijo(vehiculo?.vehiculo_tipo) ?? form.espacio
+    );
     datos.set(
       "espacio_detalle",
       form.espacio === espacio ? detalleEspacio : ""
@@ -352,6 +358,7 @@ export function EditarViajePublicado({
 
           {llevaBulto && (
             <>
+              {tamanoBultoFijo(vehiculo?.vehiculo_tipo) ? null : (
               <Select
                 soloEleccion
                 noScrollAlAbrir
@@ -370,6 +377,7 @@ export function EditarViajePublicado({
                   setForm((prev) => ({ ...prev, espacio: e.target.value }))
                 }
               />
+              )}
               <Input
                 name="precio_neto"
                 label="PON PRECIO AL PORTE"

@@ -8,7 +8,10 @@ import { Select } from "@/components/ui/Select";
 import { crearOfertaCapacidad } from "@/actions/ofertas-capacidad";
 import { ESPACIO_SELECT_OPTIONS } from "@/lib/espacio-opciones";
 import { plazasAsientoTotalesEnRuta } from "@/lib/capacidad/asientos";
-import { tamanosPermitidosParaVehiculo } from "@/lib/precio-bulto-limites";
+import {
+  tamanoBultoFijo,
+  tamanosPermitidosParaVehiculo,
+} from "@/lib/precio-bulto-limites";
 import { plazasMaximasVehiculo } from "@/lib/vehiculo";
 import type { OfertaCapacidad } from "@/types/database";
 import { DRAFT_KEYS } from "@/lib/form-draft";
@@ -73,6 +76,10 @@ export function AnadirCapacidadForm({
     const formData = new FormData(e.currentTarget);
     formData.set("ruta_id", rutaId);
     formData.set("tipo", tipoElegido);
+    const espacioFijo = tamanoBultoFijo(tipoVehiculo);
+    if (tipoElegido === "bulto" && espacioFijo) {
+      formData.set("espacio_tamano", espacioFijo);
+    }
 
     let result: Awaited<ReturnType<typeof crearOfertaCapacidad>>;
     try {
@@ -141,6 +148,7 @@ export function AnadirCapacidadForm({
 
       {tipoElegido === "bulto" ? (
         <>
+          {tamanoBultoFijo(tipoVehiculo) ? null : (
           <Select
             label="Espacio disponible"
             name="espacio_tamano"
@@ -151,6 +159,7 @@ export function AnadirCapacidadForm({
               setForm((prev) => ({ ...prev, espacio_tamano: e.target.value }))
             }
           />
+          )}
           <Textarea
             label="Detalle (opcional)"
             name="espacio_detalle"

@@ -10,7 +10,10 @@ import { columnasCoordenadas } from "@/lib/cae-reserva";
 import { calcPrecioConComision } from "@/lib/pricing";
 import { MENSAJE_PRECIO_ENTERO, precioEntero } from "@/lib/precio-minimo";
 import { errorSiPrecioBajoMinimo, kmPorCarretera } from "@/lib/km-carretera";
-import { errorSiPrecioBultoFueraDeRango } from "@/lib/precio-bulto-limites";
+import {
+  errorSiPrecioBultoFueraDeRango,
+  espacioTamanoParaGuardar,
+} from "@/lib/precio-bulto-limites";
 import {
   construirPreciosBulto,
   precioMinimoNeto,
@@ -115,7 +118,12 @@ export async function crearRuta(formData: FormData) {
     conPasajeros,
     plazas: Number.isInteger(plazasPrevias) ? plazasPrevias : 0,
     tamanosBulto: conBulto
-      ? [String(formData.get("espacio_tamano") ?? "").trim()]
+      ? [
+          espacioTamanoParaGuardar(
+            profile.vehiculo_tipo,
+            String(formData.get("espacio_tamano") ?? "").trim()
+          ),
+        ]
       : [],
   });
   if (corteVehiculo) return { error: corteVehiculo };
@@ -126,7 +134,10 @@ export async function crearRuta(formData: FormData) {
   let precioPublicado = 0;
   let preciosBultoJson: ReturnType<typeof construirPreciosBulto> | null = null;
   if (conBulto) {
-    espacioTamanoBulto = String(formData.get("espacio_tamano")).trim();
+    espacioTamanoBulto = espacioTamanoParaGuardar(
+      profile.vehiculo_tipo,
+      String(formData.get("espacio_tamano") ?? "").trim()
+    );
     if (!ESPACIO_OPCIONES.includes(espacioTamanoBulto as (typeof ESPACIO_OPCIONES)[number])) {
       return { error: "Selecciona el espacio del que dispones." };
     }
@@ -537,7 +548,12 @@ export async function actualizarRutaPublicada(
     conPasajeros,
     plazas: Number.isInteger(plazasEdit) ? plazasEdit : 0,
     tamanosBulto: conBulto
-      ? [String(formData.get("espacio_tamano") ?? "").trim()]
+      ? [
+          espacioTamanoParaGuardar(
+            perfilEditTipo?.vehiculo_tipo,
+            String(formData.get("espacio_tamano") ?? "").trim()
+          ),
+        ]
       : [],
   });
   if (corteEdit) return { error: corteEdit };
@@ -554,7 +570,10 @@ export async function actualizarRutaPublicada(
     precioNeto = precioBulto;
     precioPublicado = calcPrecioConComision(precioNeto);
 
-    espacioTamanoBulto = String(formData.get("espacio_tamano")).trim();
+    espacioTamanoBulto = espacioTamanoParaGuardar(
+      perfilEditTipo?.vehiculo_tipo,
+      String(formData.get("espacio_tamano") ?? "").trim()
+    );
     if (
       !ESPACIO_OPCIONES.includes(
         espacioTamanoBulto as (typeof ESPACIO_OPCIONES)[number]

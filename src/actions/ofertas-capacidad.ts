@@ -7,7 +7,10 @@ import { calcPrecioConComision } from "@/lib/pricing";
 import { MENSAJE_PRECIO_ENTERO, precioEntero } from "@/lib/precio-minimo";
 import { ESPACIO_OPCIONES } from "@/lib/espacio-opciones";
 import { plazasAsientoTotalesEnRuta } from "@/lib/capacidad/asientos";
-import { tamanosPermitidosParaVehiculo } from "@/lib/precio-bulto-limites";
+import {
+  espacioTamanoParaGuardar,
+  tamanosPermitidosParaVehiculo,
+} from "@/lib/precio-bulto-limites";
 import {
   ERROR_BICI_SOLO_PAQUETES,
   ERROR_MOTO_UNA_PLAZA,
@@ -100,7 +103,10 @@ export async function crearOfertaCapacidad(formData: FormData) {
   };
 
   if (tipo === "bulto") {
-    const espacioTamano = String(formData.get("espacio_tamano") ?? "");
+    const espacioTamano = espacioTamanoParaGuardar(
+      tipoVehiculo,
+      String(formData.get("espacio_tamano") ?? "").trim()
+    );
     if (!espaciosValidos.has(espacioTamano)) {
       return { error: "Selecciona un tamaño de espacio válido." };
     }
