@@ -25,7 +25,6 @@ import {
 } from "@/actions/stripe-connect";
 import { CUENTA_BTN_SECONDARY } from "@/components/cuenta/cuenta-ui";
 import { parseCuentaVolver, hrefTrasGuardarVehiculo } from "@/lib/cuenta-volver";
-import { tieneViajePublicadoVivo } from "@/lib/cuenta/vehiculo-viaje-vivo";
 import { plazasMaximasVehiculo } from "@/lib/vehiculo";
 
 export const metadata = { title: "Mi cuenta" };
@@ -87,7 +86,6 @@ export default async function CuentaPage({
   const profile = result.profile;
   const payoutsEnabled = Boolean(profile.stripe_connect_payouts_enabled);
   const perfilCompactPc = volverTrasVehiculo !== null;
-  const vehiculoBloqueado = await tieneViajePublicadoVivo(supabase, user.id);
   const plazasVehiculo = plazasMaximasVehiculo(profile.vehiculo_tipo);
 
   return (
@@ -188,7 +186,6 @@ export default async function CuentaPage({
           </div>
           <EditarVehiculoForm
             vehiculoInicial={profile}
-            bloqueado={vehiculoBloqueado}
             volverTrasGuardar={
               volverTrasVehiculo
                 ? hrefTrasGuardarVehiculo(volverTrasVehiculo)

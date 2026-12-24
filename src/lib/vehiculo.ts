@@ -61,9 +61,6 @@ export const TIPO_VEHICULO_LABELS: Record<TipoVehiculo, string> = {
   moto: "Moto",
 };
 
-export const ERROR_CAMBIO_VEHICULO_CON_VIAJE =
-  "No puedes cambiar el vehículo mientras tengas un viaje publicado con plazas o bultos.";
-
 export const ERROR_BICI_SOLO_CIUDAD =
   "Con la bicicleta solo puedes publicar trayectos dentro de tu ciudad, y solo paquetes.";
 

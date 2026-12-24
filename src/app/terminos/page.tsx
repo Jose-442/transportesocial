@@ -314,8 +314,7 @@ export default function TerminosPage() {
             </li>
             <li>
               Cada cuenta tiene un solo vehículo: el que ha registrado. Puede
-              cambiarlo solo si no tiene un viaje publicado con plazas o
-              bultos.
+              cambiarlo cuando quiera y publicar otro viaje con otro vehículo.
             </li>
             <li>
               El Titular no responde por daños personales, accidentes, retrasos

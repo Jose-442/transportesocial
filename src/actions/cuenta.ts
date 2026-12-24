@@ -9,14 +9,12 @@ import { ejecutarEliminacionUsuario } from "@/lib/cuenta/ejecutar-eliminacion-us
 import { enviarEnlaceRecuperarContrasena } from "@/lib/auth/enviar-recuperacion";
 import { createBillingPortalSession } from "@/lib/stripe/billing-portal";
 import {
-  ERROR_CAMBIO_VEHICULO_CON_VIAJE,
   isDistintivoAmbiental,
   isTipoVehiculo,
   normalizarMatricula,
   VEHICULO_ANIO_MAX,
   VEHICULO_ANIO_MIN,
 } from "@/lib/vehiculo";
-import { tieneViajePublicadoVivo } from "@/lib/cuenta/vehiculo-viaje-vivo";
 import {
   normalizarDocumentoIdentidad,
   normalizarTelefonoEs,
@@ -96,10 +94,6 @@ export async function actualizarVehiculo(input: {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "No autenticado." };
-
-  if (await tieneViajePublicadoVivo(supabase, user.id)) {
-    return { error: ERROR_CAMBIO_VEHICULO_CON_VIAJE };
-  }
 
   const marca = input.marca.trim();
   const modelo = input.modelo.trim();
