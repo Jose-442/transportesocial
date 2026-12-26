@@ -4,6 +4,7 @@ import {
   ciudadesParaDesplegable,
   ciudadUrbana,
   compararTextoEs,
+  compararZonaEs,
   etiquetaZona,
   tituloTrayectoCiudad,
   zonasParaDesplegable,
@@ -6543,15 +6544,42 @@ describe("zonas de Burgos", () => {
       );
       for (let i = 1; i < barrios.length; i++) {
         expect(
-          compararTextoEs(barrios[i - 1].value, barrios[i].value)
+          compararZonaEs(barrios[i - 1].value, barrios[i].value)
         ).toBeLessThanOrEqual(0);
       }
       for (let i = 1; i < poligonos.length; i++) {
         expect(
-          compararTextoEs(poligonos[i - 1].value, poligonos[i].value)
+          compararZonaEs(poligonos[i - 1].value, poligonos[i].value)
         ).toBeLessThanOrEqual(0);
       }
     }
+  });
+
+  it("ordena barrios y polígonos por el nombre propio, sin quitar el artículo", () => {
+    const burgos = ciudadUrbana("burgos");
+    expect(burgos).not.toBeNull();
+    const barrios = zonasParaDesplegable(burgos!).filter(
+      (z) => z.group === "Barrios"
+    );
+    const nombres = barrios.map((z) => z.value);
+    expect(nombres).toContain("La Cellophane");
+    expect(nombres).toContain("Los Vadillos");
+    expect(nombres).toContain("Los Parralillos");
+    expect(nombres.indexOf("La Cellophane")).toBeGreaterThan(
+      nombres.indexOf("Capiscol")
+    );
+    expect(nombres.indexOf("La Cellophane")).toBeLessThan(
+      nombres.indexOf("Centro")
+    );
+    expect(nombres.indexOf("Los Parralillos")).toBeGreaterThan(
+      nombres.indexOf("Juan XXIII")
+    );
+    expect(nombres.indexOf("Los Vadillos")).toBeGreaterThan(
+      nombres.indexOf("San Pedro y San Felices")
+    );
+    expect(nombres.indexOf("Los Vadillos")).toBeLessThan(
+      nombres.indexOf("Villafría")
+    );
   });
 
   it("el título del trayecto corto usa la población y los barrios", () => {

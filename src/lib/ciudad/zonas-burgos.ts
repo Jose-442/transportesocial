@@ -14947,6 +14947,19 @@ export function compararTextoEs(a: string, b: string): number {
   return a.localeCompare(b, "es", { sensitivity: "base", numeric: true });
 }
 
+/** Quita El, La, Los o Las solo si van delante. El nombre que se ve no cambia. */
+export function nombrePropioZona(nombre: string): string {
+  const propio = nombre.replace(/^(el|la|los|las)\s+/i, "").trim();
+  return propio || nombre;
+}
+
+/** Ordena por el nombre propio: Los Vadillos va en la V, no en la L. */
+export function compararZonaEs(a: string, b: string): number {
+  const porNombre = compararTextoEs(nombrePropioZona(a), nombrePropioZona(b));
+  if (porNombre !== 0) return porNombre;
+  return compararTextoEs(a, b);
+}
+
 const CAPITAL_DE_PROVINCIA: Record<string, string> = {
   Álava: "Vitoria-Gasteiz",
   Asturias: "Oviedo",
@@ -15024,7 +15037,7 @@ export function zonasParaDesplegable(
 ): { value: string; label: string; group: string }[] {
   const barrios = ciudad.zonas
     .filter((zona) => zona.tipo === "barrio")
-    .sort((a, b) => compararTextoEs(a.nombre, b.nombre))
+    .sort((a, b) => compararZonaEs(a.nombre, b.nombre))
     .map((zona) => ({
       value: zona.nombre,
       label: etiquetaZona(zona),
@@ -15032,7 +15045,7 @@ export function zonasParaDesplegable(
     }));
   const poligonos = ciudad.zonas
     .filter((zona) => zona.tipo === "poligono")
-    .sort((a, b) => compararTextoEs(a.nombre, b.nombre))
+    .sort((a, b) => compararZonaEs(a.nombre, b.nombre))
     .map((zona) => ({
       value: zona.nombre,
       label: etiquetaZona(zona),
