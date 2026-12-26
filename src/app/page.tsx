@@ -323,6 +323,11 @@ export default async function HomePage() {
               line-height: 1.3;
               color: #fff;
             }
+            @media (min-width: 768px) {
+              .portada-frase-gratis {
+                margin-top: 2.2rem;
+              }
+            }
             .portada-hint-soft {
               margin: 0;
               font-size: calc(12px + 2pt);
