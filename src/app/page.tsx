@@ -619,9 +619,9 @@ export default async function HomePage() {
               </div>
               <div className="portada-titulos">
                 <h1>
-                  <span>Viaja barato.</span>
+                  <span>Comparte tu viaje.</span>
                   <span>Y con bultos y mascotas.</span>
-                  <span>y tambien en moto</span>
+                  <span>y también en moto</span>
                 </h1>
                 <p className="portada-lead">
                   <span>Conectamos conductores fiables con</span>{" "}
