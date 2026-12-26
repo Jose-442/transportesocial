@@ -316,27 +316,8 @@ export default async function HomePage() {
                 white-space: nowrap;
               }
             }
-            .portada-prioridad strong {
-              display: block;
-              margin-top: 6px;
-              letter-spacing: .03em;
-              color: #fff;
-              font-size: calc(14px + 2pt);
-            }
-            @media (min-width: 768px) {
-              .portada-prioridad strong {
-                white-space: nowrap;
-              }
-            }
-
-            .portada-hint {
-              margin: 0 0 8px;
-              font-size: calc(13px + 2pt);
-              font-weight: 600;
-              color: #fff;
-            }
             .portada-frase-gratis {
-              margin: 4px 0 10px;
+              margin: 12px 0 10px;
               font-size: calc(16px + 2pt);
               font-weight: 700;
               line-height: 1.3;
@@ -655,10 +636,8 @@ export default async function HomePage() {
                   El corredor Madrid ↔ Andalucía es clave ahora, con muchísima
                   demanda.
                 </span>
-                <strong>¡PUBLICA TU VIAJE!</strong>
               </div>
 
-              <p className="portada-hint">Anuncia tu espacio y asientos libres</p>
               <p className="portada-frase-gratis">
                 Es GRATIS, cualquier tipo de vehículo
               </p>
