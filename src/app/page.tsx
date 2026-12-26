@@ -335,6 +335,13 @@ export default async function HomePage() {
               font-weight: 600;
               color: #fff;
             }
+            .portada-frase-gratis {
+              margin: 4px 0 10px;
+              font-size: calc(16px + 2pt);
+              font-weight: 700;
+              line-height: 1.3;
+              color: #fff;
+            }
             .portada-hint-soft {
               margin: 0;
               font-size: calc(12px + 2pt);
@@ -368,6 +375,14 @@ export default async function HomePage() {
               background: #10b981 !important;
               color: #052e1c !important;
               border: none !important;
+            }
+            .portada-acciones a.portada-btn-viaje {
+              justify-content: center !important;
+              text-align: center !important;
+              padding: 22px 18px !important;
+              font-size: calc(22px + 2pt) !important;
+              min-height: 4.4rem !important;
+              letter-spacing: .02em;
             }
             .portada-btn-viaje:hover { background: #34d399 !important; }
             .portada-btn-muni {
@@ -565,6 +580,16 @@ export default async function HomePage() {
               color: #fff !important;
               border-color: transparent !important;
             }
+            .portada-otras {
+              background: #047857;
+              padding: 28px 16px 8rem;
+            }
+            @media (min-width: 768px) {
+              .portada-otras { padding-bottom: 7rem; }
+            }
+            .portada-otras .portada-acciones {
+              margin: 0 auto;
+            }
           `,
         }}
       />
@@ -634,46 +659,21 @@ export default async function HomePage() {
               </div>
 
               <p className="portada-hint">Anuncia tu espacio y asientos libres</p>
+              <p className="portada-frase-gratis">
+                Es GRATIS, cualquier tipo de vehículo
+              </p>
               <div className="portada-acciones">
-                <ButtonLink
-                  href="/ciudad/nueva"
-                  variant="secondary"
-                  fullWidth
-                  className="portada-btn-muni"
-                >
-                  <span className="portada-icon portada-icon-casitas" aria-hidden>
-                    <span>🏘️</span>
-                  </span>
-                  PUBLICAR ruta dentro de mi ciudad
-                </ButtonLink>
                 <ButtonLink
                   href="/rutas/nueva"
                   variant="primary"
                   fullWidth
                   className="portada-btn-viaje"
                 >
-                  <span className="portada-icon portada-icon-carretera" aria-hidden>
-                    <IconoCarretera id="pub" />
-                  </span>
-                  PUBLICAR viaje por carretera
+                  PUBLICA TU VIAJE
                 </ButtonLink>
                 <p className="portada-hint-soft">
                   Podrás editar el viaje mientras no haya reservas.
                 </p>
-                <ButtonLink
-                  href="/bultos/nuevo?entrada=portada"
-                  variant="secondary"
-                  fullWidth
-                  className="portada-btn-aviso"
-                >
-                  <span className="flex items-center gap-2 text-xs font-semibold sm:text-sm">
-                    <span className="portada-icon" aria-hidden>
-                      📦
-                    </span>
-                    (Soy Remitente/Pasajero)
-                  </span>
-                  <span>AVISARME si un conductor hace esta ruta</span>
-                </ButtonLink>
               </div>
             </div>
           </div>
@@ -741,6 +741,36 @@ export default async function HomePage() {
                 <span>🏘️</span>
               </span>
               Buscar rutas dentro de mi ciudad
+            </ButtonLink>
+          </div>
+        </section>
+
+        <section className="portada-otras">
+          <div className="portada-acciones">
+            <ButtonLink
+              href="/ciudad/nueva"
+              variant="secondary"
+              fullWidth
+              className="portada-btn-muni"
+            >
+              <span className="portada-icon portada-icon-casitas" aria-hidden>
+                <span>🏘️</span>
+              </span>
+              PUBLICAR ruta dentro de mi ciudad
+            </ButtonLink>
+            <ButtonLink
+              href="/bultos/nuevo?entrada=portada"
+              variant="secondary"
+              fullWidth
+              className="portada-btn-aviso"
+            >
+              <span className="flex items-center gap-2 text-xs font-semibold sm:text-sm">
+                <span className="portada-icon" aria-hidden>
+                  📦
+                </span>
+                (Soy Remitente/Pasajero)
+              </span>
+              <span>AVISARME si un conductor hace esta ruta</span>
             </ButtonLink>
           </div>
         </section>
