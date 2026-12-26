@@ -325,7 +325,7 @@ export default async function HomePage() {
             }
             @media (min-width: 768px) {
               .portada-frase-gratis {
-                margin-top: 2.2rem;
+                margin-top: 4rem;
               }
             }
             .portada-hint-soft {
