@@ -13,7 +13,6 @@ export type TransaccionAdminItem = {
 };
 
 export type AdminPagosResumen = {
-  suscripcionesActivas: number;
   transacciones: TransaccionAdminItem[];
 };
 
@@ -21,24 +20,17 @@ export async function loadAdminPagosResumen(): Promise<AdminPagosResumen> {
   await requireAdminUser();
   const admin = getAdminDb();
   if (!admin) {
-    return { suscripcionesActivas: 0, transacciones: [] };
+    return { transacciones: [] };
   }
 
-  const [suscripciones, transacciones] = await Promise.all([
-    admin
-      .from("profiles")
-      .select("id", { count: "exact", head: true })
-      .eq("subscription_active", true),
-    admin
-      .from("transacciones")
-      .select("id, tipo, monto, estado_escrow, user_id, reserva_id, created_at")
-      .order("created_at", { ascending: false })
-      .limit(50),
-  ]);
+  const { data: transacciones } = await admin
+    .from("transacciones")
+    .select("id, tipo, monto, estado_escrow, user_id, reserva_id, created_at")
+    .order("created_at", { ascending: false })
+    .limit(50);
 
   return {
-    suscripcionesActivas: suscripciones.count ?? 0,
-    transacciones: (transacciones.data ?? []).map((t) => ({
+    transacciones: (transacciones ?? []).map((t) => ({
       id: t.id,
       tipo: t.tipo,
       monto: Number(t.monto),

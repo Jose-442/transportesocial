@@ -9,7 +9,6 @@ export type UsuarioAdminItem = {
   id: string;
   display_name: string;
   email: string | null;
-  subscription_active: boolean;
   created_at: string;
 };
 
@@ -24,7 +23,7 @@ export async function loadAdminUsuarios(): Promise<{
   const [{ data: perfiles }, { count }] = await Promise.all([
     admin
       .from("profiles")
-      .select("id, display_name, subscription_active, created_at")
+      .select("id, display_name, created_at")
       .order("created_at", { ascending: false })
       .limit(100),
     admin.from("profiles").select("id", { count: "exact", head: true }),
@@ -45,7 +44,6 @@ export async function loadAdminUsuarios(): Promise<{
       id: p.id,
       display_name: p.display_name || "Sin nombre",
       email: emails.get(p.id) ?? null,
-      subscription_active: Boolean(p.subscription_active),
       created_at: p.created_at,
     })),
   };

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { AdminPagosResumen } from "@/actions/admin-pagos";
 import { Card } from "@/components/ui/Card";
-import { AdminStatCard } from "@/components/admin/AdminStatCard";
 import {
   ESTADO_ESCROW_LABELS,
   TIPO_TRANSACCION_LABELS,
@@ -122,10 +121,6 @@ export function AdminPagosPanel({
         </div>
       ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
-        <AdminStatCard
-          label="Suscripciones antiguas"
-          value={resumen.suscripcionesActivas}
-        />
         <Card className="flex flex-col justify-center gap-2">
           <p className="text-sm text-zinc-600">Más detalle en Stripe</p>
           <Link

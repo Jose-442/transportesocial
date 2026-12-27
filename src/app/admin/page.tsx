@@ -157,11 +157,6 @@ export default async function AdminHomePage() {
           value={stats.usuariosRegistrados}
           href="/admin/usuarios"
         />
-        <AdminStatCard
-          label="Suscripciones antiguas"
-          value={stats.suscripcionesActivas}
-          href="/admin/pagos"
-        />
       </div>
 
       <Card className="space-y-3">

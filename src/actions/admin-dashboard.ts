@@ -12,7 +12,6 @@ export type AdminDashboardStats = {
   viajesActivos: number;
   propuestasBultoActivas: number;
   usuariosRegistrados: number;
-  suscripcionesActivas: number;
 };
 
 export type AdminDashboardLoadResult = {
@@ -26,7 +25,6 @@ const STATS_VACIOS: AdminDashboardStats = {
   viajesActivos: 0,
   propuestasBultoActivas: 0,
   usuariosRegistrados: 0,
-  suscripcionesActivas: 0,
 };
 
 export async function loadAdminDashboardStats(): Promise<AdminDashboardLoadResult> {
@@ -63,7 +61,6 @@ export async function loadAdminDashboardStats(): Promise<AdminDashboardLoadResul
     viajes,
     bultos,
     perfiles,
-    suscripciones,
   ] = await Promise.all([
     admin
       .from("disputas")
@@ -88,10 +85,6 @@ export async function loadAdminDashboardStats(): Promise<AdminDashboardLoadResul
       .select("id", { count: "exact", head: true })
       .eq("estado", "activo"),
     Promise.resolve(perfilesProbe),
-    admin
-      .from("profiles")
-      .select("id", { count: "exact", head: true })
-      .eq("subscription_active", true),
   ]);
 
   return {
@@ -102,7 +95,6 @@ export async function loadAdminDashboardStats(): Promise<AdminDashboardLoadResul
       propuestasBultoActivas: bultos.count ?? 0,
       usuariosRegistrados:
         usuariosDesdeRest ?? perfiles.count ?? perfilesProbe.count ?? 0,
-      suscripcionesActivas: suscripciones.count ?? 0,
     },
   };
 }

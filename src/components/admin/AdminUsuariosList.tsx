@@ -75,8 +75,7 @@ export function AdminUsuariosList({
                 <p className="font-semibold text-zinc-900">{u.display_name}</p>
                 <p className="text-sm text-zinc-600">{u.email ?? "Sin email"}</p>
                 <p className="mt-1 text-xs text-zinc-500">
-                  Alta: {new Date(u.created_at).toLocaleDateString("es-ES")} ·
-                  Suscripción: {u.subscription_active ? "Activa" : "No activa"}
+                  Alta: {new Date(u.created_at).toLocaleDateString("es-ES")}
                 </p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-2">

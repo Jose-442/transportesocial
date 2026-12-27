@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/Button";
 import { CerrarSesionButton } from "@/components/cuenta/CerrarSesionButton";
 import { createClient } from "@/lib/supabase/server";
 import { isAdminUser } from "@/lib/admin";
@@ -18,12 +18,10 @@ import { EditarIdentidadForm } from "@/components/cuenta/EditarIdentidadForm";
 import { EditarVehiculoForm } from "@/components/cuenta/EditarVehiculoForm";
 import { StripeConnectSection } from "@/components/cuenta/StripeConnectSection";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
-import { abrirPortalSuscripcion } from "@/actions/cuenta";
 import {
   iniciarOnboardingStripeConnect,
   sincronizarStripeConnectUsuario,
 } from "@/actions/stripe-connect";
-import { CUENTA_BTN_SECONDARY } from "@/components/cuenta/cuenta-ui";
 import { parseCuentaVolver, hrefTrasGuardarVehiculo } from "@/lib/cuenta-volver";
 import { plazasMaximasVehiculo } from "@/lib/vehiculo";
 
@@ -266,18 +264,6 @@ export default async function CuentaPage({
 
       <Card className="space-y-3">
         <h2 className="font-semibold text-zinc-900">Cuenta y privacidad</h2>
-        {profile.subscription_active && profile.stripe_customer_id && (
-          <form action={abrirPortalSuscripcion}>
-            <Button
-              type="submit"
-              variant="secondary"
-              fullWidth
-              className={CUENTA_BTN_SECONDARY}
-            >
-              Cancelar suscripción antigua
-            </Button>
-          </form>
-        )}
         <CuentaPrivacidadSection displayName={profile.display_name} />
       </Card>
 
