@@ -14,6 +14,7 @@ import {
 } from "@/lib/vehiculo";
 import { ButtonLink } from "@/components/ui/Button";
 import { cargarRutaParaRepetir } from "@/lib/rutas/repetir-ruta";
+import { hrefVehiculoAntesDePublicar } from "@/lib/cuenta-volver";
 import type { NuevaRutaDraft } from "@/lib/form-draft";
 import { redirect } from "next/navigation";
 
@@ -78,6 +79,9 @@ export default async function NuevaRutaPage({
       bancoListo = Boolean(profile.stripe_connect_payouts_enabled);
       bancoAccountId = profile.stripe_connect_account_id ?? null;
       tipoVehiculo = profile.vehiculo_tipo ?? null;
+      if (mostrarAvisoVehiculo) {
+        redirect(hrefVehiculoAntesDePublicar("/rutas/nueva", repetirParam));
+      }
     }
   }
 

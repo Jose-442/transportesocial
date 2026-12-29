@@ -7,6 +7,8 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { identidadListaParaPagar } from "@/lib/identidad-pago";
 import { getOrCreateProfile } from "@/lib/profile";
+import { perfilVehiculoIncompleto } from "@/lib/vehiculo";
+import { hrefVehiculoAntesDePublicar } from "@/lib/cuenta-volver";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -57,6 +59,9 @@ export default async function NuevaCiudadPage({
         documento_identidad: profile.documento_identidad ?? "",
       };
       tipoVehiculo = profile.vehiculo_tipo ?? null;
+      if (perfilVehiculoIncompleto(profile)) {
+        redirect(hrefVehiculoAntesDePublicar("/ciudad/nueva"));
+      }
     }
   }
 

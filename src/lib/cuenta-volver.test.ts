@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cuentaHrefConVolver,
   hrefTrasGuardarVehiculo,
+  hrefVehiculoAntesDePublicar,
   parseCuentaVolver,
 } from "@/lib/cuenta-volver";
 
@@ -29,5 +30,24 @@ describe("cuenta-volver", () => {
     expect(hrefTrasGuardarVehiculo("/rutas/nueva")).toBe(
       "/rutas/nueva?desde=vehiculo"
     );
+  });
+
+  it("al publicar sin vehículo, conserva el viaje que se quiere repetir", () => {
+    const id = "9f7dc3e4-3e0d-4671-b971-84236647b45c";
+    expect(parseCuentaVolver(`/rutas/nueva?repetir=${id}`)).toBe(
+      `/rutas/nueva?repetir=${id}`
+    );
+    expect(parseCuentaVolver("/rutas/nueva?repetir=no-es-uuid")).toBe(
+      "/rutas/nueva"
+    );
+    expect(hrefVehiculoAntesDePublicar("/rutas/nueva", id)).toBe(
+      `/cuenta?volver=${encodeURIComponent(`/rutas/nueva?repetir=${id}`)}`
+    );
+    expect(hrefVehiculoAntesDePublicar("/ciudad/nueva")).toBe(
+      `/cuenta?volver=${encodeURIComponent("/ciudad/nueva")}`
+    );
+    expect(
+      hrefTrasGuardarVehiculo(`/rutas/nueva?repetir=${id}`)
+    ).toBe(`/rutas/nueva?repetir=${id}&desde=vehiculo`);
   });
 });

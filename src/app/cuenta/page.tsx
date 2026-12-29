@@ -40,7 +40,12 @@ export default async function CuentaPage({
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/login?redirect=/cuenta");
+  if (!user) {
+    const vuelta = volverTrasVehiculo
+      ? `/cuenta?volver=${encodeURIComponent(volverTrasVehiculo)}`
+      : "/cuenta";
+    redirect(`/login?redirect=${encodeURIComponent(vuelta)}`);
+  }
 
   const connectParam =
     typeof params.connect === "string" ? params.connect : undefined;
