@@ -3,6 +3,8 @@ import { ESTADOS_RESERVA_OCUPAN, sincronizarOcupacionRuta } from "@/lib/capacida
 import { getStripeServer, isStripeConfigured } from "@/lib/stripe/server";
 import { syncProfileSubscription } from "@/lib/stripe/sync-subscription";
 
+export const NOMBRE_USUARIO_ELIMINADO = "Usuario eliminado";
+
 type ProfileEliminacion = {
   stripe_subscription_id: string | null;
   stripe_customer_id: string | null;
@@ -150,7 +152,7 @@ export async function ejecutarEliminacionUsuario(
   const { error: profileError } = await admin
     .from("profiles")
     .update({
-      display_name: "Usuario eliminado",
+      display_name: NOMBRE_USUARIO_ELIMINADO,
       avatar_url: null,
       sobre_ti: null,
       vehiculo_marca: null,

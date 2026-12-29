@@ -1,6 +1,7 @@
 "use server";
 
 import { getAdminDb, requireAdminUser } from "@/lib/admin/require-admin";
+import { NOMBRE_USUARIO_ELIMINADO } from "@/lib/cuenta/ejecutar-eliminacion-usuario";
 import {
   formatSupabaseError,
   probeProfilesRest,
@@ -40,7 +41,10 @@ export async function loadAdminDashboardStats(): Promise<AdminDashboardLoadResul
 
   const perfilesProbe = await admin
     .from("profiles")
-    .select("id", { count: "exact", head: true });
+    .select("id", { count: "exact", head: true })
+    .or(
+      `display_name.is.null,display_name.neq.${NOMBRE_USUARIO_ELIMINADO}`
+    );
 
   let usuariosDesdeRest: number | null = null;
   if (perfilesProbe.error) {

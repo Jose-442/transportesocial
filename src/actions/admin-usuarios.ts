@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { getAdminDb, requireAdminUser } from "@/lib/admin/require-admin";
 import { obtenerBloqueosEliminacion } from "@/lib/cuenta/eliminacion";
-import { ejecutarEliminacionUsuario } from "@/lib/cuenta/ejecutar-eliminacion-usuario";
+import {
+  ejecutarEliminacionUsuario,
+  NOMBRE_USUARIO_ELIMINADO,
+} from "@/lib/cuenta/ejecutar-eliminacion-usuario";
 
 export type UsuarioAdminItem = {
   id: string;
@@ -24,28 +27,44 @@ export async function loadAdminUsuarios(): Promise<{
     admin
       .from("profiles")
       .select("id, display_name, created_at")
+      .or(
+        `display_name.is.null,display_name.neq.${NOMBRE_USUARIO_ELIMINADO}`
+      )
       .order("created_at", { ascending: false })
       .limit(100),
-    admin.from("profiles").select("id", { count: "exact", head: true }),
+    admin
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .or(
+        `display_name.is.null,display_name.neq.${NOMBRE_USUARIO_ELIMINADO}`
+      ),
   ]);
 
   const emails = new Map<string, string>();
+  const cerrados = new Set<string>();
   const { data: authData } = await admin.auth.admin.listUsers({
     page: 1,
     perPage: 1000,
   });
   for (const u of authData?.users ?? []) {
     if (u.email) emails.set(u.id, u.email);
+    if (u.banned_until && new Date(u.banned_until).getTime() > Date.now()) {
+      cerrados.add(u.id);
+    }
   }
 
-  return {
-    totalRegistrados: count ?? 0,
-    usuarios: (perfiles ?? []).map((p) => ({
+  const usuarios = (perfiles ?? [])
+    .filter((p) => !cerrados.has(p.id))
+    .map((p) => ({
       id: p.id,
       display_name: p.display_name || "Sin nombre",
       email: emails.get(p.id) ?? null,
       created_at: p.created_at,
-    })),
+    }));
+
+  return {
+    totalRegistrados: count ?? 0,
+    usuarios,
   };
 }
 
