@@ -34,6 +34,14 @@ export default async function CuentaPage({
 }) {
   const params = await searchParams;
   const volverTrasVehiculo = parseCuentaVolver(params.volver);
+  const perfilParam = Array.isArray(params.perfil)
+    ? params.perfil[0]
+    : params.perfil;
+  const vieneDePublicar =
+    volverTrasVehiculo === "/ciudad/nueva" ||
+    volverTrasVehiculo === "/rutas/nueva" ||
+    Boolean(volverTrasVehiculo?.startsWith("/rutas/nueva?"));
+  const verPerfilDesdePublicar = vieneDePublicar && perfilParam === "1";
 
   const supabase = await createClient();
   const {
@@ -41,9 +49,11 @@ export default async function CuentaPage({
   } = await supabase.auth.getUser();
 
   if (!user) {
-    const vuelta = volverTrasVehiculo
-      ? `/cuenta?volver=${encodeURIComponent(volverTrasVehiculo)}`
-      : "/cuenta";
+    let vuelta = "/cuenta";
+    if (volverTrasVehiculo) {
+      vuelta = `/cuenta?volver=${encodeURIComponent(volverTrasVehiculo)}`;
+      if (verPerfilDesdePublicar) vuelta += "&perfil=1";
+    }
     redirect(`/login?redirect=${encodeURIComponent(vuelta)}`);
   }
 
@@ -90,6 +100,88 @@ export default async function CuentaPage({
   const payoutsEnabled = Boolean(profile.stripe_connect_payouts_enabled);
   const perfilCompactPc = volverTrasVehiculo !== null;
   const plazasVehiculo = plazasMaximasVehiculo(profile.vehiculo_tipo);
+  const hrefVehiculoPublicar = volverTrasVehiculo
+    ? `/cuenta?volver=${encodeURIComponent(volverTrasVehiculo)}`
+    : "/cuenta";
+  const hrefPerfilPublicar = `${hrefVehiculoPublicar}&perfil=1`;
+
+  if (vieneDePublicar && !verPerfilDesdePublicar) {
+    return (
+      <div className="space-y-3">
+        <div id="vehiculo" className="scroll-mt-2">
+          <Card className="space-y-3">
+            <div>
+              <h2 className="font-semibold text-zinc-900">Mi vehículo</h2>
+              <p className="mt-1 text-sm text-zinc-600 md:text-base">
+                Obligatorio para anunciar un viaje.
+              </p>
+              {plazasVehiculo === 1 && (
+                <p className="mt-2 text-base text-zinc-600">
+                  En cada viaje solo puedes ofrecer 1 plaza.
+                </p>
+              )}
+            </div>
+            <EditarVehiculoForm
+              vehiculoInicial={profile}
+              volverTrasGuardar={
+                volverTrasVehiculo
+                  ? hrefTrasGuardarVehiculo(volverTrasVehiculo)
+                  : null
+              }
+            />
+          </Card>
+        </div>
+        <div className="rounded-xl bg-zinc-50 px-3 py-2.5">
+          <p className="text-base text-emerald-800">
+            Completar también los datos de tu perfil da confianza a tu viaje.
+            (Opcional)
+          </p>
+          <ButtonLink
+            href={hrefPerfilPublicar}
+            variant="secondary"
+            className="mt-2"
+          >
+            Datos del perfil
+          </ButtonLink>
+        </div>
+      </div>
+    );
+  }
+
+  if (verPerfilDesdePublicar) {
+    return (
+      <div className="space-y-3">
+        <Card className="relative space-y-2 p-4">
+          <div className="absolute right-2 top-2 z-10 sm:right-4 sm:top-4">
+            <NotificationBell />
+          </div>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+            <ProfilePhotoEditor
+              userId={user.id}
+              displayName={profile.display_name}
+              avatarUrl={profile.avatar_url}
+            />
+            <div className="flex-1 pt-1">
+              <p className="text-lg font-semibold text-zinc-900">
+                {profile.display_name}
+              </p>
+              <p className="text-sm text-zinc-600">{user.email}</p>
+              <p className="mt-2 text-xs text-zinc-500">
+                JPG, PNG o WebP. Máx. 5 MB.
+              </p>
+            </div>
+          </div>
+          <EditarSobreTiForm
+            sobreTiInicial={profile.sobre_ti}
+            verPerfilHref={`/perfil/${user.id}`}
+          />
+        </Card>
+        <ButtonLink href={hrefVehiculoPublicar} variant="secondary" fullWidth>
+          Datos del vehículo
+        </ButtonLink>
+      </div>
+    );
+  }
 
   return (
     <div className={perfilCompactPc ? "space-y-2" : "space-y-4"}>
