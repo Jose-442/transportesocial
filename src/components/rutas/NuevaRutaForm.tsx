@@ -1438,7 +1438,7 @@ export function NuevaRutaForm({
               {!llevaBulto ? avisoMinimoKm : null}
               <Input
                 name="precio_neto_plaza"
-                label="PRECIO POR ACOMPAÑANTE"
+                label="PRECIO POR PLAZA"
                 type="number"
                 inputMode="numeric"
                 min="1"
