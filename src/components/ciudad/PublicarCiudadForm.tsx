@@ -760,8 +760,8 @@ export function PublicarCiudadForm({
             Teléfono y DNI/NIE (obligatorio para publicar)
           </p>
           <p className="text-sm text-zinc-700">
-            No lo pedimos por capricho: la normativa lo exige y sirve para la
-            seguridad y confianza de quien viaja o envía un bulto.
+            La normativa lo exige, además da seguridad y confianza a quien
+            viaja o envía un bulto.
           </p>
           <CamposIdentidadPago
             telefono={telefono}
