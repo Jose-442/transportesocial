@@ -545,6 +545,14 @@ export async function editarReservaPendiente(reservaId: string): Promise<void> {
       filas.map((fila) => fila.id)
     );
 
+  const { liberarDescuentoPrimerViajeSiNoPago } = await import(
+    "@/lib/descuentos/aplicar-primer-viaje"
+  );
+  await liberarDescuentoPrimerViajeSiNoPago(
+    user.id,
+    filas.map((fila) => fila.id)
+  );
+
   if (rutaId) {
     await sincronizarOcupacionRuta(supabase, rutaId);
   }
@@ -586,6 +594,14 @@ export async function cancelarReservaPendiente(reservaId: string): Promise<void>
         "id",
         filas.map((fila) => fila.id)
       );
+
+    const { liberarDescuentoPrimerViajeSiNoPago } = await import(
+      "@/lib/descuentos/aplicar-primer-viaje"
+    );
+    await liberarDescuentoPrimerViajeSiNoPago(
+      user.id,
+      filas.map((fila) => fila.id)
+    );
 
     // Si era un bulto aceptado sin pagar: restaura la necesidad original y la propuesta.
     if (reserva.anuncio_bulto_id) {

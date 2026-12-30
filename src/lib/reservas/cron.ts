@@ -217,6 +217,11 @@ async function caducarPendientesDePago(admin: AdminClient): Promise<number> {
       // Carrera con el webhook: si ya no estaba pendiente, no avisar ni liberar.
       if (!anuladas || anuladas.length === 0) continue;
 
+      const { liberarDescuentoPrimerViajeSiNoPago } = await import(
+        "@/lib/descuentos/aplicar-primer-viaje"
+      );
+      await liberarDescuentoPrimerViajeSiNoPago(r.cliente_id, idsViejas);
+
       for (const v of viejas) {
         if (v.anuncio_bulto_id) {
           const { data: otras } = await admin

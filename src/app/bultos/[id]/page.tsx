@@ -7,6 +7,7 @@ import { OfertasList } from "@/components/bultos/OfertasList";
 import { CancelarPublicacionButton } from "@/components/cuenta/CancelarPublicacionButton";
 import { MarcarNotificacionesEnlaceLeida } from "@/components/notifications/MarcarNotificacionesEnlaceLeida";
 import { createClient } from "@/lib/supabase/server";
+import { puedeDescuentoPrimerViaje } from "@/lib/descuentos/aplicar-primer-viaje";
 import { formatCiudad } from "@/lib/format-ciudad";
 import { formatEspacioDisponibleListado } from "@/lib/espacio-opciones";
 import { formatFechaDiaEs } from "@/lib/datetime-form";
@@ -53,6 +54,8 @@ export default async function BultoDetallePage({
   if (!data) notFound();
   const bulto = data as AnuncioBulto;
   const esDueno = user?.id === bulto.user_id;
+  const descuentoPrimerViaje =
+    esDueno && user ? await puedeDescuentoPrimerViaje(user.id) : false;
   const proponente = await loadPerfilPublico(supabase, bulto.user_id);
   const nombreProponente = proponente?.display_name?.trim() || "Usuario";
   const tipoSolicitud = bulto.tipo_solicitud ?? "solo_bulto";
@@ -287,6 +290,7 @@ export default async function BultoDetallePage({
           esDueno={!!esDueno}
           userId={user?.id ?? null}
           perfiles={perfilesConductores}
+          descuentoPrimerViaje={descuentoPrimerViaje}
         />
       </section>
 

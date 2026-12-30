@@ -12,6 +12,7 @@ import { DRAFT_KEYS } from "@/lib/form-draft";
 import { useFormDraft } from "@/lib/use-form-draft";
 import { DesglosePrecio } from "@/components/reservas/DesglosePrecio";
 import { desglosePago } from "@/lib/precios/desglose-pago";
+import { descuentoAplicableEur } from "@/lib/descuentos/primer-viaje";
 import { formatEur } from "@/lib/pricing";
 import { formatEspacioDisponibleListado } from "@/lib/espacio-opciones";
 import { plazasLibresOferta } from "@/lib/capacidad/asientos";
@@ -55,6 +56,7 @@ export function OfertasCapacidadReserva({
   tramoBusqueda = null,
   /** Ya hay rebaja de tramo pedida y el conductor aún no contestó. */
   rebajaTramoPendiente = false,
+  descuentoPrimerViaje = false,
 }: {
   ofertas: OfertaCapacidad[];
   rutaEstado?: "activa" | "reservada";
@@ -67,6 +69,7 @@ export function OfertasCapacidadReserva({
   puntosRuta?: string[];
   tramoBusqueda?: { origen: string; destino: string } | null;
   rebajaTramoPendiente?: boolean;
+  descuentoPrimerViaje?: boolean;
 }) {
   const router = useRouter();
   const disponibles = ofertas.filter((o) => {
@@ -158,6 +161,13 @@ export function OfertasCapacidadReserva({
         ])
       : null;
   const total = desglose ? desglose.totalCentimos / 100 : 0;
+  const netoOferta = ofertaSel
+    ? Number(ofertaSel.precio_neto) * Math.max(0, plazasElegidas)
+    : 0;
+  const descuentoCentimos =
+    descuentoPrimerViaje && total > 0
+      ? Math.round(descuentoAplicableEur(total, netoOferta) * 100)
+      : 0;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -442,6 +452,7 @@ export function OfertasCapacidadReserva({
         <DesglosePrecio
           lineas={desglose.lineas}
           totalCentimos={desglose.totalCentimos}
+          descuentoCentimos={descuentoCentimos}
         />
       )}
       {ampliarPlaza && esTramo && rebajaTramoPendiente && plazasElegidas > 0 ? (

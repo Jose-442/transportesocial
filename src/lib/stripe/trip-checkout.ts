@@ -6,6 +6,8 @@ import {
   identidadListaParaPagar,
 } from "@/lib/identidad-pago";
 import { desglosePago, type FilaDesglosePago } from "@/lib/precios/desglose-pago";
+import { aplicarDescuentoPrimerViajeAlLote } from "@/lib/descuentos/aplicar-primer-viaje";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { OfertaDesglose } from "@/lib/solicitud-viaje";
 
 export type CreateTripCheckoutResult =
@@ -141,6 +143,37 @@ export async function createTripCheckoutSession(
           bulto_descripcion: r.bulto_descripcion,
           oferta_precio_id: r.oferta_precio_id,
         }));
+    }
+  }
+
+  await aplicarDescuentoPrimerViajeAlLote(
+    user.id,
+    cobros.map((fila) => fila.id)
+  );
+  const adminPrecio = createAdminClient();
+  if (adminPrecio) {
+    const { data: cobrosActualizados } = await adminPrecio
+      .from("reservas")
+      .select(
+        "id, precio_neto, precio_total, tipo, cantidad, bulto_descripcion, oferta_precio_id"
+      )
+      .in(
+        "id",
+        cobros.map((fila) => fila.id)
+      )
+      .eq("estado", "pendiente_pago");
+    if (cobrosActualizados && cobrosActualizados.length > 0) {
+      const porId = new Map(cobros.map((fila) => [fila.id, fila]));
+      cobros = cobrosActualizados.map((r) => ({
+        id: r.id,
+        tipo: r.tipo,
+        precio_neto: Number(r.precio_neto),
+        precio_total: Number(r.precio_total),
+        cantidad: Number(r.cantidad) || 1,
+        bulto_descripcion: r.bulto_descripcion,
+        oferta_precio_id: r.oferta_precio_id,
+        desglose: porId.get(r.id)?.desglose,
+      }));
     }
   }
 

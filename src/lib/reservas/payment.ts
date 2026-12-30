@@ -285,6 +285,14 @@ export async function confirmarPagoReservas(
     return {};
   }
 
+  const clienteDescuento = pendientes[0]?.cliente_id;
+  if (clienteDescuento) {
+    const { marcarDescuentoPrimerViajePagado } = await import(
+      "@/lib/descuentos/aplicar-primer-viaje"
+    );
+    await marcarDescuentoPrimerViajePagado(clienteDescuento);
+  }
+
   const { data: trasPago } = await admin
     .from("reservas")
     .select("*")

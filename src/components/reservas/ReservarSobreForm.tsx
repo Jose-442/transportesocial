@@ -8,6 +8,7 @@ import { guardarIdentidadParaPagar } from "@/lib/guardar-identidad-pago";
 import { DeclaracionPorteCampos } from "@/components/reservas/DeclaracionPorteCampos";
 import { DesglosePrecio } from "@/components/reservas/DesglosePrecio";
 import { desglosePago } from "@/lib/precios/desglose-pago";
+import { descuentoAplicableEur } from "@/lib/descuentos/primer-viaje";
 import { formatEur } from "@/lib/pricing";
 import { CampoTramoReserva } from "@/components/reservas/CampoTramoReserva";
 import { esTramoElegido, puntoDesdeFiltro } from "@/lib/rutas/paradas";
@@ -20,12 +21,14 @@ export function ReservarSobreForm({
   identidadInicial,
   puntosRuta = [],
   tramoBusqueda = null,
+  descuentoPrimerViaje = false,
 }: {
   oferta: OfertaCapacidad;
   faltaIdentidad?: boolean;
   identidadInicial?: { telefono: string; documento: string };
   puntosRuta?: string[];
   tramoBusqueda?: { origen: string; destino: string } | null;
+  descuentoPrimerViaje?: boolean;
 }) {
   const pideTramo = puntosRuta.length >= 3;
   const [tramoOrigen, setTramoOrigen] = useState(
@@ -196,6 +199,16 @@ export function ReservarSobreForm({
       <DesglosePrecio
         lineas={desglose.lineas}
         totalCentimos={desglose.totalCentimos}
+        descuentoCentimos={
+          descuentoPrimerViaje
+            ? Math.round(
+                descuentoAplicableEur(
+                  desglose.totalCentimos / 100,
+                  Number(oferta.precio_neto)
+                ) * 100
+              )
+            : 0
+        }
       />
       {pedirIdentidad ? (
         <CamposIdentidadPago

@@ -14,6 +14,7 @@ import { TEXTO_SOBRE } from "@/lib/sobre";
 import { ResumenAsientosViaje } from "@/components/capacidad/ResumenAsientosViaje";
 import { ScrollToHash } from "@/components/ScrollToHash";
 import { createClient } from "@/lib/supabase/server";
+import { puedeDescuentoPrimerViaje } from "@/lib/descuentos/aplicar-primer-viaje";
 import { cookies } from "next/headers";
 import { EDITAR_RESERVA_COOKIE } from "@/lib/form-draft";
 import { EditarViajePublicado } from "@/components/rutas/EditarViajePublicado";
@@ -116,6 +117,9 @@ export default async function RutaDetallePage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  const descuentoPrimerViaje = user
+    ? await puedeDescuentoPrimerViaje(user.id)
+    : false;
   if (user && connectParam === "refresh") {
     // Stripe manda aquí si el enlace caducó: hay que abrir uno nuevo.
     await sincronizarStripeConnectUsuario(user.id);
@@ -1030,6 +1034,7 @@ export default async function RutaDetallePage({
           salidaIso={ruta.fecha_llegada_prevista}
           puntosRuta={puntosDeLaRuta}
           tramoBusqueda={tramoParaFormulario}
+          descuentoPrimerViaje={descuentoPrimerViaje}
         />
       )}
 
@@ -1048,6 +1053,7 @@ export default async function RutaDetallePage({
             salidaIso={ruta.fecha_llegada_prevista}
             puntosRuta={puntosDeLaRuta}
             tramoBusqueda={tramoParaFormulario}
+            descuentoPrimerViaje={descuentoPrimerViaje}
           />
         </Card>
       )}
@@ -1063,6 +1069,7 @@ export default async function RutaDetallePage({
             identidadInicial={identidadInicial}
             puntosRuta={puntosDeLaRuta}
             tramoBusqueda={tramoParaFormulario}
+            descuentoPrimerViaje={descuentoPrimerViaje}
           />
         </Card>
       ) : null}

@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/Badge";
 import { UserAvatar } from "@/components/profile/UserAvatar";
 import { DesglosePrecio } from "@/components/reservas/DesglosePrecio";
 import { desglosePago } from "@/lib/precios/desglose-pago";
+import { descuentoAplicableEur } from "@/lib/descuentos/primer-viaje";
 import { resumenVehiculoPublico } from "@/lib/vehiculo";
 import type { OfertaPrecio, PerfilPublico } from "@/types/database";
 import { OfertaAcciones } from "./OfertaAcciones";
@@ -21,11 +22,13 @@ export function OfertasList({
   esDueno,
   userId = null,
   perfiles = {},
+  descuentoPrimerViaje = false,
 }: {
   ofertas: OfertaPrecio[];
   esDueno: boolean;
   userId?: string | null;
   perfiles?: Record<string, PerfilPublico>;
+  descuentoPrimerViaje?: boolean;
 }) {
   if (ofertas.length === 0) {
     return (
@@ -82,6 +85,16 @@ export function OfertasList({
                 <DesglosePrecio
                   lineas={desglose.lineas}
                   totalCentimos={desglose.totalCentimos}
+                  descuentoCentimos={
+                    descuentoPrimerViaje && esDueno
+                      ? Math.round(
+                          descuentoAplicableEur(
+                            desglose.totalCentimos / 100,
+                            Number(oferta.precio_neto)
+                          ) * 100
+                        )
+                      : 0
+                  }
                 />
                 {oferta.desglose &&
                   oferta.desglose.plazas_solicitadas > 0 &&

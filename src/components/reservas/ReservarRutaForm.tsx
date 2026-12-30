@@ -14,6 +14,7 @@ import { DRAFT_KEYS } from "@/lib/form-draft";
 import { useFormDraft } from "@/lib/use-form-draft";
 import { DesglosePrecio } from "@/components/reservas/DesglosePrecio";
 import { desglosePago } from "@/lib/precios/desglose-pago";
+import { descuentoAplicableEur } from "@/lib/descuentos/primer-viaje";
 import { plazasLibresOferta } from "@/lib/capacidad/asientos";
 import { SolicitarRebaja } from "@/components/reservas/SolicitarRebaja";
 import { cabeRebaja } from "@/lib/reservas/rebaja";
@@ -49,6 +50,7 @@ export function ReservarRutaForm({
   salidaIso,
   puntosRuta = [],
   tramoBusqueda = null,
+  descuentoPrimerViaje = false,
 }: {
   rutaId: string;
   ofreceBulto: boolean;
@@ -70,6 +72,7 @@ export function ReservarRutaForm({
   puntosRuta?: string[];
   /** Origen/destino de la búsqueda (para precargar el tramo). */
   tramoBusqueda?: { origen: string; destino: string } | null;
+  descuentoPrimerViaje?: boolean;
 }) {
   const ofertaAsiento = ofertas.find(
     (o) => o.tipo === "asiento" && plazasLibresOferta(o) > 0
@@ -159,6 +162,13 @@ export function ReservarRutaForm({
   }
   const desglose = desglosePago(filasPrecio);
   const total = desglose.totalCentimos / 100;
+  const netoTotal = filasPrecio.reduce(
+    (sum, fila) => sum + Number(fila.precio_neto),
+    0
+  );
+  const descuentoCentimos = descuentoPrimerViaje
+    ? Math.round(descuentoAplicableEur(total, netoTotal) * 100)
+    : 0;
   const mostrarRebaja =
     (llevaBulto || (esTramo && cantidad >= 1)) && cabeRebaja(salidaIso);
 
@@ -454,6 +464,7 @@ export function ReservarRutaForm({
         <DesglosePrecio
           lineas={desglose.lineas}
           totalCentimos={desglose.totalCentimos}
+          descuentoCentimos={descuentoCentimos}
         />
       )}
       {mostrarRebaja ? (
