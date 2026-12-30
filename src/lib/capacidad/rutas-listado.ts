@@ -26,8 +26,10 @@ export type RutaListadoItem = RutaConductor & {
   asientoOcupadas?: number;
   bultoDisponible?: boolean;
   precioPlazaPublicado?: number | null;
+  precioPlazaNeto?: number | null;
   /** Precio del bulto libre (anuncio original o capacidad añadida). */
   precioBultoPublicado?: number | null;
+  precioBultoNeto?: number | null;
   /** true = mostrar «Desde» (varios tamaños). */
   precioBultoDesde?: boolean;
   /** Tamaño del bulto libre a mostrar en el listado. */
@@ -93,6 +95,7 @@ export async function enriquecerRutasConDisponibilidad(
       ruta.estado === "reservada" && Boolean(ofertaBultoLibre);
     const asiento = ofertasRuta.find((o) => o.tipo === "asiento");
     let precioBultoPublicado: number | null = null;
+    let precioBultoNeto: number | null = null;
     let precioBultoDesde = false;
     if (bultoOriginalLibre) {
       const etiqueta = etiquetaDesdeBulto(
@@ -102,9 +105,11 @@ export async function enriquecerRutasConDisponibilidad(
       if (etiqueta) {
         precioBultoPublicado = etiqueta.importe;
         precioBultoDesde = etiqueta.desde;
+        precioBultoNeto = Number(ruta.precio_neto);
       }
     } else if (ofertaBultoLibre) {
       precioBultoPublicado = Number(ofertaBultoLibre.precio_publicado);
+      precioBultoNeto = Number(ofertaBultoLibre.precio_neto);
     }
     const espacioBultoListado = bultoOriginalLibre
       ? ruta.espacio_disponible
@@ -118,7 +123,9 @@ export async function enriquecerRutasConDisponibilidad(
       asientoOcupadas: ocupadas,
       bultoDisponible,
       precioPlazaPublicado: asiento ? Number(asiento.precio_publicado) : null,
+      precioPlazaNeto: asiento ? Number(asiento.precio_neto) : null,
       precioBultoPublicado,
+      precioBultoNeto,
       precioBultoDesde,
       espacioBultoListado,
       sobreDisponible: Boolean(ofertaSobre),

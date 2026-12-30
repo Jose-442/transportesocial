@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/Badge";
 import { AsientosLibresDots } from "@/components/capacidad/AsientosLibresDots";
 import { formatFechaDiaEs, formatHoraEs } from "@/lib/datetime-form";
 import { formatEur } from "@/lib/pricing";
+import { descuentoAplicableEur } from "@/lib/descuentos/primer-viaje";
 import { tituloTrayectoCiudad } from "@/lib/ciudad/zonas-burgos";
 import { formatCiudad } from "@/lib/format-ciudad";
 import { rutaOfreceBulto } from "@/lib/espacio-opciones";
@@ -18,10 +19,12 @@ export function RutaCard({
   ruta,
   listadoSearch = null,
   variant = "listado",
+  mostrarDescuentoPrimerViaje = false,
 }: {
   ruta: RutaConductor | RutaListadoItem;
   listadoSearch?: string | null;
   variant?: "listado" | "cuenta";
+  mostrarDescuentoPrimerViaje?: boolean;
 }) {
   const fecha = formatFechaDiaEs(String(ruta.fecha_salida));
   const horaSalida = formatHoraEs(String(ruta.fecha_llegada_prevista));
@@ -41,6 +44,22 @@ export function RutaCard({
   const precioPlaza =
     item.precioPlazaPublicado ??
     (tieneAsientos && !conBulto ? Number(ruta.precio_publicado) : null);
+  const precioPlazaNeto =
+    item.precioPlazaNeto ??
+    (tieneAsientos && !conBulto ? Number(ruta.precio_neto) : null);
+  const precioDescuento =
+    precioPlaza != null && asientoLibres > 0 ? precioPlaza : precioBulto;
+  const netoDescuento =
+    precioPlaza != null && asientoLibres > 0
+      ? precioPlazaNeto
+      : (item.precioBultoNeto ?? Number(ruta.precio_neto));
+  const descuentoEur =
+    mostrarDescuentoPrimerViaje &&
+    variant === "listado" &&
+    precioDescuento != null &&
+    netoDescuento != null
+      ? descuentoAplicableEur(precioDescuento, netoDescuento)
+      : 0;
 
   const ofertaInput = {
     espacio_disponible: espacioBulto,
@@ -161,6 +180,14 @@ export function RutaCard({
                   </span>
                 </p>
               )}
+              {descuentoEur > 0 ? (
+                <p className="text-sm font-bold leading-tight text-emerald-800">
+                  −{formatEur(descuentoEur)}
+                  <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
+                    Descuento del primer viaje
+                  </span>
+                </p>
+              ) : null}
             </div>
           )}
         </div>

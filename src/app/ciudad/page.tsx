@@ -7,6 +7,7 @@ import {
   parseFiltrosCiudad,
 } from "@/lib/ciudad/listado";
 import { createClient } from "@/lib/supabase/server";
+import { puedeDescuentoPrimerViaje } from "@/lib/descuentos/aplicar-primer-viaje";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,7 @@ export default async function CiudadPage({
 
   let rutas: Awaited<ReturnType<typeof listarRutasCiudad>>["rutas"] = [];
   let errorLista = "";
+  let mostrarDescuentoPrimerViaje = false;
   if (completa) {
     const supabase = await createClient();
     const {
@@ -33,6 +35,9 @@ export default async function CiudadPage({
     rutas = user
       ? resultado.rutas.filter((ruta) => ruta.user_id !== user.id)
       : resultado.rutas;
+    mostrarDescuentoPrimerViaje = user
+      ? await puedeDescuentoPrimerViaje(user.id)
+      : true;
   }
 
   return (
@@ -69,7 +74,10 @@ export default async function CiudadPage({
             <ul className="space-y-3">
               {rutas.map((ruta) => (
                 <li key={ruta.id}>
-                  <RutaCard ruta={ruta} />
+                  <RutaCard
+                    ruta={ruta}
+                    mostrarDescuentoPrimerViaje={mostrarDescuentoPrimerViaje}
+                  />
                 </li>
               ))}
             </ul>

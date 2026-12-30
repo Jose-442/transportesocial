@@ -4,6 +4,7 @@ import { RutaCard } from "@/components/rutas/RutaCard";
 import { ListadoFiltros } from "@/components/listados/ListadoFiltros";
 import { ScrollAResultadosBusqueda } from "@/components/listados/ScrollAResultadosBusqueda";
 import { createClient } from "@/lib/supabase/server";
+import { puedeDescuentoPrimerViaje } from "@/lib/descuentos/aplicar-primer-viaje";
 import {
   filtrosToSearchQuery,
   parseFiltros,
@@ -36,6 +37,7 @@ export default async function RutasPage({
 
   let rutas: RutaListadoItem[] = [];
   let sesion = false;
+  let mostrarDescuentoPrimerViaje = false;
   let tieneAlerta = false;
   const fechaDia =
     filtros.fecha && /^\d{4}-\d{2}-\d{2}$/.test(filtros.fecha.slice(0, 10))
@@ -52,6 +54,9 @@ export default async function RutasPage({
     if (user) {
       rutas = rutas.filter((ruta) => ruta.user_id !== user.id);
     }
+    mostrarDescuentoPrimerViaje = user
+      ? await puedeDescuentoPrimerViaje(user.id)
+      : true;
     if (user && rutas.length === 0 && fechaDia) {
       const { data: alerta } = await supabase
         .from("alertas_viaje")
@@ -131,6 +136,7 @@ export default async function RutasPage({
                     key={ruta.id}
                     ruta={ruta}
                     listadoSearch={listadoSearch}
+                    mostrarDescuentoPrimerViaje={mostrarDescuentoPrimerViaje}
                   />
                 ))}
               </div>
