@@ -11,7 +11,7 @@ export async function guardarIdentidadParaPagar(
   telefono: string,
   documento: string
 ): Promise<
-  | { ok: true }
+  | { ok: true; descuentoPrimerViaje?: boolean }
   | {
       ok: false;
       errorTelefono?: string;
@@ -44,6 +44,7 @@ export async function guardarIdentidadParaPagar(
     error?: string;
     errorTelefono?: string;
     errorDocumento?: string;
+    descuentoPrimerViaje?: boolean;
   };
 
   if (!res.ok || json.error || json.errorTelefono || json.errorDocumento) {
@@ -55,5 +56,5 @@ export async function guardarIdentidadParaPagar(
     };
   }
 
-  return { ok: true };
+  return { ok: true, descuentoPrimerViaje: json.descuentoPrimerViaje };
 }

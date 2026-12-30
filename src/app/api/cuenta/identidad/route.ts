@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseErrorMessage } from "@/lib/supabase/errors";
+import { puedeDescuentoPrimerViaje } from "@/lib/descuentos/aplicar-primer-viaje";
 import {
   normalizarDocumentoIdentidad,
   normalizarTelefonoEs,
@@ -57,7 +58,8 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json({ ok: true });
+    const descuentoPrimerViaje = await puedeDescuentoPrimerViaje(user.id);
+    return NextResponse.json({ ok: true, descuentoPrimerViaje });
   } catch {
     return NextResponse.json(
       { error: "No se ha podido guardar. Prueba otra vez." },

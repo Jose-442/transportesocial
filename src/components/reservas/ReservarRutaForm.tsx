@@ -50,7 +50,7 @@ export function ReservarRutaForm({
   salidaIso,
   puntosRuta = [],
   tramoBusqueda = null,
-  descuentoPrimerViaje = false,
+  descuentoPrimerViaje: descuentoInicial = false,
 }: {
   rutaId: string;
   ofreceBulto: boolean;
@@ -81,6 +81,8 @@ export function ReservarRutaForm({
   const precioPlaza = ofertaAsiento
     ? Number(ofertaAsiento.precio_publicado)
     : null;
+  const [descuentoPrimerViaje, setDescuentoPrimerViaje] =
+    useState(descuentoInicial);
   const pideTramo = puntosRuta.length >= 3;
   const tramoInicialOrigen = tramoBusqueda
     ? puntoDesdeFiltro(puntosRuta, tramoBusqueda.origen)
@@ -272,6 +274,12 @@ export function ReservarRutaForm({
         setErrorTelefono(guardado.errorTelefono ?? null);
         setErrorDocumento(guardado.errorDocumento ?? null);
         setError(guardado.error ?? null);
+        enviando.current = false;
+        setLoading(false);
+        return;
+      }
+      if (descuentoPrimerViaje && guardado.descuentoPrimerViaje === false) {
+        setDescuentoPrimerViaje(false);
         enviando.current = false;
         setLoading(false);
         return;

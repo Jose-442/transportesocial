@@ -56,7 +56,7 @@ export function OfertasCapacidadReserva({
   tramoBusqueda = null,
   /** Ya hay rebaja de tramo pedida y el conductor aún no contestó. */
   rebajaTramoPendiente = false,
-  descuentoPrimerViaje = false,
+  descuentoPrimerViaje: descuentoInicial = false,
 }: {
   ofertas: OfertaCapacidad[];
   rutaEstado?: "activa" | "reservada";
@@ -72,6 +72,8 @@ export function OfertasCapacidadReserva({
   descuentoPrimerViaje?: boolean;
 }) {
   const router = useRouter();
+  const [descuentoPrimerViaje, setDescuentoPrimerViaje] =
+    useState(descuentoInicial);
   const disponibles = ofertas.filter((o) => {
     if (o.estado !== "disponible" || plazasLibresOferta(o) <= 0) return false;
     if (o.tipo === "sobre") return false;
@@ -241,6 +243,12 @@ export function OfertasCapacidadReserva({
         setErrorTelefono(guardado.errorTelefono ?? null);
         setErrorDocumento(guardado.errorDocumento ?? null);
         setError(guardado.error ?? null);
+        enviando.current = false;
+        setLoading(false);
+        return;
+      }
+      if (descuentoPrimerViaje && guardado.descuentoPrimerViaje === false) {
+        setDescuentoPrimerViaje(false);
         enviando.current = false;
         setLoading(false);
         return;

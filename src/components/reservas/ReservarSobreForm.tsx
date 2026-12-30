@@ -21,7 +21,7 @@ export function ReservarSobreForm({
   identidadInicial,
   puntosRuta = [],
   tramoBusqueda = null,
-  descuentoPrimerViaje = false,
+  descuentoPrimerViaje: descuentoInicial = false,
 }: {
   oferta: OfertaCapacidad;
   faltaIdentidad?: boolean;
@@ -30,6 +30,8 @@ export function ReservarSobreForm({
   tramoBusqueda?: { origen: string; destino: string } | null;
   descuentoPrimerViaje?: boolean;
 }) {
+  const [descuentoPrimerViaje, setDescuentoPrimerViaje] =
+    useState(descuentoInicial);
   const pideTramo = puntosRuta.length >= 3;
   const [tramoOrigen, setTramoOrigen] = useState(
     tramoBusqueda ? puntoDesdeFiltro(puntosRuta, tramoBusqueda.origen) : ""
@@ -126,6 +128,12 @@ export function ReservarSobreForm({
         setErrorTelefono(guardado.errorTelefono ?? null);
         setErrorDocumento(guardado.errorDocumento ?? null);
         setError(guardado.error ?? null);
+        enviando.current = false;
+        setLoading(false);
+        return;
+      }
+      if (descuentoPrimerViaje && guardado.descuentoPrimerViaje === false) {
+        setDescuentoPrimerViaje(false);
         enviando.current = false;
         setLoading(false);
         return;

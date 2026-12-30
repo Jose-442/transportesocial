@@ -95,23 +95,112 @@ export async function puedeDescuentoPrimerViaje(
 
   if (await idsConViajePagado(admin, mismos)) return false;
 
-  const { data: usados, error: errorUso } = await admin
-    .from("descuentos_primer_viaje")
-    .select("cliente_id, documento, telefono, pagado_en")
-    .limit(500);
-  if (errorUso) {
-    if (faltaTabla(errorUso.message)) return false;
-    console.error("[descuento] leer usos", errorUso.message);
+  const consultas = [
+    admin
+      .from("descuentos_primer_viaje")
+      .select("cliente_id, pagado_en")
+      .eq("cliente_id", clienteId)
+      .not("pagado_en", "is", null)
+      .limit(1),
+  ];
+  if (documento) {
+    consultas.push(
+      admin
+        .from("descuentos_primer_viaje")
+        .select("cliente_id, pagado_en")
+        .eq("documento", documento)
+        .not("pagado_en", "is", null)
+        .limit(1)
+    );
+  }
+  if (telefono) {
+    consultas.push(
+      admin
+        .from("descuentos_primer_viaje")
+        .select("cliente_id, pagado_en")
+        .eq("telefono", telefono)
+        .not("pagado_en", "is", null)
+        .limit(1)
+    );
+  }
+
+  for (const consulta of consultas) {
+    const { data: usados, error: errorUso } = await consulta;
+    if (errorUso) {
+      if (faltaTabla(errorUso.message)) return false;
+      console.error("[descuento] leer usos", errorUso.message);
+      return false;
+    }
+    if ((usados ?? []).length > 0) return false;
+  }
+
+  return true;
+}
+
+function reservaYaPagada(fila: {
+  estado?: string | null;
+  pagada_en?: string | null;
+}): boolean {
+  if (fila.pagada_en) return true;
+  return (ESTADOS_YA_PAGADOS as readonly string[]).includes(String(fila.estado));
+}
+
+/**
+ * Guarda DNI y teléfono de quien ya pagó un viaje.
+ * Así, si cancela la cuenta y vuelve, no recupera el descuento.
+ */
+export async function guardarViajeYaPagado(
+  clienteId: string
+): Promise<boolean> {
+  const admin = createAdminClient();
+  if (!admin) return false;
+
+  const { data: perfil, error: errorPerfil } = await admin
+    .from("profiles")
+    .select("phone, documento_identidad")
+    .eq("id", clienteId)
+    .maybeSingle();
+  if (errorPerfil) {
+    if (faltaTabla(errorPerfil.message)) return false;
+    console.error("[descuento] leer ficha pagada", errorPerfil.message);
     return false;
   }
 
-  return !(usados ?? []).some((uso) => {
-    if (!uso.pagado_en && uso.cliente_id === clienteId) return false;
-    if (uso.cliente_id === clienteId && uso.pagado_en) return true;
-    if (documento && uso.documento === documento && uso.pagado_en) return true;
-    if (telefono && uso.telefono === telefono && uso.pagado_en) return true;
+  const { data: reservas, error: errorReservas } = await admin
+    .from("reservas")
+    .select("id, estado, pagada_en")
+    .eq("cliente_id", clienteId)
+    .limit(200);
+  if (errorReservas) {
+    console.error("[descuento] leer viajes pagados", errorReservas.message);
     return false;
-  });
+  }
+
+  const ids = (reservas ?? [])
+    .filter((fila) => reservaYaPagada(fila))
+    .map((fila) => String(fila.id));
+  if (ids.length === 0) return true;
+
+  const documento = normalizarDocumentoIdentidad(
+    String(perfil?.documento_identidad ?? "")
+  );
+  const telefono = normalizarTelefonoEs(String(perfil?.phone ?? ""));
+
+  const { error } = await admin.from("descuentos_primer_viaje").upsert(
+    {
+      cliente_id: clienteId,
+      documento,
+      telefono,
+      reserva_ids: ids,
+      pagado_en: new Date().toISOString(),
+    },
+    { onConflict: "cliente_id" }
+  );
+  if (!error) return true;
+  if (faltaTabla(error.message)) return false;
+  if (/duplicate|unique/i.test(error.message)) return true;
+  console.error("[descuento] guardar viaje pagado", error.message);
+  return false;
 }
 
 function mismosIds(a: string[], b: string[]): boolean {
@@ -256,16 +345,7 @@ export async function aplicarDescuentoPrimerViajeAlLote(
 export async function marcarDescuentoPrimerViajePagado(
   clienteId: string
 ): Promise<void> {
-  const admin = createAdminClient();
-  if (!admin) return;
-  const { error } = await admin
-    .from("descuentos_primer_viaje")
-    .update({ pagado_en: new Date().toISOString() })
-    .eq("cliente_id", clienteId)
-    .is("pagado_en", null);
-  if (error && !faltaTabla(error.message)) {
-    console.error("[descuento] marcar pagado", error.message);
-  }
+  await guardarViajeYaPagado(clienteId);
 }
 
 export async function liberarDescuentoPrimerViajeSiNoPago(

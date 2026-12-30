@@ -1,9 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ESTADOS_RESERVA_OCUPAN, sincronizarOcupacionRuta } from "@/lib/capacidad/ocupacion";
+import { guardarViajeYaPagado } from "@/lib/descuentos/aplicar-primer-viaje";
 import { getStripeServer, isStripeConfigured } from "@/lib/stripe/server";
 import { syncProfileSubscription } from "@/lib/stripe/sync-subscription";
 
 export const NOMBRE_USUARIO_ELIMINADO = "Usuario eliminado";
+
+/** El correo real queda libre para volver a registrarse. */
+export function correoCuentaEliminada(userId: string): string {
+  return `cuenta-eliminada-${userId}@example.invalid`;
+}
 
 type ProfileEliminacion = {
   stripe_subscription_id: string | null;
@@ -131,6 +137,40 @@ export async function ejecutarEliminacionUsuario(
 
   await liberarReservasSinPagar(admin, userId);
 
+  const guardado = await guardarViajeYaPagado(userId);
+  if (!guardado) {
+    const { data: pagadas } = await admin
+      .from("reservas")
+      .select("id, estado, pagada_en")
+      .eq("cliente_id", userId)
+      .limit(200);
+    const tuvoViajePagado = (pagadas ?? []).some(
+      (fila) =>
+        Boolean(fila.pagada_en) ||
+        [
+          "pendiente_aprobacion",
+          "confirmada",
+          "pagado_escrow",
+          "en_transito",
+          "entregado",
+          "disputa",
+          "liberado",
+        ].includes(String(fila.estado))
+    );
+    if (tuvoViajePagado) {
+      return {
+        error:
+          "No se ha podido guardar el DNI y el teléfono de los viajes ya pagados. Inténtalo de nuevo.",
+      };
+    }
+  }
+
+  await admin
+    .from("descuentos_primer_viaje")
+    .delete()
+    .eq("cliente_id", userId)
+    .is("pagado_en", null);
+
   const { count: totalReservas } = await admin
     .from("reservas")
     .select("id", { count: "exact", head: true })
@@ -189,6 +229,8 @@ export async function ejecutarEliminacionUsuario(
 
   const { error: banError } = await admin.auth.admin.updateUserById(userId, {
     ban_duration: "876000h",
+    email: correoCuentaEliminada(userId),
+    email_confirm: true,
   });
   if (banError) {
     return {

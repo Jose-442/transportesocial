@@ -240,6 +240,7 @@ export async function abrirPortalSuscripcion(): Promise<void> {
  * - Sin historial de reservas: borrado completo del usuario en auth (cascade a profile).
  * - Con historial de reservas: anonimización del perfil + ban permanente en auth
  *   (evita CASCADE que borraría filas de reservas de la otra parte).
+ *   El correo se libera para que pueda volver a registrarse.
  */
 export async function eliminarCuentaDefinitivamente(): Promise<{
   error?: string;
