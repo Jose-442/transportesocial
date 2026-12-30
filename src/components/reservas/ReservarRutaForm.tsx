@@ -338,6 +338,7 @@ export function ReservarRutaForm({
           ofrecidas={resumenAsientos.ofrecidas}
           ocupadas={resumenAsientos.ocupadas + cantidad}
           ofertas={ofertas}
+          descuentoEur={descuentoFicha}
         />
       )}
       <RecuadroDescuentoPrimerViaje descuentoEur={descuentoFicha} />

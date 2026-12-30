@@ -913,6 +913,7 @@ export default async function RutaDetallePage({
           notaPropietario={
             esPropio ? "Este viaje lo has publicado tú." : null
           }
+          descuentoEur={!esPropio ? descuentoFicha : 0}
         />
       )}
       {tieneAsientos && !mostrarFormulario && !esPropio ? (

@@ -4,6 +4,10 @@ import { AsientosLibresDots } from "@/components/capacidad/AsientosLibresDots";
 import { formatFechaDiaEs, formatHoraEs } from "@/lib/datetime-form";
 import { formatEur } from "@/lib/pricing";
 import { descuentoAplicableEur } from "@/lib/descuentos/primer-viaje";
+import {
+  GloboDescuentoPrimerViaje,
+  RecuadroDescuentoPrimerViaje,
+} from "@/components/reservas/RecuadroDescuentoPrimerViaje";
 import { tituloTrayectoCiudad } from "@/lib/ciudad/zonas-burgos";
 import { formatCiudad } from "@/lib/format-ciudad";
 import { rutaOfreceBulto } from "@/lib/espacio-opciones";
@@ -74,6 +78,7 @@ export function RutaCard({
     : `/rutas/${ruta.id}`;
 
   return (
+    <div className="space-y-2">
     <CardLink href={href}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
@@ -180,18 +185,15 @@ export function RutaCard({
                   </span>
                 </p>
               )}
-              {descuentoEur > 0 ? (
-                <p className="text-sm font-bold leading-tight text-emerald-800">
-                  −{formatEur(descuentoEur)}
-                  <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
-                    Descuento del primer viaje
-                  </span>
-                </p>
-              ) : null}
             </div>
           )}
         </div>
       </div>
+      <div className="mt-2 flex justify-end md:hidden">
+        <GloboDescuentoPrimerViaje descuentoEur={descuentoEur} />
+      </div>
     </CardLink>
+    <RecuadroDescuentoPrimerViaje descuentoEur={descuentoEur} />
+    </div>
   );
 }

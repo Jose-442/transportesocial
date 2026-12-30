@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/Card";
 import { AsientosLibresDots } from "@/components/capacidad/AsientosLibresDots";
+import { GloboDescuentoPrimerViaje } from "@/components/reservas/RecuadroDescuentoPrimerViaje";
 import { formatEur } from "@/lib/pricing";
 import type { OfertaCapacidad } from "@/types/database";
 
@@ -8,12 +9,14 @@ export function ResumenAsientosViaje({
   ocupadas,
   ofertas,
   notaPropietario = null,
+  descuentoEur = 0,
 }: {
   ofrecidas: number;
   ocupadas: number;
   ofertas: OfertaCapacidad[];
   /** Aviso al conductor dueño del anuncio. */
   notaPropietario?: string | null;
+  descuentoEur?: number;
 }) {
   const libres = Math.max(0, ofrecidas - ocupadas);
 
@@ -42,6 +45,7 @@ export function ResumenAsientosViaje({
             <p className="text-lg font-bold text-emerald-700 md:text-3xl">
               {formatEur(Number(o.precio_publicado))}
             </p>
+            <GloboDescuentoPrimerViaje descuentoEur={descuentoEur} />
           </div>
         ))}
       {notaPropietario ? (
