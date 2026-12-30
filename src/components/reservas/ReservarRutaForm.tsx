@@ -13,6 +13,7 @@ import { DeclaracionPorteCampos } from "@/components/reservas/DeclaracionPorteCa
 import { DRAFT_KEYS } from "@/lib/form-draft";
 import { useFormDraft } from "@/lib/use-form-draft";
 import { DesglosePrecio } from "@/components/reservas/DesglosePrecio";
+import { RecuadroDescuentoPrimerViaje } from "@/components/reservas/RecuadroDescuentoPrimerViaje";
 import { desglosePago } from "@/lib/precios/desglose-pago";
 import { descuentoAplicableEur } from "@/lib/descuentos/primer-viaje";
 import { plazasLibresOferta } from "@/lib/capacidad/asientos";
@@ -171,6 +172,13 @@ export function ReservarRutaForm({
   const descuentoCentimos = descuentoPrimerViaje
     ? Math.round(descuentoAplicableEur(total, netoTotal) * 100)
     : 0;
+  const descuentoFicha =
+    descuentoPrimerViaje && ofertaAsiento
+      ? descuentoAplicableEur(
+          Number(ofertaAsiento.precio_publicado),
+          Number(ofertaAsiento.precio_neto)
+        )
+      : 0;
   const mostrarRebaja =
     (llevaBulto || (esTramo && cantidad >= 1)) && cabeRebaja(salidaIso);
 
@@ -332,6 +340,7 @@ export function ReservarRutaForm({
           ofertas={ofertas}
         />
       )}
+      <RecuadroDescuentoPrimerViaje descuentoEur={descuentoFicha} />
       <p className="text-base font-semibold uppercase text-zinc-800">
         Rellena lo que necesites de este viaje
       </p>

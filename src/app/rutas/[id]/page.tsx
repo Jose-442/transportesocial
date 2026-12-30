@@ -15,6 +15,8 @@ import { ResumenAsientosViaje } from "@/components/capacidad/ResumenAsientosViaj
 import { ScrollToHash } from "@/components/ScrollToHash";
 import { createClient } from "@/lib/supabase/server";
 import { puedeDescuentoPrimerViaje } from "@/lib/descuentos/aplicar-primer-viaje";
+import { descuentoAplicableEur } from "@/lib/descuentos/primer-viaje";
+import { RecuadroDescuentoPrimerViaje } from "@/components/reservas/RecuadroDescuentoPrimerViaje";
 import { cookies } from "next/headers";
 import { EDITAR_RESERVA_COOKIE } from "@/lib/form-draft";
 import { EditarViajePublicado } from "@/components/rutas/EditarViajePublicado";
@@ -462,6 +464,14 @@ export default async function RutaDetallePage({
   const plazasAsientoLibres = ofertasDisponibles
     .filter((o) => o.tipo === "asiento")
     .some(ofertaDisponible);
+  const ofertaPlazaFicha = ofertas.find((o) => o.tipo === "asiento");
+  const descuentoFicha =
+    ofertaPlazaFicha && (!user || descuentoPrimerViaje)
+      ? descuentoAplicableEur(
+          Number(ofertaPlazaFicha.precio_publicado),
+          Number(ofertaPlazaFicha.precio_neto)
+        )
+      : 0;
   const mostrarFormulario =
     Boolean(!esPropio && user && !reservaMiaId) &&
     (ruta.estado === "activa" || ruta.estado === "reservada") &&
@@ -905,6 +915,9 @@ export default async function RutaDetallePage({
           }
         />
       )}
+      {tieneAsientos && !mostrarFormulario && !esPropio ? (
+        <RecuadroDescuentoPrimerViaje descuentoEur={descuentoFicha} />
+      ) : null}
       {ruta.estado === "cancelada" ? <EquisCancelado /> : null}
       {ruta.estado === "cancelada" && textoMotivoCancelacion ? (
         <Card className="border-red-200 bg-red-50/80">
