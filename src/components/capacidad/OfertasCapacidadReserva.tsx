@@ -403,7 +403,7 @@ export function OfertasCapacidadReserva({
                   cantidad: "",
                 }))
               }
-              className="w-full min-h-11 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-base text-zinc-900"
+              className="w-full min-h-11 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-base text-emerald-800"
               required
             >
               {disponibles.map((o) => (

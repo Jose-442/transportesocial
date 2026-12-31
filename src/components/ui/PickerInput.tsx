@@ -50,12 +50,13 @@ const MONTH_OPTIONS = [
 ];
 
 const selectClassName =
-  "w-full min-h-11 cursor-pointer rounded-xl border border-zinc-200 bg-white px-3 py-2 text-base text-zinc-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200 invalid:border-red-400 invalid:ring-2 invalid:ring-red-100 focus:invalid:border-red-500 focus:invalid:ring-red-200";
+  "w-full min-h-11 cursor-pointer rounded-xl border border-zinc-200 bg-white px-3 py-2 text-base focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200 invalid:border-red-400 invalid:ring-2 invalid:ring-red-100 focus:invalid:border-red-500 focus:invalid:ring-red-200";
 
-function selectClasses(hasError?: boolean) {
+function selectClasses(hasError?: boolean, vacio?: boolean) {
+  const color = vacio ? "text-zinc-700" : "text-emerald-800";
   return hasError
-    ? `${selectClassName} border-red-400 ring-2 ring-red-100 focus:border-red-500 focus:ring-red-200`
-    : selectClassName;
+    ? `${selectClassName} ${color} border-red-400 ring-2 ring-red-100 focus:border-red-500 focus:ring-red-200`
+    : `${selectClassName} ${color}`;
 }
 
 type GridSelectHandle = { abrir: () => void };
@@ -182,7 +183,7 @@ const GridSelectField = forwardRef<
     <div ref={raizRef}>
       <select
         aria-label={ariaLabel}
-        className={`${selectClasses(error)} md:hidden`}
+        className={`${selectClasses(error, disabled || !value)} md:hidden`}
         value={value}
         disabled={disabled}
         onChange={(e) =>
@@ -214,7 +215,7 @@ const GridSelectField = forwardRef<
           aria-haspopup="listbox"
           aria-expanded={open}
           disabled={disabled}
-          className={`${selectClasses(error)} text-left`}
+          className={`${selectClasses(error, disabled || !value)} text-left`}
           onClick={() => {
             if (!disabled) setOpen((prev) => !prev);
           }}
@@ -503,7 +504,7 @@ export function TimePickerInput({
           <span className="text-xs text-zinc-500">Minutos</span>
           <select
             aria-label="Minutos"
-            className={selectClasses(!!error)}
+            className={selectClasses(!!error, !minute)}
             value={minute}
             onChange={(e) => updateMinute(e.target.value)}
           >

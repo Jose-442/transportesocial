@@ -168,7 +168,7 @@ export function DesplegableCiudad({
                 type="text"
                 value={consulta}
                 placeholder="Escribe para filtrar…"
-                className="w-full min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+                className="w-full min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base text-emerald-800 placeholder:text-zinc-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
                 onChange={(e) => setConsulta(e.target.value)}
                 onKeyDown={alTecladoFiltro}
               />
@@ -230,8 +230,9 @@ export function DesplegableCiudad({
           "flex w-full min-h-11 items-center justify-between rounded-xl border border-zinc-200 bg-white px-3 py-2 text-left text-base",
           disabled
             ? "cursor-not-allowed bg-zinc-50 text-zinc-500"
-            : "text-zinc-900",
-          !elegido ? "text-zinc-400" : "",
+            : elegido
+              ? "text-emerald-800"
+              : "text-zinc-700",
         ].join(" ")}
       >
         <span>{elegido?.label ?? placeholder}</span>

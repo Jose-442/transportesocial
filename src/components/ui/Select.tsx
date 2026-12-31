@@ -47,7 +47,7 @@ function textoBusqueda(valor: string): string {
 }
 
 const selectVisibleClass =
-  "w-full min-h-11 cursor-pointer rounded-xl border border-zinc-200 bg-white px-3 py-2 text-base text-zinc-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200";
+  "w-full min-h-11 cursor-pointer rounded-xl border border-zinc-200 bg-white px-3 py-2 text-base focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200";
 
 function SelectNativo({
   label,
@@ -91,8 +91,12 @@ function SelectNativo({
         id={selectId}
         className={[
           selectVisibleClass,
+          props.disabled
+            ? "cursor-not-allowed bg-zinc-50 text-zinc-500"
+            : valor.trim() === ""
+              ? "text-zinc-700"
+              : "text-emerald-800",
           marcarRojo ? "border-red-400 ring-2 ring-red-100" : "",
-          props.disabled ? "cursor-not-allowed bg-zinc-50 text-zinc-500" : "",
           className,
         ].join(" ")}
         {...props}
@@ -320,9 +324,8 @@ function SelectBuscable({
             placeholder={placeholder}
             value={textoVisible}
             className={[
-              "w-full min-h-11 rounded-xl border border-zinc-200 bg-white px-3 py-2 pr-10 text-base text-zinc-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200",
+              "w-full min-h-11 rounded-xl border border-zinc-200 bg-white px-3 py-2 pr-10 text-base text-emerald-800 placeholder:text-zinc-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200",
               soloEleccion ? "cursor-pointer" : "",
-              vacio && !escribiendo ? "text-zinc-400" : "",
               marcarRojo ? "border-red-400 ring-2 ring-red-100" : "",
               className,
             ].join(" ")}

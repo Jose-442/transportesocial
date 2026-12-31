@@ -283,7 +283,7 @@ export function ChatPanel({
                       value={textoEdicion}
                       onChange={(e) => setTextoEdicion(e.target.value)}
                       rows={2}
-                      className="w-full rounded-lg border border-emerald-200 bg-white px-2 py-1.5 text-sm text-zinc-900"
+                      className="w-full rounded-lg border border-emerald-200 bg-white px-2 py-1.5 text-sm text-emerald-800"
                     />
                     <div className="flex flex-wrap gap-2">
                       <button
@@ -361,7 +361,7 @@ export function ChatPanel({
               setForm((prev) => ({ ...prev, cuerpo: e.target.value }));
             }}
             onKeyDown={onEnterEnviar}
-            className="w-full min-h-24 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-base text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+            className="w-full min-h-24 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-base text-emerald-800 placeholder:text-zinc-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
           />
         </label>
         {error && <p className="text-sm text-red-600">{error}</p>}

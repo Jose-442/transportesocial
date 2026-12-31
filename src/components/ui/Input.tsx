@@ -58,7 +58,7 @@ export function Input({
         type={type}
         inputMode={inputMode ?? (esNumero ? "numeric" : undefined)}
         className={[
-          "w-full min-h-11 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-base text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200 invalid:border-red-400 invalid:ring-2 invalid:ring-red-100 focus:invalid:border-red-500 focus:invalid:ring-red-200",
+          "w-full min-h-11 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-base text-emerald-800 placeholder:text-zinc-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200 invalid:border-red-400 invalid:ring-2 invalid:ring-red-100 focus:invalid:border-red-500 focus:invalid:ring-red-200",
           error ? "border-red-400 ring-2 ring-red-100" : "",
           esNumero ? "ts-sin-flechas" : "",
           className,
@@ -95,7 +95,7 @@ export function Textarea({
       <textarea
         id={inputId}
         className={[
-          "w-full min-h-24 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-base text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200 invalid:border-red-400 invalid:ring-2 invalid:ring-red-100 focus:invalid:border-red-500 focus:invalid:ring-red-200",
+          "w-full min-h-24 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-base text-emerald-800 placeholder:text-zinc-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200 invalid:border-red-400 invalid:ring-2 invalid:ring-red-100 focus:invalid:border-red-500 focus:invalid:ring-red-200",
           error ? "border-red-400 ring-2 ring-red-100" : "",
           className,
         ].join(" ")}
