@@ -3,7 +3,38 @@ import { Card } from "@/components/ui/Card";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Buscar portes" };
+export const metadata = {
+  title: "Enviar bultos y sobres con conductores",
+  description:
+    "¿Necesitas enviar un bulto o un sobre? Deja un aviso y te notificaremos cuando un conductor publique un viaje compatible. El porte se reserva en el viaje del conductor.",
+  alternates: {
+    canonical: "/bultos",
+  },
+  openGraph: {
+    type: "website",
+    locale: "es_ES",
+    siteName: "Transporte Social",
+    url: "/bultos",
+    title: "Enviar bultos y sobres con conductores · Transporte Social",
+    description:
+      "¿Necesitas enviar un bulto o un sobre? Deja un aviso y te notificaremos cuando un conductor publique un viaje compatible. El porte se reserva en el viaje del conductor.",
+    images: [
+      {
+        url: "/brand/logo.png",
+        width: 523,
+        height: 523,
+        alt: "Transporte Social",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "Enviar bultos y sobres con conductores · Transporte Social",
+    description:
+      "¿Necesitas enviar un bulto o un sobre? Deja un aviso y te notificaremos cuando un conductor publique un viaje compatible. El porte se reserva en el viaje del conductor.",
+    images: ["/brand/logo.png"],
+  },
+};
 
 export default function BultosPage() {
   return (

@@ -18,12 +18,30 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.transportesocial.es"),
   title: {
     default: APP_NAME,
     template: `%s · ${APP_NAME}`,
   },
   description:
-    "Portes y gastos compartidos entre particulares. Publica rutas o envía bultos con conductores de confianza.",
+    "Comparte viajes por carretera o ciudad. Los conductores publican sus trayectos y puedes reservar plaza, enviar bultos, sobres o viajar con mascota cuando el conductor lo permita.",
+  openGraph: {
+    type: "website",
+    locale: "es_ES",
+    siteName: APP_NAME,
+    images: [
+      {
+        url: "/brand/logo.png",
+        width: 523,
+        height: 523,
+        alt: "Transporte Social",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    images: ["/brand/logo.png"],
+  },
   icons: {
     icon: "/brand/icon-192.png",
     apple: "/brand/apple-touch-icon.png",

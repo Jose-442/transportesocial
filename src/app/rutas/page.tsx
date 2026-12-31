@@ -21,7 +21,38 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Buscar viajes propuestos por conductores" };
+export const metadata = {
+  title: "Buscar viajes propuestos por conductores",
+  description:
+    "Busca viajes por carretera publicados por conductores. Reserva plaza, bulto, sobre o mascota si ese viaje lo ofrece.",
+  alternates: {
+    canonical: "/rutas",
+  },
+  openGraph: {
+    type: "website",
+    locale: "es_ES",
+    siteName: "Transporte Social",
+    url: "/rutas",
+    title: "Buscar viajes propuestos por conductores · Transporte Social",
+    description:
+      "Busca viajes por carretera publicados por conductores. Reserva plaza, bulto, sobre o mascota si ese viaje lo ofrece.",
+    images: [
+      {
+        url: "/brand/logo.png",
+        width: 523,
+        height: 523,
+        alt: "Transporte Social",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "Buscar viajes propuestos por conductores · Transporte Social",
+    description:
+      "Busca viajes por carretera publicados por conductores. Reserva plaza, bulto, sobre o mascota si ese viaje lo ofrece.",
+    images: ["/brand/logo.png"],
+  },
+};
 
 export default async function RutasPage({
   searchParams,

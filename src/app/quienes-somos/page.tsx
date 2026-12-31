@@ -9,7 +9,38 @@ import {
   DISPUTE_WINDOW_HOURS,
 } from "@/lib/constants";
 
-export const metadata = { title: "Quiénes somos y cómo funcionamos" };
+export const metadata = {
+  title: "Quiénes somos y cómo funcionamos",
+  description:
+    "El conductor publica el viaje. Quienes necesitan una plaza, enviar bultos o sobres, o viajar con mascota dejan un aviso y reciben notificaciones cuando aparece un trayecto compatible.",
+  alternates: {
+    canonical: "/quienes-somos",
+  },
+  openGraph: {
+    type: "website",
+    locale: "es_ES",
+    siteName: "Transporte Social",
+    url: "/quienes-somos",
+    title: "Quiénes somos y cómo funcionamos · Transporte Social",
+    description:
+      "El conductor publica el viaje. Quienes necesitan una plaza, enviar bultos o sobres, o viajar con mascota dejan un aviso y reciben notificaciones cuando aparece un trayecto compatible.",
+    images: [
+      {
+        url: "/brand/logo.png",
+        width: 523,
+        height: 523,
+        alt: "Transporte Social",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "Quiénes somos y cómo funcionamos · Transporte Social",
+    description:
+      "El conductor publica el viaje. Quienes necesitan una plaza, enviar bultos o sobres, o viajar con mascota dejan un aviso y reciben notificaciones cuando aparece un trayecto compatible.",
+    images: ["/brand/logo.png"],
+  },
+};
 
 export default function QuienesSomosPage() {
   return (

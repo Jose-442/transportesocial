@@ -12,7 +12,38 @@ import { DECLARACION_CONDUCTOR } from "@/lib/declaracion-conductor";
 import { LEGAL_TITULAR } from "@/lib/legal-info";
 import { TerminosVolverRegistro } from "@/components/legal/TerminosVolverRegistro";
 
-export const metadata = { title: "Términos y privacidad" };
+export const metadata = {
+  title: "Términos y privacidad",
+  description:
+    "Términos, privacidad y condiciones de Transporte Social: reservas, pago retenido, cancelaciones y responsabilidades.",
+  alternates: {
+    canonical: "/terminos",
+  },
+  openGraph: {
+    type: "website",
+    locale: "es_ES",
+    siteName: "Transporte Social",
+    url: "/terminos",
+    title: "Términos y privacidad · Transporte Social",
+    description:
+      "Términos, privacidad y condiciones de Transporte Social: reservas, pago retenido, cancelaciones y responsabilidades.",
+    images: [
+      {
+        url: "/brand/logo.png",
+        width: 523,
+        height: 523,
+        alt: "Transporte Social",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "Términos y privacidad · Transporte Social",
+    description:
+      "Términos, privacidad y condiciones de Transporte Social: reservas, pago retenido, cancelaciones y responsabilidades.",
+    images: ["/brand/logo.png"],
+  },
+};
 
 export default function TerminosPage() {
   const { nombre, nif, domicilio, email } = LEGAL_TITULAR;

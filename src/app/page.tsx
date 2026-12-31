@@ -1,5 +1,44 @@
+import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/Button";
 import { BRAND } from "@/lib/brand";
+
+export const metadata: Metadata = {
+  title: {
+    absolute:
+      "Viajes compartidos, transporte de bultos y mascotas · Transporte Social",
+  },
+  description:
+    "Comparte viajes por carretera o ciudad. Los conductores publican sus trayectos y puedes reservar plaza, enviar bultos, sobres o viajar con mascota cuando el conductor lo permita.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "es_ES",
+    siteName: "Transporte Social",
+    url: "/",
+    title:
+      "Viajes compartidos, transporte de bultos y mascotas · Transporte Social",
+    description:
+      "Comparte viajes por carretera o ciudad. Los conductores publican sus trayectos y puedes reservar plaza, enviar bultos, sobres o viajar con mascota cuando el conductor lo permita.",
+    images: [
+      {
+        url: "/brand/logo.png",
+        width: 523,
+        height: 523,
+        alt: "Transporte Social",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title:
+      "Viajes compartidos, transporte de bultos y mascotas · Transporte Social",
+    description:
+      "Comparte viajes por carretera o ciudad. Los conductores publican sus trayectos y puedes reservar plaza, enviar bultos, sobres o viajar con mascota cuando el conductor lo permita.",
+    images: ["/brand/logo.png"],
+  },
+};
 
 /** Carretera en S: bordes y discontinua recortados dentro del asfalto. */
 function IconoCarretera({ id }: { id: string }) {

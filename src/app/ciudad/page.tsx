@@ -11,7 +11,38 @@ import { puedeDescuentoPrimerViaje } from "@/lib/descuentos/aplicar-primer-viaje
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Buscar trayecto en mi ciudad" };
+export const metadata = {
+  title: "Trayectos en tu ciudad entre barrios",
+  description:
+    "Busca trayectos dentro de tu ciudad, de barrio o polígono a barrio o polígono, publicados por conductores.",
+  alternates: {
+    canonical: "/ciudad",
+  },
+  openGraph: {
+    type: "website",
+    locale: "es_ES",
+    siteName: "Transporte Social",
+    url: "/ciudad",
+    title: "Trayectos en tu ciudad entre barrios · Transporte Social",
+    description:
+      "Busca trayectos dentro de tu ciudad, de barrio o polígono a barrio o polígono, publicados por conductores.",
+    images: [
+      {
+        url: "/brand/logo.png",
+        width: 523,
+        height: 523,
+        alt: "Transporte Social",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "Trayectos en tu ciudad entre barrios · Transporte Social",
+    description:
+      "Busca trayectos dentro de tu ciudad, de barrio o polígono a barrio o polígono, publicados por conductores.",
+    images: ["/brand/logo.png"],
+  },
+};
 
 export default async function CiudadPage({
   searchParams,
