@@ -77,123 +77,149 @@ export function RutaCard({
     ? `/rutas/${ruta.id}?${listadoSearch}`
     : `/rutas/${ruta.id}`;
 
+  const titulo =
+    tituloTrayectoCiudad(ruta) ||
+    `${formatCiudad(ruta.origen)} → ${formatCiudad(ruta.destino)}`;
+  const lineasOferta = lineasOfertaRuta(ofertaInput);
+  const bloquePrecio = () =>
+    variant === "cuenta" ? (
+      <p className="max-w-[6.5rem] text-right text-[10px] font-bold uppercase leading-tight text-emerald-800 sm:max-w-none sm:text-xs">
+        Propuesta de viaje
+      </p>
+    ) : (
+      <div className="space-y-1 text-right">
+        {precioBulto != null && (
+          <p className="text-lg font-bold leading-tight text-emerald-700">
+            {formatEur(precioBulto)}
+            <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+              {item.precioBultoDesde ? "Desde · bulto" : "Por bulto"}
+            </span>
+          </p>
+        )}
+        {item.sobreDisponible && item.precioSobrePublicado != null && (
+          <p className="text-lg font-bold leading-tight text-emerald-700">
+            {formatEur(item.precioSobrePublicado)}
+            <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+              Sobre o cajita
+            </span>
+          </p>
+        )}
+        {precioPlaza != null && asientoLibres > 0 && (
+          <p className="text-lg font-bold leading-tight text-emerald-700">
+            {formatEur(precioPlaza)}
+            <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+              Por plaza
+            </span>
+          </p>
+        )}
+      </div>
+    );
+
+  const detalles = () => (
+    <>
+      <p className="mt-1 text-sm text-zinc-600 max-md:whitespace-nowrap">
+        {fecha} · {horaSalida}
+      </p>
+      {item.busquedaEsTramo && (
+        <div className="mt-1 space-y-0.5 text-sm font-medium text-amber-800">
+          <p>Pasa por el tramo que solicitas</p>
+          <p className="font-normal">
+            Primero pagas el total; luego puedes pedir rebaja por el tramo
+          </p>
+        </div>
+      )}
+      {(item.paradas?.length ?? 0) > 0 && (
+        <p className="mt-1 text-xs text-zinc-500">
+          Paradas:{" "}
+          {item.paradas!
+            .map((p) => formatCiudad(p.municipio))
+            .join(" · ")}
+        </p>
+      )}
+      {ruta.acepta_mascotas === true && (
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 md:flex-nowrap">
+          <Badge
+            tone="turquoise"
+            className="shrink-0 px-3.5 py-1.5 text-sm"
+          >
+            SI LLEVO MASCOTAS
+          </Badge>
+          <span className="text-sm text-teal-800 md:whitespace-nowrap">
+            (acompañadas y normativa DGT)
+          </span>
+        </div>
+      )}
+      {variant === "cuenta" && (
+        <p className="mt-1 text-lg font-bold text-emerald-700">
+          {formatEur(Number(ruta.precio_publicado))}
+        </p>
+      )}
+      <div className="mt-1 space-y-0.5 text-sm font-medium text-emerald-800">
+        {lineasOferta.map((linea) => (
+          <p key={linea}>{linea}</p>
+        ))}
+      </div>
+      {asientoLibres > 0 && (
+        <div className="mt-2 flex flex-nowrap items-center gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500 max-md:whitespace-nowrap">
+            {etiquetaAsientosLibres(asientoLibres)}
+          </span>
+          <AsientosLibresDots
+            ofrecidas={asientoOfrecidas}
+            ocupadas={asientoOcupadas}
+            size="sm"
+          />
+        </div>
+      )}
+      <p className="mt-2 text-base text-zinc-500 max-md:whitespace-nowrap">
+        Pulsa para ver detalles
+      </p>
+    </>
+  );
+
   return (
     <div className="space-y-2">
-    <CardLink href={href}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <p className="min-w-0 font-semibold text-emerald-700">
-              {tituloTrayectoCiudad(ruta) ||
-                `${formatCiudad(ruta.origen)} → ${formatCiudad(ruta.destino)}`}
-            </p>
-            {variant === "listado" && (
-              <Badge
-                tone="green"
-                className="shrink-0 px-3.5 py-1.5 text-sm"
-              >
-                {badgeOfertaRuta(ofertaInput)}
-              </Badge>
-            )}
+      <CardLink href={href} className="w-full">
+        <div className="md:hidden">
+          <div className="flex items-start justify-between gap-2">
+            <p className="min-w-0 font-semibold text-emerald-700">{titulo}</p>
+            <div className="shrink-0">{bloquePrecio()}</div>
           </div>
-          <p className="mt-1 text-sm text-zinc-600">
-            {fecha} · {horaSalida}
-          </p>
-          {item.busquedaEsTramo && (
-            <div className="mt-1 space-y-0.5 text-sm font-medium text-amber-800">
-              <p>Pasa por el tramo que solicitas</p>
-              <p className="font-normal">
-                Primero pagas el total; luego puedes pedir rebaja por el tramo
-              </p>
-            </div>
+          {variant === "listado" && (
+            <Badge
+              tone="green"
+              className="mt-1 max-w-full whitespace-nowrap px-3.5 py-1.5 text-sm"
+            >
+              {badgeOfertaRuta(ofertaInput)}
+            </Badge>
           )}
-          {(item.paradas?.length ?? 0) > 0 && (
-            <p className="mt-1 text-xs text-zinc-500">
-              Paradas:{" "}
-              {item.paradas!
-                .map((p) => formatCiudad(p.municipio))
-                .join(" · ")}
-            </p>
-          )}
-          {ruta.acepta_mascotas === true && (
-            <div className="mt-1 flex flex-nowrap items-center gap-x-2">
-              <Badge
-                tone="turquoise"
-                className="shrink-0 px-3.5 py-1.5 text-sm"
-              >
-                SI LLEVO MASCOTAS
-              </Badge>
-              <span className="whitespace-nowrap text-sm text-teal-800">
-                (acompañadas y normativa DGT)
-              </span>
-            </div>
-          )}
-          {variant === "cuenta" && (
-            <p className="mt-1 text-lg font-bold text-emerald-700">
-              {formatEur(Number(ruta.precio_publicado))}
-            </p>
-          )}
-          <div className="mt-1 space-y-0.5 text-sm font-medium text-emerald-800">
-            {lineasOfertaRuta(ofertaInput).map((linea) => (
-              <p key={linea}>{linea}</p>
-            ))}
+          {detalles()}
+          <div className="mt-2 flex justify-end">
+            <GloboDescuentoPrimerViaje descuentoEur={descuentoEur} />
           </div>
-          {asientoLibres > 0 && (
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                {etiquetaAsientosLibres(asientoLibres)}
-              </span>
-              <AsientosLibresDots
-                ofrecidas={asientoOfrecidas}
-                ocupadas={asientoOcupadas}
-                size="sm"
-              />
-            </div>
-          )}
-          <p className="mt-2 text-base text-zinc-500">
-            Pulsa para ver detalles
-          </p>
         </div>
-        <div className="shrink-0 text-right">
-          {variant === "cuenta" ? (
-            <p className="max-w-[6.5rem] text-right text-[10px] font-bold uppercase leading-tight text-emerald-800 sm:max-w-none sm:text-xs">
-              Propuesta de viaje
-            </p>
-          ) : (
-            <div className="space-y-1">
-              {precioBulto != null && (
-                <p className="text-lg font-bold leading-tight text-emerald-700">
-                  {formatEur(precioBulto)}
-                  <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
-                    {item.precioBultoDesde ? "Desde · bulto" : "Por bulto"}
-                  </span>
-                </p>
-              )}
-              {item.sobreDisponible && item.precioSobrePublicado != null && (
-                <p className="text-lg font-bold leading-tight text-emerald-700">
-                  {formatEur(item.precioSobrePublicado)}
-                  <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
-                    Sobre o cajita
-                  </span>
-                </p>
-              )}
-              {precioPlaza != null && asientoLibres > 0 && (
-                <p className="text-lg font-bold leading-tight text-emerald-700">
-                  {formatEur(precioPlaza)}
-                  <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
-                    Por plaza
-                  </span>
-                </p>
-              )}
+
+        <div className="hidden md:block">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <p className="min-w-0 font-semibold text-emerald-700">{titulo}</p>
+                {variant === "listado" && (
+                  <Badge
+                    tone="green"
+                    className="shrink-0 px-3.5 py-1.5 text-sm"
+                  >
+                    {badgeOfertaRuta(ofertaInput)}
+                  </Badge>
+                )}
+              </div>
+              {detalles()}
             </div>
-          )}
+            <div className="shrink-0 text-right">{bloquePrecio()}</div>
+          </div>
         </div>
-      </div>
-      <div className="mt-2 flex justify-end md:hidden">
-        <GloboDescuentoPrimerViaje descuentoEur={descuentoEur} />
-      </div>
-    </CardLink>
-    <RecuadroDescuentoPrimerViaje descuentoEur={descuentoEur} />
+      </CardLink>
+      <RecuadroDescuentoPrimerViaje descuentoEur={descuentoEur} />
     </div>
   );
 }
