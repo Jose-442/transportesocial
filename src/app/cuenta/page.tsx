@@ -12,6 +12,7 @@ import { CuentaAvisosPedidos } from "@/components/cuenta/CuentaAvisosPedidos";
 import { CuentaMisViajes } from "@/components/cuenta/CuentaMisViajes";
 import { ScrollAMisViajes } from "@/components/cuenta/ScrollAMisViajes";
 import { CuentaPagos } from "@/components/cuenta/CuentaPagos";
+import { CuentaBonosEnergeticos } from "@/components/cuenta/CuentaBonosEnergeticos";
 import { CuentaPrivacidadSection } from "@/components/cuenta/CuentaPrivacidadSection";
 import { EditarSobreTiForm } from "@/components/cuenta/EditarSobreTiForm";
 import { EditarIdentidadForm } from "@/components/cuenta/EditarIdentidadForm";
@@ -310,6 +311,8 @@ export default async function CuentaPage({
       <CuentaAvisosPedidos userId={user.id} />
 
       <CuentaMisViajes userId={user.id} />
+
+      <CuentaBonosEnergeticos userId={user.id} />
 
       <CuentaPagos userId={user.id} />
 

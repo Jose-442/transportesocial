@@ -35,6 +35,7 @@ import {
 } from "@/lib/solicitud-viaje";
 import type { AnuncioBulto, OfertaPrecio, Reserva } from "@/types/database";
 import { datosCaeAlCrearReserva } from "@/lib/cae-reserva";
+import { guardarBonoDeReserva } from "@/lib/bono-energetico-guardar";
 import { leerDeclaracionPorteReserva } from "@/lib/porte-reserva";
 import { textoDescripcionBulto } from "@/lib/reservas/labels";
 import { identidadListaParaPagar } from "@/lib/identidad-pago";
@@ -961,7 +962,7 @@ export async function solicitarReservaCapacidad(
   const { data: rutaRow } = await supabase
     .from("rutas_conductores")
     .select(
-      "id, user_id, estado, fecha_salida, fecha_llegada_prevista, origen, destino"
+      "id, user_id, estado, fecha_salida, fecha_llegada_prevista, origen, destino, en_ciudad"
     )
     .eq("id", oferta.ruta_conductor_id)
     .single();
@@ -1105,6 +1106,10 @@ export async function solicitarReservaCapacidad(
   };
   if (Object.keys(extras).length > 0) {
     await supabase.from("reservas").update(extras).eq("id", reserva.id);
+  }
+
+  if (oferta.tipo === "asiento") {
+    await guardarBonoDeReserva(reserva.id);
   }
 
   if (opts?.conPago === false) {

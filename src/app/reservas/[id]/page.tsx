@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/Card";
 import { ButtonLink } from "@/components/ui/Button";
 import { CUENTA_BTN_SECONDARY } from "@/components/cuenta/cuenta-ui";
 import { ReservaAcciones } from "@/components/reservas/ReservaAcciones";
+import { BonoConfirmacion } from "@/components/reservas/BonoConfirmacion";
 import { FichaPorteConductor } from "@/components/reservas/FichaPorteConductor";
 import { RebajaReservas } from "@/components/reservas/GuardarRebaja";
 import { ModificarMiReserva } from "@/components/reservas/ModificarMiReserva";
@@ -274,6 +275,27 @@ export default async function ReservaDetallePage({
       }
     }
   }
+  const idsRelacionadas = relacionadas.map((item) => item.id);
+  const { data: bonosData } = await supabase
+    .from("bonos_energeticos")
+    .select("id, reserva_id, estado, km, kwh")
+    .in("reserva_id", idsRelacionadas.length > 0 ? idsRelacionadas : [id]);
+  const bonoData = (bonosData ?? [])[0] ?? null;
+  const reservaBono =
+    relacionadas.find((item) => item.id === bonoData?.reserva_id) ?? reserva;
+  const { data: confirmacionesBono } = bonoData?.id
+    ? await supabase
+        .from("bonos_confirmaciones")
+        .select("user_id, momento")
+        .eq("bono_id", bonoData.id)
+    : { data: null };
+  const yaSalidaBono = (confirmacionesBono ?? []).some(
+    (fila) => fila.user_id === user.id && fila.momento === "salida"
+  );
+  const yaLlegadaBono = (confirmacionesBono ?? []).some(
+    (fila) => fila.user_id === user.id && fila.momento === "llegada"
+  );
+
   const fraseReserva = fraseQueHasReservado(relacionadas, {
     esCliente,
     nombreCliente: perfiles[reserva.cliente_id]?.display_name,
@@ -461,6 +483,29 @@ export default async function ReservaDetallePage({
         reembolsoEntero={reembolsoEntero}
         avisoBajaYSube={avisoBajaYSube}
       />
+
+      {bonoData && reservaBono.estado !== "cancelado" ? (
+        <BonoConfirmacion
+          reservaId={String(bonoData.reserva_id)}
+          estadoBono={String(bonoData.estado)}
+          km={bonoData.km == null ? null : Number(bonoData.km)}
+          kwh={bonoData.kwh == null ? null : Number(bonoData.kwh)}
+          yaSalida={yaSalidaBono}
+          yaLlegada={yaLlegadaBono}
+          puedeSalida={[
+            "confirmada",
+            "en_transito",
+            "entregado",
+            "liberado",
+          ].includes(reservaBono.estado)}
+          puedeLlegada={
+            yaSalidaBono &&
+            ["confirmada", "en_transito", "entregado", "liberado"].includes(
+              reservaBono.estado
+            )
+          }
+        />
+      ) : null}
 
       {!avisoCancelacion ? (
         <RebajaReservas

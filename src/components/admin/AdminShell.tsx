@@ -22,6 +22,7 @@ const NAV: {
   { href: "/admin/anuncios", label: "Anuncios", countKey: "anuncios" },
   { href: "/admin/usuarios", label: "Usuarios", countKey: "usuarios" },
   { href: "/admin/pagos", label: "Pagos", countKey: "pagos" },
+  { href: "/admin/bonos", label: "Bono Energético" },
 ];
 
 function isActive(pathname: string, href: string, exact?: boolean) {

@@ -1,0 +1,68 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isAdminUser } from "@/lib/admin";
+
+function csvCelda(valor: unknown): string {
+  const texto = valor == null ? "" : String(valor);
+  if (/[",\n;]/.test(texto)) return `"${texto.replace(/"/g, '""')}"`;
+  return texto;
+}
+
+export async function GET() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || !isAdminUser(user)) {
+    return NextResponse.json({ error: "No autorizado." }, { status: 401 });
+  }
+
+  const admin = createAdminClient();
+  if (!admin) {
+    return NextResponse.json({ error: "Servidor no configurado." }, { status: 500 });
+  }
+
+  const { data, error } = await admin
+    .from("bonos_energeticos")
+    .select(
+      "reserva_id, cliente_id, transportista_id, origen, destino, km, kwh, num_pasajeros, vehiculo_tipo, cae_oficial_posible, estado, validado_en"
+    )
+    .eq("estado", "validado")
+    .order("validado_en", { ascending: true });
+
+  if (error) {
+    return NextResponse.json(
+      { error: "Falta aplicar el SQL 108 en Supabase." },
+      { status: 503 }
+    );
+  }
+
+  const cabecera = [
+    "reserva_id",
+    "cliente_id",
+    "transportista_id",
+    "origen",
+    "destino",
+    "km",
+    "kwh",
+    "num_pasajeros",
+    "vehiculo_tipo",
+    "cae_oficial_posible",
+    "estado",
+    "validado_en",
+  ];
+  const lineas = [cabecera.join(";")];
+  for (const fila of data ?? []) {
+    lineas.push(
+      cabecera.map((clave) => csvCelda((fila as Record<string, unknown>)[clave])).join(";")
+    );
+  }
+
+  return new NextResponse(lineas.join("\n"), {
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": 'attachment; filename="bonos-validados.csv"',
+    },
+  });
+}
