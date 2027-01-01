@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { ButtonLink } from "@/components/ui/Button";
 import { BRAND } from "@/lib/brand";
+import { JSON_LD_PORTADA } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
   title: {
@@ -117,6 +119,7 @@ function IconoCarretera({ id }: { id: string }) {
 export default async function HomePage() {
   return (
     <>
+      <JsonLd data={JSON_LD_PORTADA} />
       <style
         dangerouslySetInnerHTML={{
           __html: `

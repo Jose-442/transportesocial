@@ -1,3 +1,5 @@
+import { JsonLd } from "@/components/seo/JsonLd";
+import { JSON_LD_CIUDAD } from "@/lib/json-ld";
 import { RutaCard } from "@/components/rutas/RutaCard";
 import { BuscarCiudadForm } from "@/components/ciudad/BuscarCiudadForm";
 import { ScrollAResultadosBusqueda } from "@/components/listados/ScrollAResultadosBusqueda";
@@ -73,6 +75,7 @@ export default async function CiudadPage({
 
   return (
     <div className="space-y-4">
+      <JsonLd data={JSON_LD_CIUDAD} />
       <div>
         <h1 className="text-xl font-bold leading-snug text-zinc-900 sm:text-2xl">
           Buscar trayecto en mi ciudad

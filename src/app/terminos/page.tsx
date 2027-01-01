@@ -10,6 +10,8 @@ import {
 } from "@/lib/constants";
 import { DECLARACION_CONDUCTOR } from "@/lib/declaracion-conductor";
 import { LEGAL_TITULAR } from "@/lib/legal-info";
+import { JSON_LD_TERMINOS } from "@/lib/json-ld";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { TerminosVolverRegistro } from "@/components/legal/TerminosVolverRegistro";
 
 export const metadata = {
@@ -51,6 +53,7 @@ export default function TerminosPage() {
 
   return (
     <div className="mx-auto max-w-3xl bg-white px-4 py-8 text-zinc-900">
+      <JsonLd data={JSON_LD_TERMINOS} />
       <div className="mb-8 lg:flex lg:items-start lg:gap-6">
         <TerminosVolverRegistro />
         <div className="min-w-0 flex-1">

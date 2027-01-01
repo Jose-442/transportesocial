@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { BRAND } from "@/lib/brand";
+import { JSON_LD_QUIENES_SOMOS } from "@/lib/json-ld";
 import {
   AUTO_DELIVERED_AFTER_ARRIVAL_HOURS,
   CANCELACION_ANTICIPADA_HORAS,
@@ -45,6 +47,7 @@ export const metadata = {
 export default function QuienesSomosPage() {
   return (
     <div className="mx-auto max-w-3xl bg-white px-4 py-8 text-zinc-900">
+      <JsonLd data={JSON_LD_QUIENES_SOMOS} />
       <h1 className="mb-6 text-center text-2xl font-bold sm:text-3xl">
         Quiénes somos y cómo funcionamos
       </h1>

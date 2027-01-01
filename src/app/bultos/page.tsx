@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { Card } from "@/components/ui/Card";
+import { JSON_LD_BULTOS } from "@/lib/json-ld";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +41,7 @@ export const metadata = {
 export default function BultosPage() {
   return (
     <div className="space-y-4">
+      <JsonLd data={JSON_LD_BULTOS} />
       <div>
         <h1 className="text-xl font-bold leading-snug text-zinc-900 sm:text-2xl">
           El porte va en el viaje del conductor

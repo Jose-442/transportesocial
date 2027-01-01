@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { JSON_LD_RUTAS } from "@/lib/json-ld";
 import { AlertaViajeBusqueda } from "@/components/rutas/AlertaViajeBusqueda";
 import { RutaCard } from "@/components/rutas/RutaCard";
 import { ListadoFiltros } from "@/components/listados/ListadoFiltros";
@@ -113,6 +115,7 @@ export default async function RutasPage({
 
   return (
     <div className="space-y-4">
+      <JsonLd data={JSON_LD_RUTAS} />
       <div>
         <h1 className="text-xl font-bold leading-snug text-zinc-900 sm:text-2xl">
           Buscar viajes propuestos por conductores
