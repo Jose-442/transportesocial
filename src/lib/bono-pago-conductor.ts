@@ -14,6 +14,9 @@ export async function pagarBonoConductorSiToca(
   conductorId: string,
   reservaActualId: string
 ): Promise<void> {
+  const { bonosEurosEnabled } = await import("@/lib/bonos-euros-flag");
+  if (!bonosEurosEnabled()) return;
+
   const { data: perfil, error } = await admin
     .from("profiles")
     .select(

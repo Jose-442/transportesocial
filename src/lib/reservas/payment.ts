@@ -1213,6 +1213,10 @@ export async function liberarPagoConductor(
     });
   }
   try {
+    const { acreditarSaldosBonosSiActivo } = await import(
+      "@/lib/bono-acreditar-saldos"
+    );
+    await acreditarSaldosBonosSiActivo();
     const { pagarBonoConductorSiToca } = await import("@/lib/bono-pago-conductor");
     await pagarBonoConductorSiToca(
       admin,

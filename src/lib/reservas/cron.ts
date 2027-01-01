@@ -281,6 +281,15 @@ async function caducarPendientesDePago(admin: AdminClient): Promise<number> {
 }
 
 export async function procesarCronsReservas(admin: AdminClient) {
+  try {
+    const { acreditarSaldosBonosSiActivo } = await import(
+      "@/lib/bono-acreditar-saldos"
+    );
+    await acreditarSaldosBonosSiActivo();
+  } catch (err) {
+    console.error("[cron] saldos bono", err);
+  }
+
   const ahora = new Date().toISOString();
   const resultados = {
     pendientesPagoCaducados: 0,

@@ -6,6 +6,8 @@ import {
   ETIQUETA_ESTADO_BONO,
   esEstadoBono,
 } from "@/lib/bono-energetico";
+import { acreditarSaldosBonosSiActivo } from "@/lib/bono-acreditar-saldos";
+import { bonosEurosEnabled } from "@/lib/bonos-euros-flag";
 
 type FilaBono = {
   id: string;
@@ -24,6 +26,10 @@ function eurosTexto(valor: number): string {
 }
 
 export async function CuentaBonosEnergeticos({ userId }: { userId: string }) {
+  const eurosPublicos = bonosEurosEnabled();
+  if (eurosPublicos) {
+    await acreditarSaldosBonosSiActivo();
+  }
   const supabase = await createClient();
   const consulta = await supabase
     .from("bonos_energeticos")
@@ -67,8 +73,10 @@ export async function CuentaBonosEnergeticos({ userId }: { userId: string }) {
   const kwhValidados = filas
     .filter((fila) => fila.estado === "validado" || fila.estado === "pagado")
     .reduce((suma, fila) => suma + Number(fila.kwh ?? 0), 0);
-  const descuento = Number(perfil?.bono_descuento_eur ?? 0);
-  const pendienteConductor = Number(perfil?.bono_conductor_eur ?? 0);
+  const descuento = eurosPublicos ? Number(perfil?.bono_descuento_eur ?? 0) : 0;
+  const pendienteConductor = eurosPublicos
+    ? Number(perfil?.bono_conductor_eur ?? 0)
+    : 0;
 
   return (
     <Card className="space-y-3">
@@ -77,6 +85,9 @@ export async function CuentaBonosEnergeticos({ userId }: { userId: string }) {
         Ahorro estimado validado:{" "}
         <strong>{Math.round(kwhValidados * 1000) / 1000} kWh</strong>
       </p>
+      {!eurosPublicos ? (
+        <p className="text-sm text-zinc-700">Bonos en euros próximamente.</p>
+      ) : null}
       {descuento >= 0.01 ? (
         <p className="text-sm text-zinc-700">
           Descuento para tu siguiente viaje:{" "}
@@ -97,7 +108,7 @@ export async function CuentaBonosEnergeticos({ userId }: { userId: string }) {
             const etiqueta = esEstadoBono(fila.estado)
               ? ETIQUETA_ESTADO_BONO[fila.estado]
               : fila.estado;
-            const eurosBono = Number(fila.bono_eur ?? 0);
+            const eurosBono = eurosPublicos ? Number(fila.bono_eur ?? 0) : 0;
             return (
               <li key={fila.id} className="text-sm text-zinc-700">
                 <Link

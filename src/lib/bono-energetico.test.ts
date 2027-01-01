@@ -6,6 +6,7 @@ import {
   puntosDelBono,
 } from "@/lib/bono-energetico";
 import { parteDescuentoBono } from "@/lib/bono-descuento";
+import { bonosEurosEnabled } from "@/lib/bonos-euros-flag";
 
 describe("bono energetico", () => {
   it("calcula kWh con 0,705 por km y plaza", () => {
@@ -114,6 +115,18 @@ describe("bono energetico", () => {
         destino: "Aranda de Duero (Burgos)",
       })
     ).toBe(0);
+  });
+
+  it("los euros al público solo se encienden con la variable en true", () => {
+    const antes = process.env.BONOS_EUROS_ENABLED;
+    delete process.env.BONOS_EUROS_ENABLED;
+    expect(bonosEurosEnabled()).toBe(false);
+    process.env.BONOS_EUROS_ENABLED = "false";
+    expect(bonosEurosEnabled()).toBe(false);
+    process.env.BONOS_EUROS_ENABLED = "true";
+    expect(bonosEurosEnabled()).toBe(true);
+    if (antes == null) delete process.env.BONOS_EUROS_ENABLED;
+    else process.env.BONOS_EUROS_ENABLED = antes;
   });
 
   it("el descuento del pasajero no baja del precio del conductor", () => {

@@ -39,6 +39,8 @@ export async function aplicarDescuentoBonoAlLote(
   if (!admin || reservaIds.length === 0) return;
 
   await devolverDescuentoBonoSiNoPago(clienteId, reservaIds);
+  const { bonosEurosEnabled } = await import("@/lib/bonos-euros-flag");
+  if (!bonosEurosEnabled()) return;
 
   const { data, error } = await admin
     .from("reservas")

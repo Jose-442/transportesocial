@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { CUENTA_BTN_SECONDARY } from "@/components/cuenta/cuenta-ui";
 import { ReservaAcciones } from "@/components/reservas/ReservaAcciones";
 import { BonoConfirmacion } from "@/components/reservas/BonoConfirmacion";
+import { bonosEurosEnabled } from "@/lib/bonos-euros-flag";
 import { FichaPorteConductor } from "@/components/reservas/FichaPorteConductor";
 import { RebajaReservas } from "@/components/reservas/GuardarRebaja";
 import { ModificarMiReserva } from "@/components/reservas/ModificarMiReserva";
@@ -498,7 +499,9 @@ export default async function ReservaDetallePage({
           km={bonoData.km == null ? null : Number(bonoData.km)}
           kwh={bonoData.kwh == null ? null : Number(bonoData.kwh)}
           bonoEur={
-            "bono_eur" in bonoData && bonoData.bono_eur != null
+            bonosEurosEnabled() &&
+            "bono_eur" in bonoData &&
+            bonoData.bono_eur != null
               ? Number(bonoData.bono_eur)
               : null
           }

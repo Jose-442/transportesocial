@@ -3,7 +3,25 @@ import { formatCiudad } from "@/lib/format-ciudad";
 import {
   ETIQUETA_ESTADO_BONO,
   esEstadoBono,
+  eurosBonoCuenta,
 } from "@/lib/bono-energetico";
+
+function eurosDelBono(fila: {
+  bono_eur?: number | null;
+  km?: number | null;
+  vehiculo_tipo?: string | null;
+  origen?: string | null;
+  destino?: string | null;
+}): number {
+  const guardado = Number(fila.bono_eur ?? 0);
+  if (guardado >= 0.01) return guardado;
+  return eurosBonoCuenta({
+    km: fila.km == null ? null : Number(fila.km),
+    vehiculoTipo: fila.vehiculo_tipo,
+    origen: String(fila.origen ?? ""),
+    destino: String(fila.destino ?? ""),
+  });
+}
 
 export const metadata = { title: "Bono Energético — Administración" };
 
@@ -16,13 +34,13 @@ export default async function AdminBonosPage() {
 
   const consulta = await admin
     .from("bonos_energeticos")
-    .select("id, reserva_id, origen, destino, km, kwh, bono_eur, num_pasajeros, estado, cae_oficial_posible, created_at")
+    .select("id, reserva_id, origen, destino, km, kwh, bono_eur, vehiculo_tipo, num_pasajeros, estado, cae_oficial_posible, created_at")
     .order("created_at", { ascending: false })
     .limit(100);
   const { data, error } = consulta.error
     ? await admin
         .from("bonos_energeticos")
-        .select("id, reserva_id, origen, destino, km, kwh, num_pasajeros, estado, cae_oficial_posible, created_at")
+        .select("id, reserva_id, origen, destino, km, kwh, vehiculo_tipo, num_pasajeros, estado, cae_oficial_posible, created_at")
         .order("created_at", { ascending: false })
         .limit(100)
     : consulta;
@@ -64,8 +82,8 @@ export default async function AdminBonosPage() {
                 {formatCiudad(String(fila.origen))} →{" "}
                 {formatCiudad(String(fila.destino))} · {etiqueta}
                 {fila.kwh != null ? ` · ${fila.kwh} kWh` : ""}
-                {Number(fila.bono_eur ?? 0) >= 0.01
-                  ? ` · ${Number(fila.bono_eur).toFixed(2).replace(".", ",")} €`
+                {eurosDelBono(fila) >= 0.01
+                  ? ` · ${eurosDelBono(fila).toFixed(2).replace(".", ",")} €`
                   : ""}
                 {fila.cae_oficial_posible ? " · CAE posible" : ""}
               </li>

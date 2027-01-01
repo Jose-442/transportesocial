@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdminUser } from "@/lib/admin";
+import { eurosBonoCuenta } from "@/lib/bono-energetico";
 
 function csvCelda(valor: unknown): string {
   const texto = valor == null ? "" : String(valor);
@@ -64,9 +65,17 @@ export async function GET() {
   ];
   const lineas = [cabecera.join(";")];
   for (const fila of data ?? []) {
-    lineas.push(
-      cabecera.map((clave) => csvCelda((fila as Record<string, unknown>)[clave])).join(";")
-    );
+    const registro = fila as Record<string, unknown>;
+    if (Number(registro.bono_eur ?? 0) < 0.01) {
+      registro.bono_eur = eurosBonoCuenta({
+        km: registro.km == null ? null : Number(registro.km),
+        vehiculoTipo:
+          typeof registro.vehiculo_tipo === "string" ? registro.vehiculo_tipo : null,
+        origen: String(registro.origen ?? ""),
+        destino: String(registro.destino ?? ""),
+      });
+    }
+    lineas.push(cabecera.map((clave) => csvCelda(registro[clave])).join(";"));
   }
 
   return new NextResponse(lineas.join("\n"), {

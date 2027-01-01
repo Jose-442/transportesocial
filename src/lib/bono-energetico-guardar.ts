@@ -146,4 +146,8 @@ export async function intentarValidarBono(reservaId: string): Promise<void> {
   if (error && !faltaTabla(error.message) && !/intentar_validar_bono/i.test(error.message)) {
     console.error("[bono] validar", error.message);
   }
+  const { acreditarSaldosBonosSiActivo } = await import(
+    "@/lib/bono-acreditar-saldos"
+  );
+  await acreditarSaldosBonosSiActivo();
 }
