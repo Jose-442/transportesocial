@@ -87,7 +87,7 @@ export default function QuienesSomosPage() {
       <div className="mb-6 space-y-4 text-base leading-relaxed sm:text-lg">
         <p>
           Somos una plataforma que pone en contacto a quien necesita viajar,
-          enviar un bulto o ir con su mascota con un conductor particular que
+          enviar un bulto o ir con su mascota con un conductor que
           ya tenía previsto hacer ese viaje y tiene sitio libre.
         </p>
         <p>

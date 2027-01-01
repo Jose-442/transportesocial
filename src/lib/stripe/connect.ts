@@ -9,7 +9,7 @@ const PERFIL_CONDUCTOR_PARTICULAR: Stripe.AccountUpdateParams.BusinessProfile =
   {
     url: "https://www.transportesocial.es",
     product_description:
-      "Conductor particular en Transporte Social: comparte trayectos y portes.",
+      "Conductor en Transporte Social: comparte trayectos y portes.",
   };
 
 export async function crearCuentaConnectExpress(
