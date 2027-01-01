@@ -11,6 +11,7 @@ export function BonoConfirmacion({
   estadoBono,
   km,
   kwh,
+  bonoEur,
   yaSalida,
   yaLlegada,
   puedeSalida,
@@ -20,6 +21,7 @@ export function BonoConfirmacion({
   estadoBono: string;
   km: number | null;
   kwh: number | null;
+  bonoEur?: number | null;
   yaSalida: boolean;
   yaLlegada: boolean;
   puedeSalida: boolean;
@@ -38,6 +40,9 @@ export function BonoConfirmacion({
       {km != null && kwh != null ? (
         <p className="text-sm text-zinc-700">
           Ahorro estimado: {km} km · {kwh} kWh
+          {bonoEur != null && bonoEur >= 0.01
+            ? ` · ${bonoEur.toFixed(2).replace(".", ",")} €`
+            : ""}
         </p>
       ) : (
         <p className="text-sm text-zinc-700">

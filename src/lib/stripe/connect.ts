@@ -200,3 +200,30 @@ export async function transferirAlConductor(input: {
     input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : undefined
   );
 }
+
+/** Bono del conductor: sale del saldo de la plataforma, sin comisión. */
+export async function transferirBonoAlConductor(input: {
+  amountEur: number;
+  destinationAccountId: string;
+  conductorId: string;
+  idempotencyKey?: string;
+}): Promise<Stripe.Transfer> {
+  const stripe = getStripeServer();
+  const amountCents = Math.round(input.amountEur * 100);
+  if (amountCents < 1) {
+    throw new Error("Importe de bono inválido.");
+  }
+
+  return stripe.transfers.create(
+    {
+      amount: amountCents,
+      currency: "eur",
+      destination: input.destinationAccountId,
+      metadata: {
+        tipo: "bono_conductor",
+        conductor_id: input.conductorId,
+      },
+    },
+    input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : undefined
+  );
+}

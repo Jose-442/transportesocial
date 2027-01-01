@@ -146,10 +146,12 @@ export async function createTripCheckoutSession(
     }
   }
 
-  await aplicarDescuentoPrimerViajeAlLote(
-    user.id,
-    cobros.map((fila) => fila.id)
-  );
+  const idsCobro = cobros.map((fila) => fila.id);
+  const { devolverDescuentoBonoSiNoPago, aplicarDescuentoBonoAlLote } =
+    await import("@/lib/bono-descuento");
+  await devolverDescuentoBonoSiNoPago(user.id, idsCobro);
+  await aplicarDescuentoPrimerViajeAlLote(user.id, idsCobro);
+  await aplicarDescuentoBonoAlLote(user.id, idsCobro);
   const adminPrecio = createAdminClient();
   if (adminPrecio) {
     const { data: cobrosActualizados } = await adminPrecio

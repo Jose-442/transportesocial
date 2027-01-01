@@ -276,10 +276,17 @@ export default async function ReservaDetallePage({
     }
   }
   const idsRelacionadas = relacionadas.map((item) => item.id);
-  const { data: bonosData } = await supabase
+  const idsBono = idsRelacionadas.length > 0 ? idsRelacionadas : [id];
+  const consultaBono = await supabase
     .from("bonos_energeticos")
-    .select("id, reserva_id, estado, km, kwh")
-    .in("reserva_id", idsRelacionadas.length > 0 ? idsRelacionadas : [id]);
+    .select("id, reserva_id, estado, km, kwh, bono_eur")
+    .in("reserva_id", idsBono);
+  const { data: bonosData } = consultaBono.error
+    ? await supabase
+        .from("bonos_energeticos")
+        .select("id, reserva_id, estado, km, kwh")
+        .in("reserva_id", idsBono)
+    : consultaBono;
   const bonoData = (bonosData ?? [])[0] ?? null;
   const reservaBono =
     relacionadas.find((item) => item.id === bonoData?.reserva_id) ?? reserva;
@@ -490,6 +497,11 @@ export default async function ReservaDetallePage({
           estadoBono={String(bonoData.estado)}
           km={bonoData.km == null ? null : Number(bonoData.km)}
           kwh={bonoData.kwh == null ? null : Number(bonoData.kwh)}
+          bonoEur={
+            "bono_eur" in bonoData && bonoData.bono_eur != null
+              ? Number(bonoData.bono_eur)
+              : null
+          }
           yaSalida={yaSalidaBono}
           yaLlegada={yaLlegadaBono}
           puedeSalida={[

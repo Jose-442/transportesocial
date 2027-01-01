@@ -23,13 +23,22 @@ export async function GET() {
     return NextResponse.json({ error: "Servidor no configurado." }, { status: 500 });
   }
 
-  const { data, error } = await admin
+  const consulta = await admin
     .from("bonos_energeticos")
     .select(
-      "reserva_id, cliente_id, transportista_id, origen, destino, km, kwh, num_pasajeros, vehiculo_tipo, cae_oficial_posible, estado, validado_en"
+      "reserva_id, cliente_id, transportista_id, origen, destino, km, kwh, bono_eur, num_pasajeros, vehiculo_tipo, cae_oficial_posible, estado, validado_en"
     )
     .eq("estado", "validado")
     .order("validado_en", { ascending: true });
+  const { data, error } = consulta.error
+    ? await admin
+        .from("bonos_energeticos")
+        .select(
+          "reserva_id, cliente_id, transportista_id, origen, destino, km, kwh, num_pasajeros, vehiculo_tipo, cae_oficial_posible, estado, validado_en"
+        )
+        .eq("estado", "validado")
+        .order("validado_en", { ascending: true })
+    : consulta;
 
   if (error) {
     return NextResponse.json(
@@ -46,6 +55,7 @@ export async function GET() {
     "destino",
     "km",
     "kwh",
+    "bono_eur",
     "num_pasajeros",
     "vehiculo_tipo",
     "cae_oficial_posible",

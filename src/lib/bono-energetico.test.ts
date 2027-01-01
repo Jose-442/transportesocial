@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   caeOficialPosible,
+  eurosBonoCuenta,
   kwhEstimadosPasajero,
   puntosDelBono,
 } from "@/lib/bono-energetico";
+import { parteDescuentoBono } from "@/lib/bono-descuento";
 
 describe("bono energetico", () => {
   it("calcula kWh con 0,705 por km y plaza", () => {
@@ -53,6 +55,71 @@ describe("bono energetico", () => {
         numPasajeros: 1,
       })
     ).toBe(false);
+  });
+
+  it("paga euros por cuenta solo si cumple turismo, provincias y 150 km", () => {
+    expect(
+      eurosBonoCuenta({
+        km: 149,
+        vehiculoTipo: "coche",
+        origen: "Burgos (Burgos)",
+        destino: "Madrid (Madrid)",
+      })
+    ).toBe(0);
+    expect(
+      eurosBonoCuenta({
+        km: 150,
+        vehiculoTipo: "coche",
+        origen: "Burgos (Burgos)",
+        destino: "Madrid (Madrid)",
+      })
+    ).toBe(3);
+    expect(
+      eurosBonoCuenta({
+        km: 250,
+        vehiculoTipo: "monovolumen",
+        origen: "Burgos (Burgos)",
+        destino: "Madrid (Madrid)",
+      })
+    ).toBe(3);
+    expect(
+      eurosBonoCuenta({
+        km: 300,
+        vehiculoTipo: "coche",
+        origen: "Burgos (Burgos)",
+        destino: "Madrid (Madrid)",
+      })
+    ).toBe(5);
+    expect(
+      eurosBonoCuenta({
+        km: 500,
+        vehiculoTipo: "coche",
+        origen: "Burgos (Burgos)",
+        destino: "Madrid (Madrid)",
+      })
+    ).toBe(8);
+    expect(
+      eurosBonoCuenta({
+        km: 250,
+        vehiculoTipo: "furgoneta_pequena",
+        origen: "Burgos (Burgos)",
+        destino: "Madrid (Madrid)",
+      })
+    ).toBe(0);
+    expect(
+      eurosBonoCuenta({
+        km: 250,
+        vehiculoTipo: "coche",
+        origen: "Lerma (Burgos)",
+        destino: "Aranda de Duero (Burgos)",
+      })
+    ).toBe(0);
+  });
+
+  it("el descuento del pasajero no baja del precio del conductor", () => {
+    expect(parteDescuentoBono(8, 59, 50)).toBe(8);
+    expect(parteDescuentoBono(8, 53, 50)).toBe(3);
+    expect(parteDescuentoBono(8, 50, 50)).toBe(0);
   });
 
   it("en un tramo usa la subida y la bajada de esa reserva", () => {

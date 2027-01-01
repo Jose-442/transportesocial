@@ -221,6 +221,10 @@ async function caducarPendientesDePago(admin: AdminClient): Promise<number> {
         "@/lib/descuentos/aplicar-primer-viaje"
       );
       await liberarDescuentoPrimerViajeSiNoPago(r.cliente_id, idsViejas);
+      const { devolverDescuentoBonoSiNoPago } = await import(
+        "@/lib/bono-descuento"
+      );
+      await devolverDescuentoBonoSiNoPago(r.cliente_id, idsViejas);
 
       for (const v of viejas) {
         if (v.anuncio_bulto_id) {

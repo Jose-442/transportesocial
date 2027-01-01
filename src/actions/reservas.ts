@@ -553,6 +553,11 @@ export async function editarReservaPendiente(reservaId: string): Promise<void> {
     user.id,
     filas.map((fila) => fila.id)
   );
+  const { devolverDescuentoBonoSiNoPago } = await import("@/lib/bono-descuento");
+  await devolverDescuentoBonoSiNoPago(
+    user.id,
+    filas.map((fila) => fila.id)
+  );
 
   if (rutaId) {
     await sincronizarOcupacionRuta(supabase, rutaId);
@@ -600,6 +605,11 @@ export async function cancelarReservaPendiente(reservaId: string): Promise<void>
       "@/lib/descuentos/aplicar-primer-viaje"
     );
     await liberarDescuentoPrimerViajeSiNoPago(
+      user.id,
+      filas.map((fila) => fila.id)
+    );
+    const { devolverDescuentoBonoSiNoPago } = await import("@/lib/bono-descuento");
+    await devolverDescuentoBonoSiNoPago(
       user.id,
       filas.map((fila) => fila.id)
     );

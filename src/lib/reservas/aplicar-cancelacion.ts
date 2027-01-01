@@ -572,6 +572,14 @@ export async function aplicarCancelacionPagada(
   }
   await reabrirSiQuedaLibre(admin, filas);
   await cerrarChatsReservas(admin, ids);
+  try {
+    const { devolverDescuentoBonoSiViajeCancelado } = await import(
+      "@/lib/bono-descuento"
+    );
+    await devolverDescuentoBonoSiViajeCancelado(ids);
+  } catch (err) {
+    console.error("[bono] devolver descuento tras cancelar", err);
+  }
 
   return {
     reembolsoEur: centimosAEuros(

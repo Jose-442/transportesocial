@@ -14,11 +14,18 @@ export default async function AdminBonosPage() {
     return <p className="text-sm text-zinc-700">Servidor no configurado.</p>;
   }
 
-  const { data, error } = await admin
+  const consulta = await admin
     .from("bonos_energeticos")
-    .select("id, reserva_id, origen, destino, km, kwh, num_pasajeros, estado, cae_oficial_posible, created_at")
+    .select("id, reserva_id, origen, destino, km, kwh, bono_eur, num_pasajeros, estado, cae_oficial_posible, created_at")
     .order("created_at", { ascending: false })
     .limit(100);
+  const { data, error } = consulta.error
+    ? await admin
+        .from("bonos_energeticos")
+        .select("id, reserva_id, origen, destino, km, kwh, num_pasajeros, estado, cae_oficial_posible, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100)
+    : consulta;
 
   const filas = data ?? [];
 
@@ -57,6 +64,9 @@ export default async function AdminBonosPage() {
                 {formatCiudad(String(fila.origen))} →{" "}
                 {formatCiudad(String(fila.destino))} · {etiqueta}
                 {fila.kwh != null ? ` · ${fila.kwh} kWh` : ""}
+                {Number(fila.bono_eur ?? 0) >= 0.01
+                  ? ` · ${Number(fila.bono_eur).toFixed(2).replace(".", ",")} €`
+                  : ""}
                 {fila.cae_oficial_posible ? " · CAE posible" : ""}
               </li>
             );

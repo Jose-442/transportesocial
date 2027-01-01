@@ -922,6 +922,14 @@ export async function reembolsarReserva(
   }
 
   if (cancelada) {
+    try {
+      const { devolverDescuentoBonoSiViajeCancelado } = await import(
+        "@/lib/bono-descuento"
+      );
+      await devolverDescuentoBonoSiViajeCancelado([reservaId]);
+    } catch (err) {
+      console.error("[bono] devolver descuento tras cancelar", err);
+    }
     const { data: fila } = await admin
       .from("reservas")
       .select("ruta_conductor_id, anuncio_bulto_id")
@@ -1203,6 +1211,16 @@ export async function liberarPagoConductor(
       mensaje: msgResena,
       enlace: `/reservas/${reserva.id}`,
     });
+  }
+  try {
+    const { pagarBonoConductorSiToca } = await import("@/lib/bono-pago-conductor");
+    await pagarBonoConductorSiToca(
+      admin,
+      reserva.transportista_id,
+      reserva.id
+    );
+  } catch (err) {
+    console.error("[bono] pago conductor tras liberar", err);
   }
   return true;
 }

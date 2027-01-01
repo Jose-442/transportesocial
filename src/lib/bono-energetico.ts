@@ -21,6 +21,33 @@ export const ETIQUETA_ESTADO_BONO: Record<EstadoBono, string> = {
 
 const TURISMOS_CAE = new Set(["coche", "monovolumen"]);
 
+export const KM_MINIMO_BONO_EUROS = 150;
+
+/** Un bono en euros por cuenta validada. 0 si el viaje no cumple las normas. */
+export function eurosBonoCuenta(input: {
+  km: number | null | undefined;
+  vehiculoTipo: string | null | undefined;
+  origen: string;
+  destino: string;
+}): number {
+  const km = Number(input.km);
+  if (!Number.isFinite(km) || km < KM_MINIMO_BONO_EUROS) return 0;
+  if (
+    !caeOficialPosible({
+      enCiudad: false,
+      origen: input.origen,
+      destino: input.destino,
+      vehiculoTipo: input.vehiculoTipo,
+      numPasajeros: 1,
+    })
+  ) {
+    return 0;
+  }
+  if (km < 300) return 3;
+  if (km < 500) return 5;
+  return 8;
+}
+
 export function esEstadoBono(valor: string | null | undefined): valor is EstadoBono {
   return ESTADOS_BONO.includes(valor as EstadoBono);
 }
