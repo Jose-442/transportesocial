@@ -10,5 +10,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITIO}/rutas` },
     { url: `${SITIO}/ciudad` },
     { url: `${SITIO}/bultos` },
+    { url: `${SITIO}/conductores` },
+    { url: `${SITIO}/mascotas` },
+    { url: `${SITIO}/moto` },
   ];
 }
